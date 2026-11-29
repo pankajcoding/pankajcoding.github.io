@@ -1374,7 +1374,7 @@
     }
     .tp-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 149; }
     /* the panel is sticky (its own stacking layer), so it is lifted above the page while its box is open */
-    .journal-section:has(#tpWriter.open) { z-index: 160; }
+    .journal-section:has(.wr.open) { z-index: 160; }
 
     /* Writing box (Timer panel + Journal tab) */
     .wr { position: relative; }
@@ -1418,28 +1418,28 @@
     .wr-tools button:hover, .wr-tools button:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
     .wr-tools .wr-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
     .wr-tools .wr-full-btn { margin-left: auto; font-size: 15px; }
-    /* Wide screens: the box beside the clock opens as a card in the middle of the screen */
+    /* Wide screens: a resting box (beside the clock, Journal tab) opens as a card in the middle of the screen */
     @media (min-width: 800px) {
-      #tpWriter.open {
+      .wr.wr-rest.open {
         position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 150;
         width: min(600px, calc(100vw - 32px)); background: var(--card); padding: 16px; gap: 10px;
         border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,0.45);
       }
-      #tpWriter.open .wr-text { min-height: 132px; font-size: 15px; line-height: 1.55; }
+      .wr.wr-rest.open .wr-text { min-height: 132px; font-size: 15px; line-height: 1.55; }
     }
     /* Full screen (⤢), from either box */
-    #tpWriter.open.full, #jrComposer.full {
+    .wr.wr-rest.open.full {
       position: fixed; inset: 0; z-index: 170; transform: none; width: auto; max-width: none; margin: 0;
       display: flex; flex-direction: column; gap: 12px; border: 0; border-radius: 0; box-shadow: none;
       background: var(--bg);
       padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, calc((100vw - 760px) / 2)) max(20px, env(safe-area-inset-bottom, 0px));
     }
-    #tpWriter.open.full .wr-text, #jrComposer.full .wr-text {
+    .wr.wr-rest.open.full .wr-text {
       flex: 1; min-height: 0; max-height: none; font-size: 17px; line-height: 1.65; overflow-y: auto;
     }
     body.wr-full-open { overflow: hidden; }
     @media (max-width: 799px) {
-      #tpWriter.open {
+      .wr.wr-rest.open {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; max-width: 520px; margin: 0 auto;
         border-radius: 20px 20px 0 0; border-bottom: 0; background: var(--card);
         padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
@@ -1615,6 +1615,52 @@
     .jr-mk { display: inline-block; width: 1.5em; text-indent: 0; color: var(--muted); }
     .jr-text a { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
     .jr-editbox { display: grid; gap: 6px; position: relative; }
+    .jr-h { font-family: var(--f-head); font-weight: 700; }
+    .jr-h1 { font-size: 1.3em; } .jr-h2 { font-size: 1.15em; } .jr-h3 { font-size: 1.02em; }
+    .jr-q { border-left: 3px solid var(--border); padding-left: 10px; color: var(--muted); }
+    .jr-hr { border-top: 1px solid var(--border); margin: 6px 0; }
+    .jr-li.jr-done { color: var(--muted); text-decoration: line-through; }
+    .jr-li.jr-done .jr-mk { text-decoration: none; }
+    .jr-text code { font-family: var(--f-mono); font-size: 0.88em; background: color-mix(in srgb, var(--text) 8%, transparent); padding: 1px 4px; border-radius: 4px; }
+    /* Rich editor (Crepe) themed from the tracker's own colours, so every theme applies */
+    .wr .milkdown, .jr-editbox .milkdown {
+      --crepe-color-background: transparent; --crepe-color-on-background: var(--text);
+      --crepe-color-surface: var(--card); --crepe-color-surface-low: var(--bg);
+      --crepe-color-on-surface: var(--text); --crepe-color-on-surface-variant: var(--muted);
+      --crepe-color-outline: var(--border); --crepe-color-primary: var(--blue);
+      --crepe-color-secondary: color-mix(in srgb, var(--blue) 18%, var(--card)); --crepe-color-on-secondary: var(--text);
+      --crepe-color-inverse: var(--text); --crepe-color-on-inverse: var(--bg);
+      --crepe-color-inline-code: var(--text); --crepe-color-error: var(--red);
+      --crepe-color-hover: color-mix(in srgb, var(--text) 8%, transparent);
+      --crepe-color-selected: color-mix(in srgb, var(--blue) 24%, transparent);
+      --crepe-color-inline-area: color-mix(in srgb, var(--text) 8%, transparent);
+      --crepe-font-title: var(--f-head); --crepe-font-default: var(--f-body); --crepe-font-code: var(--f-mono);
+      --crepe-base-font-size: 15px;
+      --crepe-shadow-1: 0 1px 3px rgba(0,0,0,0.25); --crepe-shadow-2: 0 8px 24px rgba(0,0,0,0.3);
+      background: transparent;
+    }
+    .wr .milkdown .ProseMirror, .jr-editbox .milkdown .ProseMirror { padding: 2px 4px 2px 30px; min-height: 48px; outline: none; }
+    .wr .milkdown .ProseMirror h1, .jr-editbox .milkdown .ProseMirror h1 { font-size: 22px; line-height: 1.3; margin: 6px 0 2px; padding: 0; }
+    .wr .milkdown .ProseMirror h2, .jr-editbox .milkdown .ProseMirror h2 { font-size: 18px; line-height: 1.3; margin: 6px 0 2px; padding: 0; }
+    .wr .milkdown .ProseMirror h3, .jr-editbox .milkdown .ProseMirror h3 { font-size: 16px; line-height: 1.3; margin: 4px 0 2px; padding: 0; }
+    .wr .milkdown .ProseMirror p, .jr-editbox .milkdown .ProseMirror p { padding: 1px 0; line-height: 1.5; }
+    .wr .milkdown .ProseMirror blockquote, .jr-editbox .milkdown .ProseMirror blockquote { margin: 4px 0; }
+    .wr .milkdown .milkdown-slash-menu, .wr .milkdown .milkdown-toolbar, .jr-editbox .milkdown .milkdown-toolbar { z-index: 200; }
+    /* Which box shows: the plain one until the editor loads (and while the box beside the clock rests) */
+    .wr-crepe { display: none; min-width: 0; }
+    .wr.rich:not(.wr-rest) > .wr-crepe, .wr.rich.open > .wr-crepe { display: block; }
+    .wr.rich:not(.wr-rest) > .wr-text, .wr.rich:not(.wr-rest) > .wr-hl,
+    .wr.rich.open > .wr-text, .wr.rich.open > .wr-hl { display: none !important; }
+    .wr.rich .wr-tools [data-fmt], .wr.rich .wr-tools .wr-sep { display: none; }
+    /* Only the text scrolls: Crepe's menus sit next to it and would be cut off inside a scrolling box */
+    .wr-rest.open .wr-crepe .ProseMirror { max-height: 50vh; overflow-y: auto; }
+    @media (min-width: 800px) { .wr-rest.open .wr-crepe .ProseMirror { min-height: 132px; } }
+    .wr-rest.open.full .wr-crepe, .wr-rest.open.full .wr-crepe .milkdown { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .wr-rest.open.full .wr-crepe .ProseMirror { flex: 1; max-height: none; font-size: 17px; }
+    .wr .milkdown .milkdown-toolbar, .jr-editbox .milkdown .milkdown-toolbar { background: var(--card); border: 1px solid var(--border); }
+    .wr .milkdown .milkdown-toolbar .toolbar-item svg, .jr-editbox .milkdown .milkdown-toolbar .toolbar-item svg { color: var(--muted); fill: var(--muted); }
+    .wr .milkdown .milkdown-toolbar .toolbar-item:hover svg, .jr-editbox .milkdown .milkdown-toolbar .toolbar-item:hover svg { color: var(--text); fill: var(--text); }
+    .wr .milkdown .milkdown-toolbar .toolbar-item.active svg, .jr-editbox .milkdown .milkdown-toolbar .toolbar-item.active svg { color: var(--blue); fill: var(--blue); }
     /* Live formatting: the text box keeps the real text (invisible); a layer behind it draws it styled */
     .wr-hl {
       position: absolute; z-index: 0; margin: 0; box-sizing: border-box; overflow: hidden; pointer-events: none;
@@ -1970,6 +2016,13 @@
       </svg>
       TIMER
     </button>
+    <button class="tab" data-tab="journal">
+      <svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true">
+        <rect x="2.5" y="1.5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M5 5h4M5 7.5h4M5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      JOURNAL
+    </button>
     <button class="tab" data-tab="stats">
       <svg viewBox="0 0 14 12" width="13" height="11" fill="currentColor" aria-hidden="true">
         <rect x="0"    y="8"   width="2.8" height="4"    rx="0.6"/>
@@ -1978,13 +2031,6 @@
         <rect x="11.1" y="0.5" width="2.9" height="11.5" rx="0.6"/>
       </svg>
       STATS
-    </button>
-    <button class="tab" data-tab="journal">
-      <svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true">
-        <rect x="2.5" y="1.5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
-        <path d="M5 5h4M5 7.5h4M5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-      </svg>
-      JOURNAL
     </button>
     <button class="tab" data-tab="break">
       <svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true">
@@ -2165,7 +2211,6 @@
         </div>
       </div>
       <button class="journal-open-link" id="journalOpenLink">Open journal →</button>
-      <div class="tp-backdrop" id="tpBackdrop" hidden></div>
     </div>
 
   </div>
@@ -2334,8 +2379,9 @@
         </div>
         <div class="jr-strip" id="jrStrip"></div>
         <button class="jr-carry" id="jrCarry" hidden></button>
-        <div class="jr-composer wr" id="jrComposer">
-          <textarea class="wr-text" id="jrText" maxlength="5000" rows="2" placeholder="What's on your mind?" aria-label="New journal entry"></textarea>
+        <div class="jr-composer wr wr-rest" id="jrComposer">
+          <textarea class="wr-text" id="jrText" maxlength="5000" rows="1" placeholder="Write a note, idea or to-do…" aria-label="New journal entry"></textarea>
+          <span class="wr-key" aria-hidden="true">J</span>
           <div class="wr-more">
             <div class="jr-comp-row">
               <button class="jr-type active" data-type="quick" style="--tc:var(--blue)">Note</button>
@@ -3596,10 +3642,13 @@ function jrDayLabel(date) {
 // Shows a note's plain text formatted: "- " / "1. " list lines, **bold**, *italic*, links, #tags, search matches
 function jrRichText(text, q) {
   const re = q ? new RegExp(escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
-  const hl = s => { const safe = escHtml(s); return re ? safe.replace(re, m => `<mark>${m}</mark>`) : safe; };
-  const fmt = s => s.split(/(\*\*[^*\n]+\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*|#[a-zA-Z][a-zA-Z0-9_]*)/g).map(p => {
+  const unesc = s => s.replace(/\\([\\`*_{}[\]()#+\-.!|>~=<])/g, '$1');   // the editor saves \* for a plain *
+  const hl = s => { const safe = escHtml(unesc(s)); return re ? safe.replace(re, m => `<mark>${m}</mark>`) : safe; };
+  const fmt = s => s.split(/(\*\*[^*\n]+\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*|~~[^~\n]+~~|`[^`\n]+`|#[a-zA-Z][a-zA-Z0-9_]*)/g).map(p => {
     if (/^\*\*[^*]/.test(p) && p.endsWith('**') && p.length > 4) return `<b>${hl(p.slice(2, -2))}</b>`;
     if (/^\*[^*\s]/.test(p) && p.endsWith('*') && p.length > 2) return `<i>${hl(p.slice(1, -1))}</i>`;
+    if (/^~~.+~~$/.test(p)) return `<s>${hl(p.slice(2, -2))}</s>`;
+    if (/^`.+`$/.test(p)) return `<code>${hl(p.slice(1, -1))}</code>`;
     if (/^#[a-zA-Z]/.test(p)) return `<span class="jr-tag">${hl(p)}</span>`;
     return hl(p);
   }).join('');
@@ -3615,10 +3664,18 @@ function jrRichText(text, q) {
     return out + fmt(s.slice(last));
   };
   return (text || '').split('\n').map(line => {
+    if (line.trim() === '<br />') return '<div><br></div>';
+    if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return '<div class="jr-hr"></div>';
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) return `<div class="jr-h jr-h${Math.min(h[1].length, 3)}">${inline(h[2])}</div>`;
+    const quote = line.match(/^>\s?(.*)$/);
+    if (quote) return `<div class="jr-q">${inline(quote[1]) || '<br>'}</div>`;
     const m = line.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)$/);
     if (!m) return `<div>${inline(line) || '<br>'}</div>`;
-    const mark = /^\d/.test(m[2]) ? escHtml(m[2]) : '•';
-    return `<div class="jr-li" style="--lv:${Math.floor(m[1].replace(/\t/g, '  ').length / 2)}"><span class="jr-mk">${mark}</span>${inline(m[3])}</div>`;
+    const task = m[3].match(/^\[([ xX])\]\s+(.*)$/);
+    const mark = task ? (task[1] === ' ' ? '☐' : '☑') : /^\d/.test(m[2]) ? escHtml(m[2]) : '•';
+    const body = task ? task[2] : m[3];
+    return `<div class="jr-li${task && task[1] !== ' ' ? ' jr-done' : ''}" style="--lv:${Math.floor(m[1].replace(/\t/g, '  ').length / 2)}"><span class="jr-mk">${mark}</span>${inline(body)}</div>`;
   }).join('');
 }
 
@@ -3777,6 +3834,7 @@ async function loadJournalAll() {
 
 function openJournalTab() {
   renderJrDay(); renderJrList();
+  jrWriter.enhance().then(ok => { if (ok) jrAutoGrow($('jrText')); });
   if (!jrAll || Date.now() - jrLoadedAt > 5 * 60 * 1000) loadJournalAll();
 }
 
@@ -3818,27 +3876,44 @@ function jrStartEdit(row, id) {
   let type = origType;
   const box = document.createElement('div');
   box.className = 'jr-editbox';
-  box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${wrToolsHtml(false)}
+  const useRich = !!crepeMod;
+  if (!useRich) loadCrepe();   // next edit gets the rich editor
+  box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${useRich ? '<div class="jr-edit-rich"></div>' : wrToolsHtml(false)}
     <div class="jr-comp-row">${Object.entries(JR_KIND).map(([t, [label, color]]) =>
       `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${t === 'idea' ? '💡 ' : ''}${label}</button>`).join('')}</div>`;
   const ta = box.querySelector('textarea');
   ta.value = entry.text; ta.maxLength = JR_MAX_CHARS;
   ta.setAttribute('aria-label', `Edit entry. ${JR_SAVE_KEYS} saves, Esc cancels`);
   textEl.replaceWith(box);
-  wrBindTools(box, ta);
-  hlAttach(ta);
+  const plainBox = () => { ta.hidden = false; wrBindTools(box, ta); hlAttach(ta); };
+  if (!useRich) plainBox();
   box.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => {
     type = b.dataset.type;
     box.querySelectorAll('.jr-type').forEach(x => x.classList.toggle('active', x === b));
   }));
+  let rich = null;
+  if (useRich) {
+    ta.hidden = true;
+    makeRich(box.querySelector('.jr-edit-rich'), entry.text).then(r => {
+      if (finished) { r?.destroy(); return; }
+      rich = r;
+      if (!r) { plainBox(); ta.focus(); return; }
+      r.host.addEventListener('keydown', ev => {
+        if (jrIsSaveKey(ev)) { ev.preventDefault(); ev.stopPropagation(); finish(true); }
+        if (ev.key === 'Escape' && !r.menuOpen()) { ev.preventDefault(); finish(false); }
+      }, true);
+      r.focus();
+    });
+  }
   jrAutoGrow(ta);
   ta.addEventListener('input', () => jrAutoGrow(ta));
-  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  if (!useRich) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   let finished = false;
   const finish = save => {
     if (finished) return;
     finished = true;
-    const text = ta.value.trim();
+    const text = (rich ? rich.get() : ta.value).trim().slice(0, JR_MAX_CHARS);
+    rich?.destroy();
     box.replaceWith(textEl);
     if (save && text && (text !== entry.text || type !== origType)) editJournalEntry(id, text, type);
     else if (type !== origType || text !== entry.text) { renderJournalEntries(); renderJournalTab(); }
@@ -4076,11 +4151,89 @@ const jrIsSaveKey = ev => ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey);
 function jrAutoGrow(ta) {
   if (!ta.offsetParent) return;                 // hidden: measure when shown
   if (ta.closest('.wr.full')) { ta.style.height = ''; ta.style.overflowY = ''; return; }   // full screen: CSS fills the page
-  const max = ta.closest('#tpWriter.open') && jrIsWide() ? Math.max(260, innerHeight * 0.5) : 260;   // about 12 lines
+  const max = ta.closest('.wr-rest.open') && jrIsWide() ? Math.max(260, innerHeight * 0.5) : 260;   // about 12 lines
   ta.style.height = 'auto';
   const h = ta.scrollHeight;
   ta.style.height = Math.min(h, max) + 'px';
   ta.style.overflowY = h > max ? 'auto' : 'hidden';
+}
+
+// ─── Rich editor: Milkdown Crepe (vendor/crepe.js, built by vendor/build-crepe.sh) ──────────────────
+// Loaded the first time a writing box opens; until then, or if it can't load, the plain box is used.
+// Entries stay plain text, one line per row; toCrepe / fromCrepe convert to and from Crepe's paragraphs.
+let _crepeLoad = null, crepeMod = null;
+// Crepe closes its "/" menu and link box on Esc before our handlers run, so remember beforehand whether one
+// was open: that Esc should only close the menu, not the writing box. (Registered before Crepe ever loads.)
+let crepeMenuWasOpen = false;
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') crepeMenuWasOpen = !!document.querySelector('.milkdown-slash-menu[data-show="true"], .milkdown-link-edit[data-show="true"]');
+}, true);
+function loadCrepe() {
+  if (!_crepeLoad) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'vendor/crepe.css';
+    document.head.append(css);
+    _crepeLoad = import('./vendor/crepe.js').then(m => (crepeMod = m)).catch(err => {
+      console.warn('Rich editor failed to load; using the plain box', err);
+      css.remove(); _crepeLoad = null;
+      return null;
+    });
+  }
+  return _crepeLoad;
+}
+
+const CREPE_LIST = /^\s*([-*+]|\d+[.)])\s/;
+// Plain lines in a row become one paragraph with line breaks; an empty line becomes an empty paragraph
+function toCrepe(text) {
+  const blocks = [];
+  let cur = null;
+  for (const line of (text || '').split('\n')) {
+    const k = !line.trim() ? 'empty'
+      : CREPE_LIST.test(line) || (cur?.k === 'list' && /^\s+\S/.test(line)) ? 'list'
+      : /^>/.test(line) ? 'quote'
+      : /^#{1,6}\s/.test(line) || /^(-{3,}|\*{3,}|_{3,})\s*$/.test(line) ? 'single'
+      : 'para';
+    if (k === 'empty') { blocks.push({ k, lines: [] }); cur = null; continue; }
+    if (k !== 'single' && cur?.k === k) { cur.lines.push(line); continue; }
+    cur = { k, lines: [line] };
+    blocks.push(cur);
+    if (k === 'single') cur = null;
+  }
+  while (blocks[0]?.k === 'empty') blocks.shift();
+  while (blocks.at(-1)?.k === 'empty') blocks.pop();
+  // A line that continues the one before it (inside a paragraph, a list item or a quote) needs a hard break
+  const hard = l => l.replace(/\s+$/, '') + '\\';
+  return blocks.map(b => b.k === 'empty' ? '<br />'
+    : b.k === 'para' ? b.lines.map(l => l.replace(/\s+$/, '')).join('\\\n')
+    : b.k === 'quote' ? b.lines.map((l, i) => i < b.lines.length - 1 ? hard(l) : l).join('\n')
+    : b.lines.map((l, i) => i < b.lines.length - 1 && !CREPE_LIST.test(b.lines[i + 1]) ? hard(l) : l).join('\n')).join('\n\n');
+}
+function fromCrepe(md) {
+  return (md || '').replace(/\s+$/, '').split(/\n{2,}/)
+    .map(b => b.trim() === '<br />' ? '' : b.replace(/\\\n/g, '\n').replace(/&#x20;/g, ' '))
+    .join('\n');
+}
+
+// Mounts Crepe in host with the journal set of features. Returns null if the editor couldn't load.
+async function makeRich(host, text, { placeholder = '', onChange } = {}) {
+  const M = await loadCrepe();
+  if (!M) return null;
+  const c = new M.CrepeBuilder({ root: host, defaultValue: toCrepe(text) });
+  c.addFeature(M.blockEdit, { textGroup: { h4: null, h5: null, h6: null }, advancedGroup: null })
+    .addFeature(M.toolbar).addFeature(M.linkTooltip).addFeature(M.listItem).addFeature(M.cursor)
+    .addFeature(M.placeholder, { text: placeholder, mode: 'doc' });
+  c.editor.config(ctx => ctx.update(M.remarkStringifyOptionsCtx, o => ({ ...o, bullet: '-' })));
+  if (onChange) c.on(l => l.markdownUpdated((_, md) => onChange(fromCrepe(md))));
+  await c.create();
+  const view = () => c.editor.action(ctx => ctx.get(M.editorViewCtx));
+  return {
+    host,
+    get: () => fromCrepe(c.getMarkdown()),
+    set: t => c.editor.action(M.replaceAll(toCrepe(t))),
+    focus: () => { const v = view(); v.focus(); v.dispatch(v.state.tr.setSelection(M.Selection.atEnd(v.state.doc))); },
+    menuOpen: () => crepeMenuWasOpen,
+    destroy: () => c.destroy(),
+  };
 }
 
 const writers = [];
@@ -4091,8 +4244,12 @@ function makeWriter(root, { resting = false } = {}) {
   const rangeBtn = root.querySelector('.wr-range-btn');
   const range = root.querySelector('.wr-range');
   const [from, to] = range.querySelectorAll('input');
-  const w = { root, ta, type: 'quick' };
+  const w = { root, ta, type: 'quick', rich: null };
+  // Dims the page behind the open card; a sibling of the box so both share one stacking layer
+  const backdrop = Object.assign(document.createElement('div'), { className: 'tp-backdrop', hidden: true });
+  if (resting) root.after(backdrop);
   const hhmm = () => new Date().toTimeString().slice(0, 5);
+  w.focus = () => (w.rich ? w.rich.focus() : ta.focus());
   root.querySelector('.wr-more').insertAdjacentHTML('afterbegin', wrToolsHtml(true));
   wrBindTools(root, ta);
   hlAttach(ta);
@@ -4106,7 +4263,7 @@ function makeWriter(root, { resting = false } = {}) {
     fullBtn.setAttribute('aria-label', fullBtn.title);
     ta.style.height = '';
     w.sync();
-    ta.focus();
+    w.focus();
   };
   fullBtn.addEventListener('click', () => w.setFull(!w.isFull()));
 
@@ -4115,11 +4272,12 @@ function makeWriter(root, { resting = false } = {}) {
     root.querySelectorAll('.jr-type').forEach(b => b.classList.toggle('active', b.dataset.type === w.type));
   };
   w.sync = () => {
+    if (w.rich && w.rich.get() !== ta.value) w.rich.set(ta.value);
     jrAutoGrow(ta);
     ta._hl?.();
     const left = JR_MAX_CHARS - ta.value.length;
     hint.classList.toggle('warn', left <= 500);
-    hint.textContent = left <= 500 ? `${left} left` : '';
+    hint.textContent = left < 0 ? `${-left} over` : left <= 500 ? `${left} left` : '';
   };
   w.setRange = on => {
     rangeBtn.classList.toggle('active', on);
@@ -4147,22 +4305,48 @@ function makeWriter(root, { resting = false } = {}) {
     if (type) { w.setType(type); share(); }
     if (resting) {
       root.classList.add('open');
-      $('tpBackdrop').hidden = false;
+      backdrop.hidden = false;
     }
     w.sync();
-    ta.focus();
+    w.focus();
+    if (!w.rich) w.enhance().then(ok => { if (ok && (!resting || root.classList.contains('open'))) w.focus(); });
   };
+  // Swaps the plain box for the rich editor (once). The plain box keeps the text, so drafts, the counter
+  // and the other box stay in step whichever one is showing.
+  let enhancing = null;
+  w.enhance = () => enhancing || (enhancing = (async () => {
+    const host = document.createElement('div');
+    host.className = 'wr-crepe';
+    root.prepend(host);
+    const rich = await makeRich(host, ta.value, {
+      placeholder: ta.placeholder,
+      onChange: t => { if (t !== ta.value) { ta.value = t; w.sync(); share(); } },
+    });
+    if (!rich) { host.remove(); enhancing = null; return false; }
+    w.rich = rich;
+    root.classList.add('rich');
+    host.addEventListener('keydown', e => {
+      if (jrIsSaveKey(e)) { e.preventDefault(); e.stopPropagation(); w.save(); return; }
+      if (e.key === 'Escape' && (w.isFull() || resting) && !rich.menuOpen()) {
+        e.preventDefault();
+        if (w.isFull()) w.setFull(false); else w.close();
+      }
+    }, true);
+    return true;
+  })());
   w.close = () => {
     if (w.isFull()) w.setFull(false);
     if (!resting || !root.classList.contains('open')) return;
     root.classList.remove('open');
-    $('tpBackdrop').hidden = true;
-    ta.blur();
+    backdrop.hidden = true;
+    if (root.contains(document.activeElement)) document.activeElement.blur();
     ta.style.height = '';
   };
   w.save = async () => {
+    if (w.rich) ta.value = w.rich.get();
     const text = ta.value.trim();
     if (!text) return;
+    if (text.length > JR_MAX_CHARS) { w.sync(); hint.animate([{ opacity: 0.2 }, { opacity: 1 }], 400); return; }
     const rangeOn = !range.hidden;
     let startedAt = rangeOn ? timeInputToMs(from.value) : null;
     let endedAt = rangeOn ? timeInputToMs(to.value) : null;
@@ -4171,7 +4355,7 @@ function makeWriter(root, { resting = false } = {}) {
     writers.forEach(o => { o.ta.value = ''; o.setType('quick'); o.setRange(false); o.sync(); });
     try { localStorage.removeItem(JR_DRAFT_KEY); } catch { /* ignore */ }
     if (resting) w.close();
-    else { if (w.isFull()) w.setFull(false); ta.focus(); }
+    else { if (w.isFull()) w.setFull(false); w.focus(); }
     const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt });
     if (!saved) return;
     // Undo takes the entry back out and puts the text back in the box
@@ -4185,7 +4369,7 @@ function makeWriter(root, { resting = false } = {}) {
     });
   };
 
-  root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.setType(b.dataset.type); share(); ta.focus(); }));
+  root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.setType(b.dataset.type); share(); w.focus(); }));
   rangeBtn.addEventListener('click', () => w.setRange(range.hidden));
   const saveBtn = root.querySelector('.jr-save');
   saveBtn.addEventListener('click', w.save);
@@ -4212,7 +4396,7 @@ function makeWriter(root, { resting = false } = {}) {
 }
 const wrRefreshCtx = () => writers.forEach(w => w.ctx());
 const tpWriter = makeWriter($('tpWriter'), { resting: true });
-const jrWriter = makeWriter($('jrComposer'));
+const jrWriter = makeWriter($('jrComposer'), { resting: true });
 
 function jrEntryClick(e, inList) {
   const row = e.target.closest('.jr-entry');
@@ -4354,7 +4538,8 @@ document.addEventListener('keydown', e => {
 });
 // Clicking elsewhere folds the box back to one line; the text stays as a draft
 document.addEventListener('pointerdown', e => {
-  if (!$('tpWriter').contains(e.target) && !e.target.closest('#tpAddTodo')) tpWriter.close();
+  if (e.target.closest('#tpAddTodo, #undoToast')) return;
+  [tpWriter, jrWriter].forEach(w => { if (!w.root.contains(e.target)) w.close(); });
 });
 
 // Phones: the panel sits right under the start button; wide screens: beside the clock

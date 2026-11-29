@@ -83,18 +83,28 @@ Tapping the backdrop = SKIP.
 ADHD-friendly timestamped note capture. Three entry points:
 
 ### 1. Writing box (Timer panel and Journal tab)
+**Rich editor (Milkdown Crepe).** The box is a rich-text editor: formatting shows as you type (`**word**` turns bold, `- ` starts a bullet list) with no symbols left on screen.
+- **"/" menu** on an empty line: Text, Heading 1–3, Quote, Divider, Bullet / Ordered / Task list. Image, code block, table and maths are left out of this build
+- **Selection toolbar** when you select words: bold, italic, strikethrough, inline code, link (with a pop-up to edit or open the link). **Drag handle** (⋮⋮ and +) next to the line under the mouse to move a block or add one
+- Markdown shortcuts as you type: `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `- ` / `1. ` lists, `# ` / `## ` / `### ` headings, `> ` quote, `---` divider; checklists from the "/" menu (Task list). Enter starts a new paragraph or list item; Shift+Enter is a line break within it
+- **Loading:** `vendor/crepe.js` (~700 KB minified, ~226 KB over the wire) + `vendor/crepe.css` load the first time a writing box opens (Timer panel) or the Journal tab opens, so the Timer screen loads as before. If they can't load, the plain text box below is used instead (with the styled-text layer, list keys and ⌘B / ⌘I / ⌘K toolbar). Built once by `vendor/build-crepe.sh` (pinned Crepe 7.23.0, journal set of features only); the tracker itself has no build step
+- **Stored as plain text, one line per row** (unchanged format): `toCrepe` turns runs of plain lines into one paragraph with line breaks (an empty line becomes an empty paragraph) and `fromCrepe` turns paragraphs back into lines, with `-` bullets. Old notes open with their lines intact and save back unchanged unless edited (trailing spaces are trimmed; a lone `*` may be saved as `\*`, shown as `*`)
+- The plain box stays in the page as the source of truth: the editor writes its text there on every change, so the shared draft, the "N left / N over" counter (5,000 chars; saving is refused while over) and the other box stay in step
+- Themed from the tracker's colour and font variables (`--crepe-color-*` mapped to `--text`, `--card`, `--border`, `--blue`…), so every theme applies. Only the text area scrolls, so Crepe's menus aren't cut off
+- Keys: ⌘/Ctrl+Enter saves; Esc closes the "/" menu or link box first, then leaves full screen, then closes the card
+
 One writing box, the same beside the clock and in the Journal tab:
 - Type pills: Note / 💡 Idea / Intention / Reflection / To-do (the choice sticks until a save, then goes back to Note). Up to 5,000 characters
 - **Enter adds a new line. ⌘+Enter (Ctrl+Enter on Windows/Linux) or SAVE saves.** Shift+Enter is a new line, like Slack and Messages. On pointer devices the SAVE button shows the key ("SAVE ⌘↵") and its tooltip says "Save (⌘+Enter)"; touch screens show just SAVE
 - Grows with the text up to about 12 lines (260px), then scrolls. In the last 500 characters a yellow "N left" counter shows next to SAVE
 - **While the timer runs** a blue chip shows where the note lands ("🍅 API docs · 14 min in"); notes are tied to a session by time, so they show under it in the Day view and in the Now card. **When the timer is idle** a "⏱ add time range" button shows two time fields instead (saved as `startedAt`/`endedAt`)
 - **One shared draft:** unsaved text and type are kept on this device (`localStorage[dwt_journal_draft]`) and mirrored between both boxes, so a note started beside the clock is still there in the Journal tab; cleared on save
-- Beside the clock it rests as one line ("Write a note, idea or to-do…", with a **J** hint on pointer devices). Click it or press **J** (Timer screen, not in a text field) to open it. **Wide screens:** it opens as a 600px card in the middle of the screen over a dimmed page (the clock stays visible behind it), with a taller text area that grows to half the screen. **Phones (< 800px):** a bottom sheet. **Esc** or clicking outside folds it back, keeping the draft; saving closes it. On the Journal tab **J** focuses that tab's box
+- Both boxes (beside the clock and on the Journal tab) rest as one line ("Write a note, idea or to-do…", with a **J** hint on pointer devices). Click it or press **J** (not in a text field; opens the box of the screen you're on) to open it. **Wide screens:** it opens as a 600px card in the middle of the screen over a dimmed page (the clock stays visible behind it), with a taller text area that grows to half the screen. **Phones (< 800px):** a bottom sheet. **Esc** or clicking outside folds it back, keeping the draft (a click outside only closes the card; click again to act); saving closes it. Each box has its own dimmed backdrop placed next to it (`.tp-backdrop`)
 - **Full screen (⤢)** in the toolbar of either box: the box fills the screen as a quiet page (text column up to 760px, 17px type). **Esc** or ⤡ goes back to the card (Esc again closes it); saving leaves full screen
-- **Toolbar:** **B** (⌘/Ctrl+B), *I* (⌘/Ctrl+I), link (⌘/Ctrl+K), bulleted list, numbered list, ⤢. Buttons don't take focus from the text. B / I wrap the selection in `**…**` / `*…*` and unwrap it when pressed again. Link wraps the selection as `[words](https://)` with `https://` selected to paste over (a selected URL becomes `[link](url)`). The list buttons add or remove `- ` / `1. ` on every selected line
+- **Plain box (fallback) toolbar:** **B** (⌘/Ctrl+B), *I* (⌘/Ctrl+I), link (⌘/Ctrl+K), bulleted list, numbered list, ⤢. Buttons don't take focus from the text. B / I wrap the selection in `**…**` / `*…*` and unwrap it when pressed again. Link wraps the selection as `[words](https://)` with `https://` selected to paste over (a selected URL becomes `[link](url)`). The list buttons add or remove `- ` / `1. ` on every selected line
 - **Lists keep going:** on a line starting with `- `, `* ` or `1. `, Enter starts the next item (numbers count up); Enter on an empty item ends the list; Tab / Shift+Tab indent and outdent list lines (2 spaces). Shift+Enter is a plain new line. Edits go through the browser's editing, so ⌘Z undoes them
 - **Paste a link over selected words** to make `[words](url)`
-- Notes are stored as plain text; saved entries show them formatted everywhere entries appear (timeline, list, panel): list lines with a hanging indent and • or the number, **bold**, *italic*, links (open in a new tab, `[text](url)` or bare URLs), #tags in blue, search matches highlighted. Clicking a link opens it instead of starting an edit
+- Notes are stored as plain text; saved entries show them formatted everywhere entries appear (timeline, list, panel): headings, quotes, dividers, list lines with a hanging indent and • or the number, checklists (☐ / ☑, ticked ones struck through), **bold**, *italic*, ~~strike~~, `code`, links (open in a new tab, `[text](url)` or bare URLs), #tags in blue, search matches highlighted. Clicking a link opens it instead of starting an edit
 - **Undo (5 s):** after saving, a toast "Saved note · UNDO" takes the entry back out and puts the text and type back in the box. Deleting hides the entry with "Deleted “…” · UNDO"; storage is only touched once the toast goes away (or when a new action replaces it, or the page closes)
 - Saved with `type` = the chosen pill (`todo` sets `isTodo: true`)
 - Colours: Note blue, Idea purple (`--c-idea`), Intention green, Reflection yellow, To-do grey (`--c-todo`). Red is kept for STOP / GIVE UP and delete, so nothing unfinished looks like an error
@@ -118,7 +128,7 @@ Right-hand card on wide screens (≥ 800px). On phones the same blocks sit right
 - Finished sessions are **not** journal entries: they live in Today's sessions, Stats → History and the charts. Older builds logged each session as a `pomodoro`/`stopwatch` journal entry ("25m · label"); those stay in storage but are hidden everywhere (Timer screen, Journal tab, History, revisit count) via `isNoteEntry`
 
 ### Journal tab
-JOURNAL tab in the nav, between Stats and Break. Two panes: **Day** and **List & search**.
+JOURNAL tab in the nav, second after Timer (Timer · Journal · Stats · Break). Two panes: **Day** and **List & search**.
 - **Phones:** a DAY | LIST & SEARCH switch with a sliding underline; swipe sideways (scroll-snap pager) or tap to switch. The underline follows the swipe
 - **Wide screens (≥ 800px):** both panes side by side as cards (Day left, List right), no switch; the List pane is sticky with its own scroll
 - Below 480px the main tab bar hides its icons so four tabs fit
@@ -127,10 +137,10 @@ JOURNAL tab in the nav, between Stats and Break. Two panes: **Day** and **List &
 - Title "Today · Sun, Nov 29" (or "Yesterday · …", or the date) and a count of entries and sessions
 - **Week strip:** 7 days with day initial, date and a dot on days with entries. Tap to open a day; the strip keeps the chosen day in view, so tapping its left end walks back in time
 - **Open to-dos carry over:** on Today, a neutral "↩ N open to-dos from earlier days · Show" card when unticked to-dos exist on earlier dates; Show switches to List with the Open to-dos filter
-- **Writing box** (Today only): the shared writing box described above, starting at 2 lines
+- **Writing box** (Today only): the shared writing box described above: one line until clicked, then the centered card (bottom sheet on phones), same as beside the clock
 - **Timeline:** the day's entries in time order with 🍅 / ⏱ session dividers ("🍅 9:15 AM – 9:40 AM · 25m"). Today's dividers come from the live session list; past days load that day's sessions once and cache them (`jrSessionCache`)
 - Each entry: coloured bar by type (or tick box for to-dos), full text with #tags in blue, type label and time, × to delete (shown on hover; always faintly visible on touch screens)
-- **Tap to edit:** tap an entry's text to edit it in place (grows like the writing box, 5,000-char limit) with the same keys and toolbar (no ⤢) plus the **type pills**, so a Note can become an Idea or a To-do (`type` and `isTodo` are saved; an older note turned into an open to-do joins the carried-over list). ⌘/Ctrl+Enter or clicking away saves (tags re-parsed), Esc cancels, an empty edit is ignored
+- **Tap to edit:** tap an entry's text to edit it in place in the rich editor (the plain box with its toolbar until the editor has loaded once) plus the **type pills**, so a Note can become an Idea or a To-do (`type` and `isTodo` are saved; an older note turned into an open to-do joins the carried-over list). ⌘/Ctrl+Enter or clicking away saves (tags re-parsed), Esc cancels, an empty edit is ignored
 
 **List & search pane**
 - Search box: matches entry text and tags (with or without the #), highlights matches with `<mark>`
@@ -269,7 +279,7 @@ match /users/{uid}/meta/{id}     { allow read, write: if request.auth.uid == uid
 
 ## Offline / PWA
 
-`sw.js` is network-first for `/tracker/` requests and falls back to the cache when offline, so new deploys load right away. Bump `CACHE` when changing caching behaviour so old caches are cleared on activate.
+`sw.js` is network-first for `/tracker/` requests and falls back to the cache when offline, so new deploys load right away. The install step also stores `vendor/crepe.js` and `vendor/crepe.css` (`SHELL`), so the rich editor works offline. Bump `CACHE` when changing caching behaviour so old caches are cleared on activate (now `dwt-v4`).
 
 ---
 

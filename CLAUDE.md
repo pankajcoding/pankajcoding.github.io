@@ -55,4 +55,5 @@ Defined in `build.js` → `CLASS_MAP`. If you add a new class to `portfolio.html
 ## Tracker App
 
 Source: `tracker/index.html` (single file, no build step)  
-Feature reference: `tracker/FEATURES.md` — keep this updated whenever features are added or changed.
+Feature reference: `tracker/FEATURES.md` — keep this updated whenever features are added or changed.  
+Vendored editor: `tracker/vendor/crepe.js` + `crepe.css` (Milkdown Crepe for the journal's writing box) are prebuilt and committed. Don't edit them; rebuild with `sh tracker/vendor/build-crepe.sh` only when updating Crepe. If you rename or add vendor files, update `SHELL` in `tracker/sw.js` and bump `CACHE`.

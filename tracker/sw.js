@@ -1,5 +1,6 @@
-const CACHE = 'dwt-v3';
-const SHELL = ['/tracker/', '/tracker/index.html'];
+const CACHE = 'dwt-v4';
+// The rich editor is stored up front so writing works offline even before a box was ever opened
+const SHELL = ['/tracker/', '/tracker/index.html', '/tracker/vendor/crepe.js', '/tracker/vendor/crepe.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
