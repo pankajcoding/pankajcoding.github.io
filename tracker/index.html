@@ -1308,22 +1308,28 @@
     .reflection-note:focus { border-color: var(--blue); }
     .refl-actions { display: flex; gap: 10px; }
 
-    .journal-saved-toast {
-      position: fixed; bottom: 96px; left: 50%;
-      transform: translateX(-50%) translateY(8px);
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 8px 18px;
-      font-size: 13px; color: var(--text); z-index: 9100;
-      opacity: 0; transition: opacity 0.2s, transform 0.2s;
-      pointer-events: none; white-space: nowrap;
+    .undo-toast {
+      position: fixed; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); left: 50%;
+      transform: translateX(-50%) translateY(8px); z-index: 9100;
+      display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px);
+      background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 6px 6px 16px; font-size: 13px; color: var(--text);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3); opacity: 0; transition: opacity 0.2s, transform 0.2s;
     }
-    .journal-saved-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .undo-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #undoText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #undoBtn {
+      flex-shrink: 0; border: 0; cursor: pointer; border-radius: 999px; padding: 6px 12px;
+      font-family: var(--f-head); font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+      color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent);
+    }
 
     /* ─── Pre-session Intention Banner ───────────────────────────────────── */
     /* ─── Journal Log ─────────────────────────────────────────────────────── */
     .journal-section { margin-top: 24px; }
     /* Panel beside the clock: to-dos, the current pomodoro ("Now"), the writing box */
     .journal-section { display: flex; flex-direction: column; gap: 14px; }
+    .journal-section [hidden] { display: none !important; }
     .tp-head {
       display: flex; align-items: baseline; justify-content: space-between;
       font-family: var(--f-head); font-size: 10px; font-weight: 700;
@@ -1367,6 +1373,8 @@
       .journal-section.running .tp-now { order: -1; }
     }
     .tp-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 149; }
+    /* the panel is sticky (its own stacking layer), so it is lifted above the page while its box is open */
+    .journal-section:has(#tpWriter.open) { z-index: 160; }
 
     /* Writing box (Timer panel + Journal tab) */
     .wr { position: relative; }
@@ -1401,6 +1409,35 @@
     .wr-rest:not(.open) .wr-more { display: none; }
     .wr-rest:not(.open) .wr-text { padding-right: 28px; }
     @media (pointer: fine) { .wr-rest:not(.open) .wr-key { display: block; } }
+    .wr-tools { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+    .wr-tools button {
+      min-width: 30px; height: 28px; padding: 0 7px; border: 0; border-radius: 6px; cursor: pointer;
+      background: none; color: var(--muted); font-family: var(--f-body); font-size: 13px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .wr-tools button:hover, .wr-tools button:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .wr-tools .wr-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+    .wr-tools .wr-full-btn { margin-left: auto; font-size: 15px; }
+    /* Wide screens: the box beside the clock opens as a card in the middle of the screen */
+    @media (min-width: 800px) {
+      #tpWriter.open {
+        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 150;
+        width: min(600px, calc(100vw - 32px)); background: var(--card); padding: 16px; gap: 10px;
+        border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+      }
+      #tpWriter.open .wr-text { min-height: 132px; font-size: 15px; line-height: 1.55; }
+    }
+    /* Full screen (⤢), from either box */
+    #tpWriter.open.full, #jrComposer.full {
+      position: fixed; inset: 0; z-index: 170; transform: none; width: auto; max-width: none; margin: 0;
+      display: flex; flex-direction: column; gap: 12px; border: 0; border-radius: 0; box-shadow: none;
+      background: var(--bg);
+      padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, calc((100vw - 760px) / 2)) max(20px, env(safe-area-inset-bottom, 0px));
+    }
+    #tpWriter.open.full .wr-text, #jrComposer.full .wr-text {
+      flex: 1; min-height: 0; max-height: none; font-size: 17px; line-height: 1.65; overflow-y: auto;
+    }
+    body.wr-full-open { overflow: hidden; }
     @media (max-width: 799px) {
       #tpWriter.open {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; max-width: 520px; margin: 0 auto;
@@ -1574,6 +1611,30 @@
     .jr-body { flex: 1; min-width: 0; }
     .jr-text { font-size: 14px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
     .jr-text.done { text-decoration: line-through; color: var(--muted); }
+    .jr-li { padding-left: calc(1.5em + var(--lv, 0) * 1.25em); text-indent: -1.5em; }
+    .jr-mk { display: inline-block; width: 1.5em; text-indent: 0; color: var(--muted); }
+    .jr-text a { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
+    .jr-editbox { display: grid; gap: 6px; position: relative; }
+    /* Live formatting: the text box keeps the real text (invisible); a layer behind it draws it styled */
+    .wr-hl {
+      position: absolute; z-index: 0; margin: 0; box-sizing: border-box; overflow: hidden; pointer-events: none;
+      border-style: solid; border-color: transparent; color: var(--text);
+      white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+    }
+    .wr-hl-ta {
+      position: relative; z-index: 1; background: transparent !important;
+      color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text);
+      white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+    }
+    .wr-hl-ta::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); }
+    .wr-hl-ta::selection { background: color-mix(in srgb, var(--blue) 35%, transparent); }
+    .wr-hl .hl-mk { color: var(--muted); opacity: 0.6; }
+    .wr-hl .hl-b { -webkit-text-stroke: 0.045em currentColor; }   /* bold look without changing letter widths */
+    .wr-hl.slant .hl-i { font-style: italic; }
+    .wr-hl:not(.slant) .hl-i { color: color-mix(in srgb, var(--text) 70%, var(--blue)); }
+    .wr-hl .hl-a { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
+    .wr-hl .hl-tag, .wr-hl .hl-li { color: var(--blue); }
+    .jr-editbox .wr-hl { background: var(--bg); border-radius: 8px; }
     #jrTimeline .jr-text { cursor: text; }
     .jr-tag { color: var(--blue); }
     .jr-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
@@ -2104,8 +2165,8 @@
         </div>
       </div>
       <button class="journal-open-link" id="journalOpenLink">Open journal →</button>
+      <div class="tp-backdrop" id="tpBackdrop" hidden></div>
     </div>
-    <div class="tp-backdrop" id="tpBackdrop" hidden></div>
 
   </div>
 
@@ -2526,7 +2587,7 @@
   </div>
 </div>
 
-<div class="journal-saved-toast" id="journalSavedToast">Saved ✓</div>
+<div class="undo-toast" id="undoToast" role="status" hidden><span id="undoText"></span><button id="undoBtn">UNDO</button></div>
 <button class="focus-exit-btn" id="focusExitBtn">EXIT FOCUS</button>
 
 <!-- LOGIN OVERLAY -->
@@ -3297,7 +3358,8 @@ function guestGetJournalForDate(date) {
   return all.filter(e => e.date === date);
 }
 
-async function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr() }) {
+// Returns the entry straight away (the Firestore write finishes in the background)
+function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr() }) {
   if (!text) return;
   const now = Date.now();
   const tags = parseTags(text);
@@ -3314,16 +3376,20 @@ async function saveJournalEntry({ text, type, sessionId = null, startedAt = null
     const all = guestGetJournal();
     all.push({ ...entry, id: local.id, ts: now });
     localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
-    return;
+    return local;
   }
-  try {
-    const fsEntry = { ...entry, timestamp: Timestamp.fromDate(new Date(now)) };
-    if (startedAt) fsEntry.startedAt = Timestamp.fromDate(new Date(startedAt));
-    if (endedAt)   fsEntry.endedAt   = Timestamp.fromDate(new Date(endedAt));
-    const ref = await addDoc(collection(db, 'users', uid, 'journal'), fsEntry);
-    local.id = ref.id;
-    renderJournalEntries(); renderJournalTab();
-  } catch { /* non-critical */ }
+  (async () => {
+    try {
+      const fsEntry = { ...entry, timestamp: Timestamp.fromDate(new Date(now)) };
+      if (startedAt) fsEntry.startedAt = Timestamp.fromDate(new Date(startedAt));
+      if (endedAt)   fsEntry.endedAt   = Timestamp.fromDate(new Date(endedAt));
+      const ref = await addDoc(collection(db, 'users', uid, 'journal'), fsEntry);
+      local.id = ref.id;
+      if (local.cancelled) { removeJournalEntryFromStore(ref.id); return; }   // undone before the write landed
+      renderJournalEntries(); renderJournalTab();
+    } catch { /* non-critical */ }
+  })();
+  return local;
 }
 
 function journalFromDoc(d) {
@@ -3374,8 +3440,9 @@ function journalNavLabelFor(v) {
 const TP_TODO_MAX = 8;
 function renderJournalEntries() {
   const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
-  const open = [...carryTodos.filter(e => !e.todoCompleted), ...today.filter(e => !e.todoCompleted)];
-  const done = [...carryTodos, ...today].filter(e => e.todoCompleted);
+  const carried = carryTodos.filter(e => e.isTodo);
+  const open = [...carried.filter(e => !e.todoCompleted), ...today.filter(e => !e.todoCompleted)];
+  const done = [...carried, ...today].filter(e => e.todoCompleted);
   const shown = open.slice(0, TP_TODO_MAX);
   if ($('journalSection').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
   $('tpTodoCount').textContent = open.length ? `${open.length} open` : '';
@@ -3423,11 +3490,37 @@ function renderTpNow() {
   el.hidden = false;
 }
 
-async function deleteJournalEntry(id) {
-  journalEntries = journalEntries.filter(e => e.id !== id);
-  carryTodos = carryTodos.filter(e => e.id !== id);
-  if (jrAll) jrAll = jrAll.filter(e => e.id !== id);
+// Takes an entry off screen; returns what was removed so it can be put back
+function dropJournalEntry(id) {
+  const gone = { j: journalEntries.find(e => e.id === id), a: jrAll?.find(e => e.id === id), c: carryTodos.find(e => e.id === id) };
+  const keep = e => e.id !== id && !e.cancelled;
+  journalEntries = journalEntries.filter(keep);
+  carryTodos = carryTodos.filter(keep);
+  if (jrAll) jrAll = jrAll.filter(keep);
   renderJournalEntries(); renderJournalTab();
+  return gone;
+}
+
+function restoreJournalEntry(gone) {
+  const newest = (a, b) => b.ts - a.ts;
+  if (gone.j) journalEntries = [...journalEntries, gone.j].sort(newest);
+  if (gone.a && jrAll) jrAll = [...jrAll, gone.a].sort(newest);
+  if (gone.c) carryTodos = [...carryTodos, gone.c].sort((a, b) => a.ts - b.ts);
+  renderJournalEntries(); renderJournalTab();
+}
+
+// Delete waits for the Undo toast to go away before touching storage
+function deleteJournalEntry(id) {
+  const entry = jrFind(id);
+  if (!entry) return;
+  const gone = dropJournalEntry(id);
+  const words = entry.text.replace(/\s+/g, ' ').trim();
+  showUndo(`Deleted “${words.length > 40 ? words.slice(0, 40) + '…' : words}”`,
+    () => restoreJournalEntry(gone),
+    () => removeJournalEntryFromStore(id));
+}
+
+async function removeJournalEntryFromStore(id) {
   if (isGuest) {
     const all = guestGetJournal().filter(e => e.id !== id);
     localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
@@ -3460,17 +3553,21 @@ async function toggleTodoComplete(id, completed) {
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), { todoCompleted: completed }); } catch { /* ignore */ }
 }
 
-async function editJournalEntry(id, text) {
+async function editJournalEntry(id, text, type) {
   const tags = parseTags(text);
-  jrLists().forEach(list => list.forEach(e => { if (e.id === id) { e.text = text; e.tags = tags; } }));
+  const isTodo = type === 'todo';
+  jrLists().forEach(list => list.forEach(e => { if (e.id === id) Object.assign(e, { text, tags, type, isTodo }); }));
+  const e = jrFind(id);   // an older note turned into a to-do joins the carried-over list
+  if (e && isTodo && !e.todoCompleted && e.date < todayStr() && !carryTodos.some(c => c.id === id))
+    carryTodos = [...carryTodos, e].sort((a, b) => a.ts - b.ts);
   renderJournalEntries(); renderJournalTab();
   if (isGuest) {
-    const all = guestGetJournal().map(x => x.id === id ? { ...x, text, tags } : x);
+    const all = guestGetJournal().map(x => x.id === id ? { ...x, text, tags, type, isTodo } : x);
     localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
     return;
   }
   if (!uid || !db) return;
-  try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text, tags }); }
+  try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text, tags, type, isTodo }); }
   catch { showError("Couldn't save the edit — try again"); }
 }
 
@@ -3496,11 +3593,33 @@ function jrDayLabel(date) {
     year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
 }
 
+// Shows a note's plain text formatted: "- " / "1. " list lines, **bold**, *italic*, links, #tags, search matches
 function jrRichText(text, q) {
   const re = q ? new RegExp(escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
   const hl = s => { const safe = escHtml(s); return re ? safe.replace(re, m => `<mark>${m}</mark>`) : safe; };
-  return (text || '').split(/(#[a-zA-Z][a-zA-Z0-9_]*)/g)
-    .map(p => /^#[a-zA-Z]/.test(p) ? `<span class="jr-tag">${hl(p)}</span>` : hl(p)).join('');
+  const fmt = s => s.split(/(\*\*[^*\n]+\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*|#[a-zA-Z][a-zA-Z0-9_]*)/g).map(p => {
+    if (/^\*\*[^*]/.test(p) && p.endsWith('**') && p.length > 4) return `<b>${hl(p.slice(2, -2))}</b>`;
+    if (/^\*[^*\s]/.test(p) && p.endsWith('*') && p.length > 2) return `<i>${hl(p.slice(1, -1))}</i>`;
+    if (/^#[a-zA-Z]/.test(p)) return `<span class="jr-tag">${hl(p)}</span>`;
+    return hl(p);
+  }).join('');
+  const inline = s => {
+    const linkRe = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"]/g;
+    let out = '', last = 0, m;
+    while ((m = linkRe.exec(s))) {
+      const url = m[2] || m[0];
+      const label = m[1] || url.replace(/^https?:\/\/(www\.)?/, '');
+      out += fmt(s.slice(last, m.index)) + `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">${hl(label)}</a>`;
+      last = linkRe.lastIndex;
+    }
+    return out + fmt(s.slice(last));
+  };
+  return (text || '').split('\n').map(line => {
+    const m = line.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)$/);
+    if (!m) return `<div>${inline(line) || '<br>'}</div>`;
+    const mark = /^\d/.test(m[2]) ? escHtml(m[2]) : '•';
+    return `<div class="jr-li" style="--lv:${Math.floor(m[1].replace(/\t/g, '  ').length / 2)}"><span class="jr-mk">${mark}</span>${inline(m[3])}</div>`;
+  }).join('');
 }
 
 // compact: the panel beside the clock (no kind/time line; carried to-dos get their date)
@@ -3553,7 +3672,7 @@ function renderJrDay() {
 
   const isToday = jrSel === today;
   $('jrComposer').hidden = !isToday;
-  const open = isToday ? carryTodos.filter(e => !e.todoCompleted) : [];
+  const open = isToday ? carryTodos.filter(e => e.isTodo && !e.todoCompleted) : [];
   $('jrCarry').hidden = !open.length;
   if (open.length) $('jrCarry').innerHTML = `<span>↩ ${open.length} open to-do${open.length > 1 ? 's' : ''} from earlier days</span><b>Show</b>`;
 
@@ -3690,14 +3809,28 @@ function showJournalDay(date) {
   jrGo(0, true);
 }
 
+// Edit in place: the same keys and toolbar as the writing box, plus type pills to change what the entry is
 function jrStartEdit(row, id) {
   const entry = jrFind(id);
   const textEl = row.querySelector('.jr-text');
   if (!entry || !textEl) return;
-  const ta = document.createElement('textarea');
-  ta.className = 'jr-edit'; ta.value = entry.text; ta.maxLength = JR_MAX_CHARS; ta.rows = 2;
+  const origType = entry.isTodo ? 'todo' : entry.type;
+  let type = origType;
+  const box = document.createElement('div');
+  box.className = 'jr-editbox';
+  box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${wrToolsHtml(false)}
+    <div class="jr-comp-row">${Object.entries(JR_KIND).map(([t, [label, color]]) =>
+      `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${t === 'idea' ? '💡 ' : ''}${label}</button>`).join('')}</div>`;
+  const ta = box.querySelector('textarea');
+  ta.value = entry.text; ta.maxLength = JR_MAX_CHARS;
   ta.setAttribute('aria-label', `Edit entry. ${JR_SAVE_KEYS} saves, Esc cancels`);
-  textEl.replaceWith(ta);
+  textEl.replaceWith(box);
+  wrBindTools(box, ta);
+  hlAttach(ta);
+  box.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => {
+    type = b.dataset.type;
+    box.querySelectorAll('.jr-type').forEach(x => x.classList.toggle('active', x === b));
+  }));
   jrAutoGrow(ta);
   ta.addEventListener('input', () => jrAutoGrow(ta));
   ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
@@ -3706,14 +3839,229 @@ function jrStartEdit(row, id) {
     if (finished) return;
     finished = true;
     const text = ta.value.trim();
-    ta.replaceWith(textEl);
-    if (save && text && text !== entry.text) editJournalEntry(id, text);
+    box.replaceWith(textEl);
+    if (save && text && (text !== entry.text || type !== origType)) editJournalEntry(id, text, type);
+    else if (type !== origType || text !== entry.text) { renderJournalEntries(); renderJournalTab(); }
   };
   ta.addEventListener('keydown', ev => {
-    if (jrIsSaveKey(ev)) { ev.preventDefault(); finish(true); }
-    if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+    if (jrIsSaveKey(ev)) { ev.preventDefault(); finish(true); return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); finish(false); return; }
+    wrKeydown(ta, ev);
   });
-  ta.addEventListener('blur', () => finish(true));
+  box.addEventListener('focusout', () => setTimeout(() => { if (!box.contains(document.activeElement)) finish(true); }, 0));
+}
+
+// ─── Live formatting in the box ──────────────────────────────────────────────
+// The text box keeps the real text, drawn invisible; a layer behind it shows the same characters styled:
+// **bold** looks bold, *italic* slanted, links and #tags blue, list markers blue, the ** / * / [](…) faded.
+// Every character keeps its width (bold is drawn with a stroke; italic only slants when the font's italic
+// is the same width) so the caret and selection stay on the right letters.
+const HL_COPY = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'tabSize',
+  'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'];
+const _hlSlant = {};
+function hlSlantOk(font) {
+  if (font in _hlSlant) return _hlSlant[font];
+  const c = document.createElement('canvas').getContext('2d');
+  const t = 'Writing a quick note: WWW mmm iii 0123';
+  c.font = `16px ${font}`; const a = c.measureText(t).width;
+  c.font = `italic 16px ${font}`; const b = c.measureText(t).width;
+  const ok = Math.abs(a - b) < 0.5;
+  if (document.fonts?.status === 'loaded') _hlSlant[font] = ok;   // the answer may change once web fonts arrive
+  return ok;
+}
+
+function hlHtml(text) {
+  const esc = escHtml;
+  const mk = s => `<span class="hl-mk">${esc(s)}</span>`;
+  const inline = s => {
+    const re = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"]|\*\*[^*\n]+\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*|#[a-zA-Z][a-zA-Z0-9_]*/g;
+    let out = '', last = 0, m;
+    while ((m = re.exec(s))) {
+      const t = m[0];
+      out += esc(s.slice(last, m.index));
+      if (m[1]) out += mk('[') + `<span class="hl-a">${esc(m[1])}</span>` + mk(`](${m[2]})`);
+      else if (/^https?:/.test(t)) out += `<span class="hl-a">${esc(t)}</span>`;
+      else if (t.startsWith('**')) out += mk('**') + `<span class="hl-b">${esc(t.slice(2, -2))}</span>` + mk('**');
+      else if (t.startsWith('*')) out += mk('*') + `<span class="hl-i">${esc(t.slice(1, -1))}</span>` + mk('*');
+      else out += `<span class="hl-tag">${esc(t)}</span>`;
+      last = re.lastIndex;
+    }
+    return out + esc(s.slice(last));
+  };
+  return text.split('\n').map(line => {
+    const m = line.match(/^(\s*)([-*•]|\d+[.)])(\s+)/);
+    return m ? esc(m[1]) + `<span class="hl-li">${esc(m[2])}</span>` + esc(m[3]) + inline(line.slice(m[0].length)) : inline(line);
+  }).join('\n') + '\n';   // the extra line break keeps a trailing empty line the same height as in the box
+}
+
+function hlAttach(ta) {
+  const layer = document.createElement('div');
+  layer.className = 'wr-hl';
+  layer.setAttribute('aria-hidden', 'true');
+  ta.before(layer);
+  ta.classList.add('wr-hl-ta');
+  const render = () => {
+    if (!ta.offsetParent) return;
+    const cs = getComputedStyle(ta);
+    HL_COPY.forEach(k => { layer.style[k] = cs[k]; });
+    const scrollbar = ta.offsetWidth - ta.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    layer.style.paddingRight = `${parseFloat(cs.paddingRight) + scrollbar}px`;
+    Object.assign(layer.style, { top: `${ta.offsetTop}px`, left: `${ta.offsetLeft}px`, width: `${ta.offsetWidth}px`, height: `${ta.offsetHeight}px` });
+    layer.classList.toggle('slant', hlSlantOk(cs.fontFamily));
+    layer.innerHTML = hlHtml(ta.value);
+    layer.scrollTop = ta.scrollTop;
+  };
+  ta.addEventListener('input', render);
+  ta.addEventListener('scroll', () => { layer.scrollTop = ta.scrollTop; });
+  new ResizeObserver(render).observe(ta);
+  document.fonts?.ready.then(render);
+  ta._hl = render;
+  render();
+}
+
+// ─── Undo toast (5 s) ────────────────────────────────────────────────────────
+let _undo = null;
+function showUndo(text, onUndo, onExpire) {
+  finishUndo(false);                       // a new action settles the previous one
+  const t = $('undoToast');
+  $('undoText').textContent = text;
+  t.hidden = false;
+  requestAnimationFrame(() => t.classList.add('show'));
+  _undo = { onUndo, onExpire, timer: setTimeout(() => finishUndo(false), 5000) };
+}
+function finishUndo(undo) {
+  const u = _undo;
+  if (!u) return;
+  _undo = null;
+  clearTimeout(u.timer);
+  $('undoToast').classList.remove('show');
+  setTimeout(() => { if (!_undo) $('undoToast').hidden = true; }, 200);
+  if (undo) u.onUndo(); else u.onExpire?.();
+}
+$('undoBtn').addEventListener('click', () => finishUndo(true));
+window.addEventListener('pagehide', () => finishUndo(false));
+
+// ─── Text editing: lists that continue, bold / italic / links ────────────────
+// Notes stay plain text ("- item", "**bold**", "*italic*", "[text](url)"); saved entries show them formatted.
+const WR_LIST_RE = /^(\s*)([-*•]|\d+[.)])\s+/;
+const wrLineStart = (v, i) => v.lastIndexOf('\n', i - 1) + 1;
+const wrLineEnd = (v, i) => { const n = v.indexOf('\n', i); return n === -1 ? v.length : n; };
+
+// Replaces start..end with text through the browser's editing, so ⌘Z still works
+function wrInsert(ta, text, start = ta.selectionStart, end = ta.selectionEnd) {
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  if (!document.execCommand(text ? 'insertText' : 'delete', false, text)) {
+    ta.setRangeText(text, start, end, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+
+// Rewrites every line touched by the selection
+function wrMapLines(ta, fn) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+  const from = wrLineStart(v, s), to = wrLineEnd(v, e > s && v[e - 1] === '\n' ? e - 1 : e);
+  const lines = v.slice(from, to).split('\n');
+  const out = fn(lines).join('\n');
+  wrInsert(ta, out, from, to);
+  ta.setSelectionRange(from === to ? from + out.length : from, from + out.length);
+  if (lines.length === 1) ta.setSelectionRange(from + out.length, from + out.length);
+}
+
+function wrWrap(ta, mark) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, n = mark.length;
+  if (v.slice(s - n, s) === mark && v.slice(e, e + n) === mark) {          // already wrapped: unwrap
+    wrInsert(ta, v.slice(s, e), s - n, e + n);
+    ta.setSelectionRange(s - n, e - n);
+    return;
+  }
+  wrInsert(ta, mark + v.slice(s, e) + mark, s, e);
+  ta.setSelectionRange(s + n, e + n);
+}
+
+function wrLink(ta) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, sel = v.slice(s, e);
+  if (/^https?:\/\/\S+$/.test(sel)) {
+    wrInsert(ta, `[link](${sel})`, s, e);
+    ta.setSelectionRange(s + 1, s + 5);                    // select "link" to type the words
+  } else {
+    const label = sel || 'link';
+    wrInsert(ta, `[${label}](https://)`, s, e);
+    const at = s + label.length + 3;
+    ta.setSelectionRange(at, at + 8);                      // select "https://" to paste over
+  }
+}
+
+function wrList(ta, ordered) {
+  wrMapLines(ta, lines => {
+    const isIt = l => ordered ? /^\s*\d+[.)]\s/.test(l) : /^\s*[-*•]\s/.test(l);
+    const all = lines.every(l => !l.trim() || isIt(l));
+    let n = 0;
+    return lines.map(l => {
+      if (!l.trim()) return l;
+      const [, ind, rest] = l.match(/^(\s*)(.*)$/);
+      const bare = rest.replace(WR_LIST_RE, '');
+      return all ? ind + bare : ind + (ordered ? `${++n}. ` : '- ') + bare;
+    });
+  });
+}
+
+const WR_FMT = { bold: ta => wrWrap(ta, '**'), italic: ta => wrWrap(ta, '*'), link: wrLink, ul: ta => wrList(ta, false), ol: ta => wrList(ta, true) };
+
+// Keys shared by the writing box and the edit box. Returns true when it handled the key.
+function wrKeydown(ta, e) {
+  if (e.isComposing) return false;
+  const mod = e.metaKey || e.ctrlKey;
+  const k = e.key.toLowerCase();
+  if (mod && !e.shiftKey && !e.altKey && (k === 'b' || k === 'i' || k === 'k')) {
+    e.preventDefault();
+    WR_FMT[{ b: 'bold', i: 'italic', k: 'link' }[k]](ta);
+    return true;
+  }
+  const v = ta.value, s = ta.selectionStart;
+  const ls = wrLineStart(v, s), line = v.slice(ls, wrLineEnd(v, s));
+  const m = line.match(WR_LIST_RE);
+  if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey && m && s === ta.selectionEnd && s - ls >= m[0].length) {
+    e.preventDefault();
+    if (!line.slice(m[0].length).trim()) { wrInsert(ta, m[1], ls, ls + line.length); return true; }   // empty item ends the list
+    const next = /^\d/.test(m[2]) ? `${parseInt(m[2], 10) + 1}${m[2].slice(-1)}` : m[2];
+    wrInsert(ta, `\n${m[1]}${next} `);
+    return true;
+  }
+  if (e.key === 'Tab' && !mod && !e.altKey && m) {
+    e.preventDefault();
+    wrMapLines(ta, lines => lines.map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : '  ' + l));
+    return true;
+  }
+  return false;
+}
+
+// Pasting a link over selected words makes a [words](link)
+function wrPaste(ta, e) {
+  const url = (e.clipboardData?.getData('text/plain') || '').trim();
+  const s = ta.selectionStart, e2 = ta.selectionEnd;
+  if (s === e2 || !/^https?:\/\/\S+$/.test(url)) return;
+  e.preventDefault();
+  wrInsert(ta, `[${ta.value.slice(s, e2)}](${url})`, s, e2);
+}
+
+function wrToolsHtml(withFull) {
+  return `<div class="wr-tools">
+    <button type="button" data-fmt="bold" title="Bold (${JR_MOD}+B)" aria-label="Bold"><b>B</b></button>
+    <button type="button" data-fmt="italic" title="Italic (${JR_MOD}+I)" aria-label="Italic"><i>I</i></button>
+    <button type="button" data-fmt="link" title="Link (${JR_MOD}+K)" aria-label="Link"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8"/></svg></button>
+    <span class="wr-sep"></span>
+    <button type="button" data-fmt="ul" title="Bulleted list (type - and a space)" aria-label="Bulleted list">•</button>
+    <button type="button" data-fmt="ol" title="Numbered list (type 1. and a space)" aria-label="Numbered list">1.</button>
+    ${withFull ? '<button type="button" class="wr-full-btn" title="Full screen" aria-label="Full screen">⤢</button>' : ''}
+  </div>`;
+}
+
+// Toolbar buttons and type pills act on the text without taking focus from it
+function wrBindTools(box, ta) {
+  box.addEventListener('mousedown', e => { if (e.target.closest('.wr-tools button, .jr-type')) e.preventDefault(); });
+  box.querySelectorAll('[data-fmt]').forEach(b => b.addEventListener('click', () => WR_FMT[b.dataset.fmt](ta)));
+  ta.addEventListener('paste', e => wrPaste(ta, e));
 }
 
 // Writing box, the same in the panel beside the clock and in the Journal tab: grows with the text,
@@ -3727,7 +4075,8 @@ const jrIsSaveKey = ev => ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey);
 
 function jrAutoGrow(ta) {
   if (!ta.offsetParent) return;                 // hidden: measure when shown
-  const max = 260;                              // about 12 lines
+  if (ta.closest('.wr.full')) { ta.style.height = ''; ta.style.overflowY = ''; return; }   // full screen: CSS fills the page
+  const max = ta.closest('#tpWriter.open') && jrIsWide() ? Math.max(260, innerHeight * 0.5) : 260;   // about 12 lines
   ta.style.height = 'auto';
   const h = ta.scrollHeight;
   ta.style.height = Math.min(h, max) + 'px';
@@ -3744,6 +4093,22 @@ function makeWriter(root, { resting = false } = {}) {
   const [from, to] = range.querySelectorAll('input');
   const w = { root, ta, type: 'quick' };
   const hhmm = () => new Date().toTimeString().slice(0, 5);
+  root.querySelector('.wr-more').insertAdjacentHTML('afterbegin', wrToolsHtml(true));
+  wrBindTools(root, ta);
+  hlAttach(ta);
+  const fullBtn = root.querySelector('.wr-full-btn');
+  w.isFull = () => root.classList.contains('full');
+  w.setFull = on => {
+    root.classList.toggle('full', on);
+    document.body.classList.toggle('wr-full-open', on);
+    fullBtn.textContent = on ? '⤡' : '⤢';
+    fullBtn.title = on ? 'Exit full screen (Esc)' : 'Full screen';
+    fullBtn.setAttribute('aria-label', fullBtn.title);
+    ta.style.height = '';
+    w.sync();
+    ta.focus();
+  };
+  fullBtn.addEventListener('click', () => w.setFull(!w.isFull()));
 
   w.setType = t => {
     w.type = JR_KIND[t] ? t : 'quick';
@@ -3751,6 +4116,7 @@ function makeWriter(root, { resting = false } = {}) {
   };
   w.sync = () => {
     jrAutoGrow(ta);
+    ta._hl?.();
     const left = JR_MAX_CHARS - ta.value.length;
     hint.classList.toggle('warn', left <= 500);
     hint.textContent = left <= 500 ? `${left} left` : '';
@@ -3781,12 +4147,13 @@ function makeWriter(root, { resting = false } = {}) {
     if (type) { w.setType(type); share(); }
     if (resting) {
       root.classList.add('open');
-      if (!jrIsWide()) $('tpBackdrop').hidden = false;
+      $('tpBackdrop').hidden = false;
     }
     w.sync();
     ta.focus();
   };
   w.close = () => {
+    if (w.isFull()) w.setFull(false);
     if (!resting || !root.classList.contains('open')) return;
     root.classList.remove('open');
     $('tpBackdrop').hidden = true;
@@ -3803,14 +4170,19 @@ function makeWriter(root, { resting = false } = {}) {
     const type = w.type;
     writers.forEach(o => { o.ta.value = ''; o.setType('quick'); o.setRange(false); o.sync(); });
     try { localStorage.removeItem(JR_DRAFT_KEY); } catch { /* ignore */ }
-    const onSheet = resting && !jrIsWide();
-    if (onSheet) {
-      w.close();
-      const toast = $('journalSavedToast');
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 1200);
-    } else ta.focus();
-    await saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt });
+    if (resting) w.close();
+    else { if (w.isFull()) w.setFull(false); ta.focus(); }
+    const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt });
+    if (!saved) return;
+    // Undo takes the entry back out and puts the text back in the box
+    showUndo(`Saved ${JR_KIND[type][0].toLowerCase()}`, () => {
+      saved.cancelled = true;
+      dropJournalEntry(saved.id || '\0');
+      if (saved.id) removeJournalEntryFromStore(saved.id);
+      writers.forEach(o => { o.ta.value = text; o.setType(type); o.sync(); });
+      share();
+      w.open();
+    });
   };
 
   root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.setType(b.dataset.type); share(); ta.focus(); }));
@@ -3820,8 +4192,13 @@ function makeWriter(root, { resting = false } = {}) {
   saveBtn.title = `Save (${JR_SAVE_KEYS})`;
   root.querySelector('.wr-savekey').textContent = `${JR_MOD}↵`;
   ta.addEventListener('keydown', e => {
-    if (jrIsSaveKey(e)) { e.preventDefault(); w.save(); }
-    if (e.key === 'Escape' && resting) { e.preventDefault(); w.close(); }
+    if (jrIsSaveKey(e)) { e.preventDefault(); w.save(); return; }
+    if (e.key === 'Escape' && (w.isFull() || resting)) {   // Esc leaves full screen first, then closes
+      e.preventDefault();
+      if (w.isFull()) w.setFull(false); else w.close();
+      return;
+    }
+    wrKeydown(ta, e);
   });
   ta.addEventListener('input', () => { w.sync(); share(); });
   if (resting) ta.addEventListener('focus', () => { if (!root.classList.contains('open')) w.open(); });
@@ -3839,7 +4216,7 @@ const jrWriter = makeWriter($('jrComposer'));
 
 function jrEntryClick(e, inList) {
   const row = e.target.closest('.jr-entry');
-  if (!row) return;
+  if (!row || e.target.closest('a')) return;
   const id = row.dataset.id;
   if (e.target.closest('.jr-del')) { if (id) deleteJournalEntry(id); return; }
   if (e.target.classList.contains('journal-entry-check')) { if (id) toggleTodoComplete(id, e.target.checked); return; }
@@ -3985,7 +4362,7 @@ document.addEventListener('pointerdown', e => {
   const mq = window.matchMedia('(min-width: 800px)');
   const place = () => {
     const sec = $('journalSection');
-    if (mq.matches) $('panel-timer').insertBefore(sec, $('tpBackdrop'));
+    if (mq.matches) $('panel-timer').appendChild(sec);
     else $('btnRow').after(sec);
     tpWriter.close();
   };
