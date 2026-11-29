@@ -49,6 +49,8 @@
       --green: #34A853;
       --yellow: #FBBC05;
       --red: #EA4335;
+      --c-idea: color-mix(in srgb, var(--blue) 55%, var(--red));
+      --c-todo: var(--muted);
       --text: #ffffff;
       --muted: #9fa6b6;
       --ring-size: 270px;
@@ -187,6 +189,11 @@
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
+    }
+    /* Four tabs don't fit a phone with icons */
+    @media (max-width: 480px) {
+      .tab { min-width: 0; padding: 10px 4px; font-size: 12px; letter-spacing: 0.3px; }
+      .tab svg { display: none; }
     }
 
     /* Panel */
@@ -899,16 +906,6 @@
         padding: 16px;
       }
 
-      .journal-section-header {
-        cursor: default;
-        margin-bottom: 8px;
-      }
-      .journal-section-chevron { display: none; }
-      .journal-log {
-        max-height: none !important;
-        overflow: visible !important;
-        transition: none !important;
-      }
     }
 
     .loading-spinner {
@@ -1311,84 +1308,6 @@
     .reflection-note:focus { border-color: var(--blue); }
     .refl-actions { display: flex; gap: 10px; }
 
-    /* ─── Quick Journal FAB ──────────────────────────────────────────────── */
-    .journal-add-btn {
-      background: color-mix(in srgb, var(--blue) 10%, transparent); border: 1px solid color-mix(in srgb, var(--blue) 30%, transparent); border-radius: 8px;
-      color: var(--blue); font-size: 20px; line-height: 1; cursor: pointer;
-      width: 32px; height: 32px; display: flex; align-items: center;
-      justify-content: center; transition: background 0.15s, border-color 0.15s;
-      flex-shrink: 0; padding: 0; pointer-events: auto;
-    }
-    .journal-add-btn:hover { background: color-mix(in srgb, var(--blue) 20%, transparent); border-color: var(--blue); }
-
-    .journal-panel {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      max-width: 480px; margin: 0 auto;
-      background: var(--card); border-top: 1px solid var(--border);
-      border-radius: 20px 20px 0 0; padding: 16px 20px 32px;
-      transform: translateY(100%); transition: transform 150ms ease-out;
-      z-index: 150;
-    }
-    .journal-panel.open { transform: translateY(0); }
-    .journal-panel-header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .journal-panel-ts {
-      font-family: var(--f-mono); font-size: 10px;
-      color: var(--muted); letter-spacing: 0.5px;
-    }
-    .journal-panel-close {
-      background: none; border: none; cursor: pointer;
-      color: var(--muted); font-size: 20px; line-height: 1;
-      width: 44px; height: 44px; display: flex; align-items: center;
-      justify-content: center; border-radius: 8px;
-      transition: color 0.15s, background 0.15s; margin: -8px -8px 0 0;
-    }
-    .journal-panel-close:hover { color: var(--text); background: var(--border); }
-    .journal-panel-textarea {
-      width: 100%; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 14px; color: var(--text);
-      font-family: var(--f-body); font-size: 14px; line-height: 1.5;
-      outline: none; transition: border-color 0.2s; resize: none;
-      box-sizing: border-box;
-    }
-    .journal-panel-textarea::placeholder { color: var(--muted); }
-    .journal-panel-textarea:focus { border-color: var(--blue); }
-    .journal-panel-options {
-      display: none; gap: 8px; align-items: center; margin-bottom: 10px;
-    }
-    .journal-panel-options.visible { display: flex; }
-    .journal-panel-time-input {
-      flex: 1; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 8px; padding: 6px 10px; color: var(--text);
-      font-family: var(--f-mono); font-size: 12px;
-      outline: none; transition: border-color 0.2s;
-      color-scheme: dark;
-    }
-    .journal-panel-time-input:focus { border-color: var(--blue); }
-    .journal-time-sep { font-size: 11px; color: var(--muted); flex-shrink: 0; }
-    .journal-range-btn, .journal-todo-btn {
-      background: none; border: none; border-radius: 10px;
-      color: var(--muted); font-size: 13px; font-weight: 700;
-      font-family: var(--f-head); letter-spacing: 0.8px;
-      cursor: pointer; padding: 10px 16px;
-      transition: color 0.15s, background 0.15s;
-      white-space: nowrap;
-    }
-    .journal-range-btn:hover, .journal-todo-btn:hover { color: var(--text); background: var(--border); }
-    .journal-range-btn.active { color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
-    .journal-todo-btn.active  { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
-    .journal-panel-footer {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-top: 10px;
-    }
-    .journal-panel-footer-left { display: flex; align-items: center; gap: 6px; }
-    .journal-panel-hint {
-      font-size: 10px; color: var(--muted);
-      font-family: var(--f-mono);
-    }
-    .journal-save-btn { min-height: 44px; min-width: 88px; }
     .journal-saved-toast {
       position: fixed; bottom: 96px; left: 50%;
       transform: translateX(-50%) translateY(8px);
@@ -1403,24 +1322,100 @@
     /* ─── Pre-session Intention Banner ───────────────────────────────────── */
     /* ─── Journal Log ─────────────────────────────────────────────────────── */
     .journal-section { margin-top: 24px; }
-    .journal-section-header {
-      display: flex; align-items: center; justify-content: space-between;
-      cursor: pointer; padding: 4px 0; user-select: none;
-    }
-    .journal-section-header:hover .journal-section-title { color: var(--text); }
-    .journal-section-title {
+    /* Panel beside the clock: to-dos, the current pomodoro ("Now"), the writing box */
+    .journal-section { display: flex; flex-direction: column; gap: 14px; }
+    .tp-head {
+      display: flex; align-items: baseline; justify-content: space-between;
       font-family: var(--f-head); font-size: 10px; font-weight: 700;
       letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted);
-      transition: color 0.15s;
-      display: flex; align-items: center; gap: 5px;
     }
-    .journal-section-chevron {
-      width: 16px; height: 16px; fill: none; stroke: var(--muted);
-      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-      transition: transform 0.2s;
+    .tp-head-r { font-family: var(--f-mono); font-weight: 400; letter-spacing: 0; text-transform: none; }
+    .tp-todos { display: flex; flex-direction: column; }
+    .tp-todos .jr-entry { padding: 7px 2px; }
+    .tp-todos .jr-meta:empty { display: none; }
+    .tp-carried {
+      font-family: var(--f-mono); font-size: 10px; color: var(--muted); white-space: nowrap;
+      background: color-mix(in srgb, var(--muted) 14%, transparent); padding: 1px 6px; border-radius: 4px;
     }
-    .journal-log { overflow: hidden; max-height: 0; transition: max-height 0.3s ease; }
-    .journal-log.open { max-height: 600px; }
+    .tp-empty { font-size: 12.5px; color: var(--muted); padding: 4px 0; }
+    .tp-add, .tp-more {
+      align-self: flex-start; background: none; border: 0; padding: 6px 0 0; cursor: pointer;
+      font-family: var(--f-body); font-size: 12.5px; color: var(--muted);
+    }
+    .tp-add:hover, .tp-more:hover { color: var(--text); }
+    .tp-more { color: var(--blue); font-size: 12px; }
+    .tp-now {
+      border: 1px solid color-mix(in srgb, var(--blue) 45%, var(--border));
+      background: color-mix(in srgb, var(--blue) 7%, var(--card));
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .tp-now.idle { border-color: var(--border); background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+    .tp-now-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .tp-now-title { font-family: var(--f-head); font-size: 14px; font-weight: 700; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+    .tp-now-meta { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+    .tp-now-sub { font-size: 12.5px; color: var(--muted); }
+    .tp-now-sub b { color: var(--text); font-weight: 500; }
+    .tp-now .jr-entry { padding: 6px 2px; border-bottom: 0; }
+    .tp-now-start {
+      align-self: flex-start; margin-top: 4px; background: none; border: 0; padding: 0; cursor: pointer;
+      color: var(--blue); font-family: var(--f-head); font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+    }
+    .tp-stars { color: var(--yellow); letter-spacing: 1px; }
+    .journal-section .jr-composer { background: var(--bg); }
+    @media (max-width: 799px) {
+      .journal-section { margin-bottom: 28px; }
+      .journal-section.running .tp-now { order: -1; }
+    }
+    .tp-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 149; }
+
+    /* Writing box (Timer panel + Journal tab) */
+    .wr { position: relative; }
+    .wr [hidden] { display: none !important; }
+    .wr-range { display: flex; align-items: center; gap: 8px; }
+    .wr-range input {
+      flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 8px; color: var(--text); font-family: var(--f-mono); font-size: 12px; outline: none;
+    }
+    .wr-range input:focus { border-color: var(--blue); }
+    .wr-range span { color: var(--muted); font-size: 11px; }
+    .wr-more { display: grid; gap: 8px; }
+    .wr-ctx:not(:empty) {
+      font-family: var(--f-mono); font-size: 10.5px; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+      color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent);
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    }
+    .wr-range-btn {
+      background: none; border: 1px dashed var(--border); border-radius: 6px; cursor: pointer;
+      padding: 3px 8px; color: var(--muted); font-family: var(--f-mono); font-size: 10.5px;
+    }
+    .wr-range-btn.active { border-style: solid; border-color: var(--blue); color: var(--blue); }
+    .wr-savekey { font-family: var(--f-mono); font-size: 9.5px; font-weight: 400; opacity: 0.75; margin-left: 6px; letter-spacing: 0; }
+    .wr-savekey:empty { display: none; }
+    @media (pointer: coarse) { .wr-savekey { display: none; } }
+    .wr-key {
+      display: none; position: absolute; right: 10px; top: 9px; pointer-events: none;
+      font-family: var(--f-mono); font-size: 10px; color: var(--muted);
+      border: 1px solid var(--border); border-radius: 4px; padding: 0 5px;
+    }
+    /* Resting: one line; the rest shows once it's opened */
+    .wr-rest:not(.open) .wr-more { display: none; }
+    .wr-rest:not(.open) .wr-text { padding-right: 28px; }
+    @media (pointer: fine) { .wr-rest:not(.open) .wr-key { display: block; } }
+    @media (max-width: 799px) {
+      #tpWriter.open {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; max-width: 520px; margin: 0 auto;
+        border-radius: 20px 20px 0 0; border-bottom: 0; background: var(--card);
+        padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+        box-shadow: 0 -16px 40px rgba(0,0,0,0.35);
+      }
+    }
+    .journal-open-link {
+      display: block; width: 100%; margin-top: 4px; padding: 8px 0 2px;
+      background: none; border: 0; border-top: 1px solid var(--border);
+      color: var(--blue); font-family: var(--f-head); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.5px; text-align: left; cursor: pointer;
+    }
+    .journal-open-link:hover { color: var(--text); }
     .journal-entry {
       display: flex; align-items: flex-start; gap: 8px;
       padding: 10px 0; border-bottom: 1px solid var(--border);
@@ -1433,6 +1428,7 @@
       margin-top: 2px;
     }
     .journal-entry-badge.quick     { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
+    .journal-entry-badge.idea      { background: color-mix(in srgb, var(--c-idea) 15%, transparent); color: var(--c-idea); }
     .journal-entry-badge.pre       { background: color-mix(in srgb, var(--green) 15%, transparent);  color: var(--green); }
     .journal-entry-badge.post      { background: rgba(251,188,5,0.15);  color: var(--yellow); }
     .journal-entry-badge.pomodoro  { background: rgba(234,67,53,0.12);  color: var(--red); }
@@ -1478,7 +1474,6 @@
       padding: 16px 0; text-align: center;
       font-size: 12px; color: var(--muted);
     }
-    .journal-controls { padding: 10px 0 4px; }
     .journal-nav {
       display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
     }
@@ -1502,14 +1497,139 @@
       cursor: pointer; padding: 4px 8px; transition: background 0.15s, color 0.15s;
     }
     .journal-nav-all:hover, .journal-nav-all.active { background: var(--border); color: var(--text); }
-    .journal-search {
-      width: 100%; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 8px; padding: 7px 12px; color: var(--text);
-      font-family: var(--f-body); font-size: 12px; outline: none;
-      transition: border-color 0.2s; margin-bottom: 4px; box-sizing: border-box;
+    /* ─── Journal tab ───────────────────────────────────────────────────── */
+    .jr-switch {
+      position: relative; display: grid; grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border); margin-bottom: 14px;
     }
-    .journal-search::placeholder { color: var(--muted); }
-    .journal-search:focus { border-color: var(--blue); }
+    .jr-switch-btn {
+      background: none; border: 0; padding: 6px 0 10px; cursor: pointer;
+      font-family: var(--f-head); font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+    .jr-switch-btn.active { color: var(--text); }
+    .jr-switch-ind {
+      position: absolute; left: 0; bottom: -1px; width: 50%; height: 2px;
+      background: var(--blue); border-radius: 2px; pointer-events: none;
+    }
+    .jr-pager {
+      display: flex; overflow-x: auto; overflow-y: hidden; align-items: flex-start;
+      scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+    }
+    .jr-pager::-webkit-scrollbar { display: none; }
+    .jr-pane {
+      flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
+      display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: 0 1px;
+    }
+    .jr-dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .jr-daytitle { font-family: var(--f-head); font-size: 17px; font-weight: 700; color: var(--text); }
+    .jr-daycount { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+    .jr-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .jr-ds {
+      display: grid; justify-items: center; gap: 1px; padding: 5px 0 4px; cursor: pointer;
+      background: none; border: 1px solid transparent; border-radius: 10px; color: var(--text);
+    }
+    .jr-ds small { font-family: var(--f-mono); font-size: 9px; color: var(--muted); }
+    .jr-ds b { font-family: var(--f-body); font-size: 14px; font-weight: 500; }
+    .jr-ds i { width: 4px; height: 4px; border-radius: 50%; background: var(--blue); opacity: 0; }
+    .jr-ds i.has { opacity: 1; }
+    .jr-ds.on { background: var(--card); border-color: var(--border); }
+    .jr-carry {
+      display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; cursor: pointer;
+      padding: 8px 10px; border-radius: 10px; font-family: var(--f-body); font-size: 12.5px; color: var(--text);
+      background: var(--card); border: 1px solid var(--border);
+    }
+    .jr-carry span { flex: 1; }
+    .jr-composer {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px; display: grid; gap: 8px;
+    }
+    .jr-composer:focus-within { border-color: var(--blue); }
+    .jr-composer textarea {
+      width: 100%; background: none; border: 0; outline: none; resize: none; box-sizing: border-box;
+      color: var(--text); font-family: var(--f-body); font-size: 14px; line-height: 1.45;
+    }
+    .jr-composer textarea::placeholder { color: var(--muted); }
+    .jr-comp-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .jr-type {
+      background: none; border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
+      padding: 3px 9px; color: var(--muted); font-family: var(--f-body); font-size: 11px;
+    }
+    .jr-type.active { color: var(--text); border-color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); }
+    .jr-hint { margin-left: auto; font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
+    .jr-hint.warn { color: var(--yellow); }
+    .jr-save { padding: 6px 12px; font-size: 11px; }
+    .jr-timeline, .jr-results { display: flex; flex-direction: column; }
+    .jr-entry {
+      display: flex; gap: 10px; align-items: flex-start; padding: 9px 4px;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      border-radius: 6px; transition: background 0.4s;
+    }
+    .jr-entry:last-child { border-bottom: 0; }
+    .jr-entry.link { cursor: pointer; }
+    .jr-entry.link:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+    .jr-entry.flash { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+    .jr-entry .journal-entry-check { margin-top: 2px; }
+    .jr-bar { width: 3px; align-self: stretch; border-radius: 2px; background: var(--tc); flex-shrink: 0; margin: 0 6px; }
+    .jr-body { flex: 1; min-width: 0; }
+    .jr-text { font-size: 14px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
+    .jr-text.done { text-decoration: line-through; color: var(--muted); }
+    #jrTimeline .jr-text { cursor: text; }
+    .jr-tag { color: var(--blue); }
+    .jr-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
+    .jr-kind { color: var(--tc); }
+    .jr-entry:hover .jr-del, .jr-del:focus-visible { opacity: 1; }
+    @media (hover: none) { .jr-del { opacity: 0.6; } }
+    .jr-edit {
+      width: 100%; box-sizing: border-box; resize: none; background: var(--bg); color: var(--text);
+      border: 1px solid var(--blue); border-radius: 8px; padding: 6px 8px; outline: none;
+      font-family: var(--f-body); font-size: 14px; line-height: 1.45;
+    }
+    .jr-session {
+      display: flex; align-items: center; gap: 8px; margin: 6px 0 2px;
+      font-family: var(--f-mono); font-size: 10px; color: var(--muted);
+    }
+    .jr-session::before, .jr-session::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .jr-search {
+      width: 100%; box-sizing: border-box; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 12px; color: var(--text); outline: none;
+      font-family: var(--f-body); font-size: 14px; transition: border-color 0.2s;
+    }
+    .jr-search::placeholder { color: var(--muted); }
+    .jr-search:focus { border-color: var(--blue); }
+    .jr-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; flex-shrink: 0; }
+    .jr-search { flex-shrink: 0; }
+    #panel-journal [hidden] { display: none !important; }
+    .jr-chips::-webkit-scrollbar { display: none; }
+    .jr-chip {
+      flex-shrink: 0; white-space: nowrap; cursor: pointer; padding: 4px 10px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      font-family: var(--f-body); font-size: 12px;
+    }
+    .jr-chip.active { color: var(--text); border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, var(--card)); }
+    .jr-chip .n { font-family: var(--f-mono); font-size: 10.5px; margin-left: 4px; opacity: 0.8; }
+    .jr-note { font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
+    .jr-day-h {
+      display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 12px 4px 2px;
+      background: none; border: 0; cursor: pointer; text-align: left; color: var(--text);
+      font-family: var(--f-head); font-size: 12px; font-weight: 700;
+    }
+    .jr-day-h span:last-child { font-family: var(--f-mono); font-size: 10px; font-weight: 400; color: var(--muted); }
+    .jr-day-h:hover span:first-child { color: var(--blue); }
+    @media (prefers-reduced-motion: reduce) { .jr-entry { transition: none; } }
+    /* Wide screens: Day and List side by side, no swiping (after the base rules so these win) */
+    @media (min-width: 800px) {
+      .jr-switch { display: none; }
+      .jr-pager {
+        display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        gap: 24px; overflow: visible; align-items: start;
+      }
+      .jr-pane { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+      .jr-pane .jr-composer, .jr-pane .jr-search, .jr-pane .jr-chip:not(.active), .jr-ds.on { background: var(--bg); }
+      #jrListPane { position: sticky; top: 24px; max-height: calc(100vh - 48px); }
+      .jr-chips { flex-wrap: wrap; overflow: visible; }
+      #jrListPane .jr-results { overflow-y: auto; min-height: 0; flex: 1; }
+    }
     mark {
       background: rgba(251,188,5,0.35); color: inherit;
       border-radius: 2px; padding: 0 1px;
@@ -1798,6 +1918,13 @@
       </svg>
       STATS
     </button>
+    <button class="tab" data-tab="journal">
+      <svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true">
+        <rect x="2.5" y="1.5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M5 5h4M5 7.5h4M5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      JOURNAL
+    </button>
     <button class="tab" data-tab="break">
       <svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true">
         <path d="M2 4h10v5a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V4z" stroke="currentColor" stroke-width="1.4"/>
@@ -1946,33 +2073,39 @@
     </div>
     </div><!-- /.timer-main -->
 
-    <!-- JOURNAL LOG -->
+    <!-- PANEL BESIDE THE CLOCK: to-dos, the current pomodoro, the writing box (below the start button on phones) -->
     <div class="journal-section" id="journalSection">
-      <div class="journal-section-header" id="journalSectionHeader">
-        <span class="journal-section-title">
-          <svg viewBox="0 0 14 12" width="13" height="11" aria-hidden="true">
-            <rect x="4.5" y="5.5" width="9" height="5.5" rx="1" fill="#34A853"/>
-            <rect x="2.5" y="3.5" width="9" height="5.5" rx="1" fill="#FBBC05"/>
-            <rect x="0.5" y="1"   width="9" height="5.5" rx="1" fill="#4285F4"/>
-          </svg>
-          JOURNAL
-        </span>
-        <button class="journal-add-btn" id="journalAddBtn" title="Add note (J)">+</button>
-        <svg class="journal-section-chevron" id="journalChevron" viewBox="0 0 16 16"><polyline points="4 6 8 10 12 6"/></svg>
+      <div class="tp-block" id="tpTodoBlock">
+        <div class="tp-head"><span>TO-DO</span><span class="tp-head-r" id="tpTodoCount"></span></div>
+        <div class="tp-todos" id="tpTodos"></div>
+        <button class="tp-add" id="tpAddTodo">+ Add a to-do</button>
       </div>
-      <div class="journal-log" id="journalLog">
-        <div class="journal-controls">
-          <div class="journal-nav">
-            <button class="journal-nav-btn" id="journalNavPrev" title="Previous day">‹</button>
-            <span class="journal-nav-label" id="journalNavLabel">Today</span>
-            <button class="journal-nav-btn" id="journalNavNext" title="Next day" disabled>›</button>
-            <button class="journal-nav-all" id="journalNavAll">All</button>
+      <div class="tp-now" id="tpNow" hidden></div>
+      <div class="jr-composer wr wr-rest" id="tpWriter">
+        <textarea class="wr-text" maxlength="5000" rows="1" placeholder="Write a note, idea or to-do…" aria-label="New journal entry"></textarea>
+        <span class="wr-key" aria-hidden="true">J</span>
+        <div class="wr-more">
+          <div class="jr-comp-row">
+            <button class="jr-type active" data-type="quick" style="--tc:var(--blue)">Note</button>
+            <button class="jr-type" data-type="idea" style="--tc:var(--c-idea)">💡 Idea</button>
+            <button class="jr-type" data-type="pre" style="--tc:var(--green)">Intention</button>
+            <button class="jr-type" data-type="post" style="--tc:var(--yellow)">Reflection</button>
+            <button class="jr-type" data-type="todo" style="--tc:var(--c-todo)">To-do</button>
           </div>
-          <input class="journal-search" id="journalSearch" type="text" placeholder="Search entries…" autocomplete="off" />
+          <div class="wr-range" hidden>
+            <input type="time" aria-label="From" /><span>→</span><input type="time" aria-label="To" />
+          </div>
+          <div class="jr-comp-row">
+            <span class="wr-ctx"></span>
+            <button class="wr-range-btn">⏱ add time range</button>
+            <span class="jr-hint"></span>
+            <button class="btn btn-primary jr-save">SAVE<kbd class="wr-savekey"></kbd></button>
+          </div>
         </div>
-        <div id="journalEntries"><div class="journal-empty">No entries yet.</div></div>
       </div>
+      <button class="journal-open-link" id="journalOpenLink">Open journal →</button>
     </div>
+    <div class="tp-backdrop" id="tpBackdrop" hidden></div>
 
   </div>
 
@@ -2123,6 +2256,52 @@
       <div id="distImpactList"></div>
     </div>
 
+  </div>
+
+  <!-- JOURNAL PANEL -->
+  <div class="panel" id="panel-journal">
+    <div class="jr-switch" id="jrSwitch" role="tablist" aria-label="Journal views">
+      <button class="jr-switch-btn active" data-pane="0" role="tab" aria-selected="true">DAY</button>
+      <button class="jr-switch-btn" data-pane="1" role="tab" aria-selected="false">LIST &amp; SEARCH</button>
+      <span class="jr-switch-ind" id="jrSwitchInd"></span>
+    </div>
+    <div class="jr-pager" id="jrPager">
+      <section class="jr-pane" id="jrDayPane" aria-label="Day">
+        <div class="jr-dayhead">
+          <span class="jr-daytitle" id="jrDayTitle">Today</span>
+          <span class="jr-daycount" id="jrDayCount"></span>
+        </div>
+        <div class="jr-strip" id="jrStrip"></div>
+        <button class="jr-carry" id="jrCarry" hidden></button>
+        <div class="jr-composer wr" id="jrComposer">
+          <textarea class="wr-text" id="jrText" maxlength="5000" rows="2" placeholder="What's on your mind?" aria-label="New journal entry"></textarea>
+          <div class="wr-more">
+            <div class="jr-comp-row">
+              <button class="jr-type active" data-type="quick" style="--tc:var(--blue)">Note</button>
+              <button class="jr-type" data-type="idea" style="--tc:var(--c-idea)">💡 Idea</button>
+              <button class="jr-type" data-type="pre" style="--tc:var(--green)">Intention</button>
+              <button class="jr-type" data-type="post" style="--tc:var(--yellow)">Reflection</button>
+              <button class="jr-type" data-type="todo" style="--tc:var(--c-todo)">To-do</button>
+            </div>
+            <div class="wr-range" hidden>
+              <input type="time" aria-label="From" /><span>→</span><input type="time" aria-label="To" />
+            </div>
+            <div class="jr-comp-row">
+              <span class="wr-ctx"></span>
+              <button class="wr-range-btn">⏱ add time range</button>
+              <span class="jr-hint"></span>
+              <button class="btn btn-primary jr-save">SAVE<kbd class="wr-savekey"></kbd></button>
+            </div>
+          </div>
+        </div>
+        <div class="jr-timeline" id="jrTimeline"></div>
+      </section>
+      <section class="jr-pane" id="jrListPane" aria-label="List and search">
+        <input class="jr-search" id="jrSearch" type="search" placeholder="Search entries and #tags" autocomplete="off" aria-label="Search journal" />
+        <div class="jr-chips" id="jrChips"></div>
+        <div class="jr-results" id="jrResults"><div class="journal-empty">Loading…</div></div>
+      </section>
+    </div>
   </div>
 
   <!-- BREAK PANEL -->
@@ -2347,31 +2526,6 @@
   </div>
 </div>
 
-<!-- QUICK JOURNAL PANEL -->
-<div class="journal-panel" id="journalPanel">
-  <div class="journal-panel-header">
-    <span class="journal-panel-ts" id="journalPanelTs"></span>
-    <div style="display:flex;gap:6px;align-items:center">
-      <button class="journal-range-btn" id="journalRangeBtn">⏱ range</button>
-      <button class="journal-panel-close" id="journalPanelClose" aria-label="Close">×</button>
-    </div>
-  </div>
-  <div class="journal-panel-options" id="journalRangeRow">
-    <input type="time" class="journal-panel-time-input" id="journalTimeFrom" />
-    <span class="journal-time-sep">→</span>
-    <input type="time" class="journal-panel-time-input" id="journalTimeTo" />
-  </div>
-  <textarea class="journal-panel-textarea" id="journalTextarea" maxlength="500" rows="4" placeholder="What's on your mind?"></textarea>
-  <div class="journal-panel-footer">
-    <div class="journal-panel-footer-left">
-      <span class="journal-panel-hint" id="journalHint"></span>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <button class="journal-todo-btn" id="journalTodoBtn">todo</button>
-      <button class="journal-save-btn btn btn-primary" id="journalSaveBtn">SAVE</button>
-    </div>
-  </div>
-</div>
 <div class="journal-saved-toast" id="journalSavedToast">Saved ✓</div>
 <button class="focus-exit-btn" id="focusExitBtn">EXIT FOCUS</button>
 
@@ -2751,22 +2905,25 @@ const CRASH_KEY = 'dwt_crash_recovery';
 
 // ─── Journal state ───────────────────────────────────────────────────────────
 const GUEST_JOURNAL_KEY = 'dwt_guest_journal';
-let journalOpen = false;
-let journalLogOpen = false;
+// Today's entries, newest first (Timer screen). Once the Journal tab has loaded everything, these are
+// the same objects as in jrAll, so an edit or tick on one shows on both.
 let journalEntries = [];
 // Old builds logged every finished session ("25m · label") as a journal entry; those stay in storage
 // but are no longer shown — the journal is for notes, intentions and reflections.
 const isNoteEntry = e => e.type !== 'pomodoro' && e.type !== 'stopwatch';
-let journalViewDate = 'today';   // 'today' | 'all' | 'YYYY-MM-DD'
-let journalSearchQuery = '';
-const JOURNAL_PLACEHOLDERS = [
-  "What are you working on right now?",
-  "What did you just finish?",
-  "What's next on your list?",
-  "Capture before it vanishes…",
-  "Note to self…",
-];
-let _placeholderIdx = 0;
+// Open to-dos from earlier days, loaded with today's entries for the panel beside the clock.
+// Ticking one off keeps it listed (struck through) until the next load.
+let carryTodos = [];
+const jrLists = () => [journalEntries, jrAll || [], carryTodos];
+const jrFind = id => jrLists().map(l => l.find(e => e.id === id)).find(Boolean);
+
+// Journal tab
+let jrAll = null;          // every note entry, newest first; loaded when the Journal tab opens
+let jrLoadedAt = 0;
+let jrSel = todayStr();    // day shown in the Day pane
+let jrQuery = '';
+let jrFilter = 'all';      // 'all' | 'todo' | 'quick' | 'pre' | 'post' | '#tag'
+const jrSessionCache = {}; // date -> sessions, for the 🍅 dividers on past days
 
 // ─── Email/Password Auth ─────────────────────────────────────────────────────
 const loginEmail    = $('loginEmail');
@@ -3147,61 +3304,61 @@ async function saveJournalEntry({ text, type, sessionId = null, startedAt = null
   const entry = { text, type, sessionId, date, tags, resolved: false,
     startedAt: startedAt ?? null, endedAt: endedAt ?? null,
     isTodo, todoCompleted };
+  if (!isGuest && (!uid || !db)) return;
+  // Shown straight away; a Firestore entry gets its id (needed to edit or delete it) once the write lands
+  const local = { ...entry, id: isGuest ? 'g' + now : '', ts: now };
+  if (date === todayStr()) journalEntries.unshift(local);
+  if (jrAll) jrAll.unshift(local);
+  renderJournalEntries(); renderJournalTab();
   if (isGuest) {
     const all = guestGetJournal();
-    all.push({ id: 'g' + now, ...entry, ts: now });
+    all.push({ ...entry, id: local.id, ts: now });
     localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
-    if (journalViewDate === 'today' || journalViewDate === 'all') {
-      journalEntries.unshift({ ...entry, ts: now });
-      renderJournalEntries();
-    }
-  } else {
-    if (!uid || !db) return;
-    try {
-      const fsEntry = { ...entry, timestamp: Timestamp.fromDate(new Date(now)) };
-      if (startedAt) fsEntry.startedAt = Timestamp.fromDate(new Date(startedAt));
-      if (endedAt)   fsEntry.endedAt   = Timestamp.fromDate(new Date(endedAt));
-      if (journalViewDate === 'today' || journalViewDate === 'all') {
-        journalEntries.unshift({ ...entry, ts: now });
-        renderJournalEntries();
-      }
-      await addDoc(collection(db, 'users', uid, 'journal'), fsEntry);
-    } catch { /* non-critical */ }
+    return;
   }
-  // auto-expand journal section on mobile so the entry is immediately visible
-  if (!journalLogOpen && window.innerWidth < 800) {
-    journalLogOpen = true;
-    $('journalLog').classList.add('open');
-    $('journalChevron').style.transform = 'rotate(180deg)';
-  }
+  try {
+    const fsEntry = { ...entry, timestamp: Timestamp.fromDate(new Date(now)) };
+    if (startedAt) fsEntry.startedAt = Timestamp.fromDate(new Date(startedAt));
+    if (endedAt)   fsEntry.endedAt   = Timestamp.fromDate(new Date(endedAt));
+    const ref = await addDoc(collection(db, 'users', uid, 'journal'), fsEntry);
+    local.id = ref.id;
+    renderJournalEntries(); renderJournalTab();
+  } catch { /* non-critical */ }
 }
 
-async function loadJournalEntries(date) {
-  journalViewDate = date ?? journalViewDate;
-  const targetDate = journalViewDate === 'today' ? todayStr() : journalViewDate;
-  updateJournalNav();
+function journalFromDoc(d) {
+  const data = d.data();
+  return { id: d.id, ...data,
+    ts: data.timestamp?.toMillis?.() ?? 0,
+    startedAt: data.startedAt?.toMillis?.() ?? null,
+    endedAt:   data.endedAt?.toMillis?.()   ?? null,
+  };
+}
+
+// Today's entries for the Timer screen. Runs on sign-in, so it also drops the Journal tab's copy.
+async function loadJournalEntries() {
+  jrAll = null;
+  if ($('panel-journal').classList.contains('active')) loadJournalAll();
+  const today = todayStr();
+  const isCarry = e => e.isTodo && !e.todoCompleted && e.date < today;
   if (isGuest) {
-    journalEntries = guestGetJournalForDate(targetDate);
+    journalEntries = guestGetJournalForDate(today);
+    carryTodos = guestGetJournal().filter(isCarry).sort((a, b) => a.ts - b.ts);
     renderJournalEntries();
     return;
   }
   if (!uid || !db) return;
+  const col = collection(db, 'users', uid, 'journal');
   try {
-    const col = collection(db, 'users', uid, 'journal');
-    const q = journalViewDate === 'all'
-      ? query(col, orderBy('timestamp', 'desc'))
-      : query(col, where('date', '==', targetDate));
-    const snap = await getDocs(q);
-    journalEntries = snap.docs.map(d => {
-      const data = d.data();
-      return { id: d.id, ...data,
-        ts: data.timestamp?.toMillis?.() ?? 0,
-        startedAt: data.startedAt?.toMillis?.() ?? null,
-        endedAt:   data.endedAt?.toMillis?.()   ?? null,
-      };
-    }).filter(isNoteEntry).sort((a, b) => b.ts - a.ts);
+    const snap = await getDocs(query(col, where('date', '==', today)));
+    journalEntries = snap.docs.map(journalFromDoc).filter(isNoteEntry).sort((a, b) => b.ts - a.ts);
     renderJournalEntries();
   } catch (err) { console.error('loadJournalEntries:', err); }
+  try {
+    const snap = await getDocs(query(col, where('isTodo', '==', true), where('todoCompleted', '==', false)));
+    carryTodos = snap.docs.map(journalFromDoc).filter(isCarry).sort((a, b) => a.ts - b.ts);
+    renderJournalEntries(); renderJournalTab();
+  } catch (err) { console.error('load open to-dos:', err); }
 }
 
 function journalNavLabelFor(v) {
@@ -3213,59 +3370,64 @@ function journalNavLabelFor(v) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function updateJournalNav() {
-  const label = $('journalNavLabel');
-  const prev = $('journalNavPrev');
-  const next = $('journalNavNext');
-  const allBtn = $('journalNavAll');
-  if (!label) return;
-  label.textContent = journalNavLabelFor(journalViewDate);
-  const isAll = journalViewDate === 'all';
-  const isToday = journalViewDate === 'today' || journalViewDate === todayStr();
-  if (prev) prev.disabled = isAll;
-  if (next) next.disabled = isAll || isToday;
-  if (allBtn) allBtn.classList.toggle('active', isAll);
+// Panel beside the clock: open to-dos (with ones left from earlier days), the current pomodoro, a link to the Journal tab
+const TP_TODO_MAX = 8;
+function renderJournalEntries() {
+  const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
+  const open = [...carryTodos.filter(e => !e.todoCompleted), ...today.filter(e => !e.todoCompleted)];
+  const done = [...carryTodos, ...today].filter(e => e.todoCompleted);
+  const shown = open.slice(0, TP_TODO_MAX);
+  if ($('journalSection').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
+  $('tpTodoCount').textContent = open.length ? `${open.length} open` : '';
+  $('tpTodos').innerHTML = [...shown, ...done].map(e => jrRowHtml(e, { compact: true })).join('')
+    + (open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>` : '')
+    + (open.length || done.length ? '' : `<div class="tp-empty">Nothing to do yet.</div>`);
+  renderTpNow();
+  const notes = journalEntries.filter(e => !e.isTodo).length;
+  $('journalOpenLink').textContent = notes ? `Open journal · ${notes} note${notes === 1 ? '' : 's'} today →` : 'Open journal →';
 }
 
-function renderJournalEntries() {
-  const container = $('journalEntries');
-  if (!container) return;
-  const emptyMsg = journalViewDate === 'all' ? 'No journal entries yet.' :
-    journalViewDate === 'today' ? 'No entries today.' : 'No entries on this day.';
-  if (!journalEntries.length) {
-    container.innerHTML = `<div class="journal-empty">${emptyMsg}</div>`;
+// While the timer runs: what's being worked on and everything written since it started.
+// When idle: the last session today, its rating and "Next up".
+function renderTpNow() {
+  const el = $('tpNow');
+  const sec = $('journalSection');
+  const live = timerState !== 'idle' && timerStartedAt;
+  sec.classList.toggle('running', !!live);
+  wrRefreshCtx();
+  if (el.querySelector('.jr-edit')) return;
+  if (live) {
+    const start = timerStartedAt.getTime();
+    const icon = timerMode === 'pomodoro' ? '🍅' : '⏱';
+    const label = labelInput.value.trim() || (timerMode === 'pomodoro' ? 'Pomodoro' : 'Stopwatch');
+    const mins = Math.floor(currentElapsed() / 60);
+    const end = timerMode === 'pomodoro' && timerState === 'running' ? ` – ${jrClock(Date.now() + (pomodoroDuration - currentElapsed()) * 1000)}` : '';
+    // the intention saved from the label at start would only repeat the title
+    const notes = journalEntries.filter(e => !e.isTodo && (e.ts || 0) >= start - 5000 && !(e.type === 'pre' && e.text === label))
+      .sort((a, b) => a.ts - b.ts);
+    el.className = 'tp-now';
+    el.innerHTML = `<div class="tp-now-top"><span class="tp-now-title">${icon} ${escHtml(label)}</span>
+      <span class="tp-now-meta" id="tpNowMeta">${jrClock(start)}${end} · ${timerState === 'paused' ? 'paused' : `${mins} min in`}</span></div>
+      ${notes.length ? notes.map(e => jrRowHtml(e, { compact: true })).join('') : `<div class="tp-now-sub">Notes you write now show up here.</div>`}`;
+    el.hidden = false;
     return;
   }
-  const fmtT = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  container.innerHTML = journalEntries.map(e => {
-    const timeStr = (e.startedAt && e.endedAt)
-      ? fmtT(e.startedAt) + ' – ' + fmtT(e.endedAt)
-      : fmtT(e.ts || Date.now());
-    const tags = e.tags || [];
-    const tagsStr = tags.join(' ');
-    const rawText = (e.text || '').replace(/#[a-zA-Z][a-zA-Z0-9_]*/g, '').replace(/\s+/g, ' ').trim();
-    const preview = rawText.slice(0, 120).replace(/</g, '&lt;');
-    const tagsHtml = tags.map(t => `<span class="journal-tag">${t}</span>`).join('');
-    const isDone = e.isTodo && e.todoCompleted;
-    const leftSlot = e.isTodo
-      ? `<input type="checkbox" class="journal-entry-check" ${isDone ? 'checked' : ''} />`
-      : `<div class="journal-entry-dot"></div>`;
-    const badgeHtml = e.isTodo ? '' : `<span class="journal-entry-badge ${e.type}">${e.type}</span>`;
-    return `<div class="journal-entry" data-id="${e.id || ''}" data-text="${(e.text||'').replace(/"/g,'&quot;')}" data-tags="${tagsStr}">
-      ${leftSlot}
-      <span class="journal-entry-ts">${timeStr}</span>
-      <div style="flex:1;min-width:0">
-        <div class="journal-entry-text${isDone ? ' done' : ''}">${preview} ${badgeHtml}${tagsHtml}</div>
-      </div>
-      <button class="journal-entry-del" title="Delete entry">×</button>
-    </div>`;
-  }).join('');
-  if (journalSearchQuery) applyJournalSearch(journalSearchQuery);
+  const last = todaySessions[0];
+  if (!last) { el.hidden = true; el.innerHTML = ''; return; }
+  const stars = last.focusRating ? `<span class="tp-stars">${'★'.repeat(last.focusRating)}</span>` : '';
+  el.className = 'tp-now idle';
+  el.innerHTML = `<div class="tp-now-top"><span class="tp-now-title">${last.type === 'pomodoro' ? '🍅' : '⏱'} ${escHtml(last.label || 'Last session')}</span>
+      <span class="tp-now-meta">${fmtTimeRange(last.startedAt, last.endedAt)} ${stars}</span></div>
+    ${last.nextUp ? `<div class="tp-now-sub">Next up: <b>${escHtml(last.nextUp)}</b></div>
+      <button class="tp-now-start" data-next="${escHtml(last.nextUp)}">Start this →</button>` : ''}`;
+  el.hidden = false;
 }
 
 async function deleteJournalEntry(id) {
   journalEntries = journalEntries.filter(e => e.id !== id);
-  renderJournalEntries();
+  carryTodos = carryTodos.filter(e => e.id !== id);
+  if (jrAll) jrAll = jrAll.filter(e => e.id !== id);
+  renderJournalEntries(); renderJournalTab();
   if (isGuest) {
     const all = guestGetJournal().filter(e => e.id !== id);
     localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
@@ -3275,23 +3437,20 @@ async function deleteJournalEntry(id) {
   try { await deleteDoc(doc(db, 'users', uid, 'journal', id)); } catch { /* ignore */ }
 }
 
-$('journalEntries').addEventListener('click', e => {
-  const entry = e.target.closest('.journal-entry');
-  if (!entry) return;
-  const id = entry.dataset.id;
-  if (e.target.closest('.journal-entry-del')) {
-    if (id) deleteJournalEntry(id);
-    return;
-  }
-  if (e.target.classList.contains('journal-entry-check')) {
-    const checked = e.target.checked;
-    if (id) toggleTodoComplete(id, checked);
-  }
+$('tpTodos').addEventListener('click', e => {
+  if (e.target.closest('[data-more]')) { jrFilter = 'todo'; jrQuery = ''; $('jrSearch').value = ''; showJournalDay(todayStr()); jrGo(1, true); return; }
+  jrEntryClick(e, false);
 });
+$('tpNow').addEventListener('click', e => {
+  const b = e.target.closest('.tp-now-start');
+  if (b) { labelInput.value = b.dataset.next; labelInput.focus(); return; }
+  jrEntryClick(e, false);
+});
+$('tpAddTodo').addEventListener('click', () => tpWriter.open('todo'));
 
 async function toggleTodoComplete(id, completed) {
-  const e = journalEntries.find(x => x.id === id);
-  if (e) { e.todoCompleted = completed; renderJournalEntries(); }
+  jrLists().forEach(list => list.forEach(e => { if (e.id === id) e.todoCompleted = completed; }));
+  renderJournalEntries(); renderJournalTab();
   if (isGuest) {
     const all = guestGetJournal().map(x => x.id === id ? { ...x, todoCompleted: completed } : x);
     localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
@@ -3301,43 +3460,391 @@ async function toggleTodoComplete(id, completed) {
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), { todoCompleted: completed }); } catch { /* ignore */ }
 }
 
-// kept for backwards-compat call sites
-function renderJournalLog() { updateJournalNav(); renderJournalEntries(); }
-
-function highlightMatch(text, query) {
-  if (!query) return text.replace(/</g, '&lt;');
-  const safe = text.replace(/</g, '&lt;');
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+async function editJournalEntry(id, text) {
+  const tags = parseTags(text);
+  jrLists().forEach(list => list.forEach(e => { if (e.id === id) { e.text = text; e.tags = tags; } }));
+  renderJournalEntries(); renderJournalTab();
+  if (isGuest) {
+    const all = guestGetJournal().map(x => x.id === id ? { ...x, text, tags } : x);
+    localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
+    return;
+  }
+  if (!uid || !db) return;
+  try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text, tags }); }
+  catch { showError("Couldn't save the edit — try again"); }
 }
 
-function applyJournalSearch(q) {
-  journalSearchQuery = q;
-  const container = $('journalEntries');
-  if (!container) return;
-  const low = q.toLowerCase();
-  container.querySelectorAll('.journal-entry').forEach(el => {
-    const rawText = (el.dataset.text || '').toLowerCase();
-    const rawTags = (el.dataset.tags || '').toLowerCase();
-    const match = !q || rawText.includes(low) || rawTags.includes(low);
-    el.style.display = match ? '' : 'none';
-    if (match) {
-      const textEl = el.querySelector('.journal-entry-text');
-      if (textEl) textEl.innerHTML = highlightMatch((el.dataset.text || '').slice(0, 120), q);
-    }
+// ─── Journal tab ─────────────────────────────────────────────────────────────
+// Day pane (week strip, writing box, timeline with 🍅 dividers) and List & search pane.
+// Phones swipe between them; wide screens show both side by side (CSS).
+const JR_KIND = { quick: ['Note', 'var(--blue)'], idea: ['Idea', 'var(--c-idea)'], pre: ['Intention', 'var(--green)'], post: ['Reflection', 'var(--yellow)'], todo: ['To-do', 'var(--c-todo)'] };
+const jrKind = e => JR_KIND[e.isTodo ? 'todo' : e.type] || [e.type, 'var(--muted)'];
+const jrList = () => jrAll || journalEntries;
+const jrOffset = date => Math.round((new Date(todayStr() + 'T12:00:00') - new Date(date + 'T12:00:00')) / 864e5);
+const jrDateAt = off => { const d = new Date(); d.setDate(d.getDate() - off); return dateStr(d); };
+const jrClock = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+const jrIsWide = () => window.matchMedia('(min-width: 800px)').matches;
+const jrTsMs = v => v == null ? null : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds != null ? v.seconds * 1000 : null;
+let jrFlash = null;
+
+function jrDayLabel(date) {
+  const off = jrOffset(date);
+  if (off === 0) return 'Today';
+  if (off === 1) return 'Yesterday';
+  const d = new Date(date + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric',
+    year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+}
+
+function jrRichText(text, q) {
+  const re = q ? new RegExp(escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+  const hl = s => { const safe = escHtml(s); return re ? safe.replace(re, m => `<mark>${m}</mark>`) : safe; };
+  return (text || '').split(/(#[a-zA-Z][a-zA-Z0-9_]*)/g)
+    .map(p => /^#[a-zA-Z]/.test(p) ? `<span class="jr-tag">${hl(p)}</span>` : hl(p)).join('');
+}
+
+// compact: the panel beside the clock (no kind/time line; carried to-dos get their date)
+function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
+  const [label, color] = jrKind(e);
+  const done = e.isTodo && e.todoCompleted;
+  const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
+  const meta = !compact ? `<span class="jr-kind">${escHtml(label)}</span><span>${when}</span>`
+    : e.isTodo ? (e.date < todayStr() ? `<span class="tp-carried">${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')
+    : `<span class="jr-kind">${escHtml(label)}</span><span>${when}</span>`;
+  const left = e.isTodo
+    ? `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`
+    : `<span class="jr-bar"></span>`;
+  return `<div class="jr-entry${link ? ' link' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>
+    ${left}
+    <div class="jr-body">
+      <div class="jr-text${done ? ' done' : ''}">${jrRichText(e.text, q)}</div>
+      <div class="jr-meta">${meta}</div>
+    </div>
+    <button class="journal-entry-del jr-del" aria-label="Delete entry">×</button>
+  </div>`;
+}
+
+async function jrSessionsFor(date) {
+  if (date === todayStr()) return todaySessions;
+  if (jrSessionCache[date]) return jrSessionCache[date];
+  let list = [];
+  if (isGuest) list = (guestGetAll() || []).filter(s => s.date === date);
+  else if (uid && db) {
+    try { list = (await getDocs(query(collection(db, 'users', uid, 'sessions'), where('date', '==', date)))).docs.map(d => d.data()); }
+    catch { return []; }
+  }
+  return (jrSessionCache[date] = list);
+}
+
+function renderJrDay() {
+  const today = todayStr();
+  if (jrSel > today) jrSel = today;
+  const sel = jrOffset(jrSel), end = Math.max(0, sel - 3);   // the strip keeps the chosen day in view
+  const has = new Set(jrList().map(e => e.date));
+  let strip = '';
+  for (let off = end + 6; off >= end; off--) {
+    const date = jrDateAt(off), d = new Date(date + 'T12:00:00');
+    strip += `<button class="jr-ds${off === sel ? ' on' : ''}" data-date="${date}" aria-label="${jrDayLabel(date)}"${off === sel ? ' aria-current="date"' : ''}>
+      <small>${'SMTWTFS'[d.getDay()]}</small><b>${d.getDate()}</b><i class="${has.has(date) ? 'has' : ''}"></i></button>`;
+  }
+  $('jrStrip').innerHTML = strip;
+  const full = new Date(jrSel + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  $('jrDayTitle').textContent = sel <= 1 ? `${jrDayLabel(jrSel)} · ${full}` : jrDayLabel(jrSel);
+
+  const isToday = jrSel === today;
+  $('jrComposer').hidden = !isToday;
+  const open = isToday ? carryTodos.filter(e => !e.todoCompleted) : [];
+  $('jrCarry').hidden = !open.length;
+  if (open.length) $('jrCarry').innerHTML = `<span>↩ ${open.length} open to-do${open.length > 1 ? 's' : ''} from earlier days</span><b>Show</b>`;
+
+  jrAutoGrow($('jrText'));   // a restored draft can only be measured once the box is visible
+
+  const want = jrSel;
+  const cached = isToday ? todaySessions : jrSessionCache[want];
+  drawJrTimeline(cached || []);
+  if (!cached) jrSessionsFor(want).then(s => { if (jrSel === want) drawJrTimeline(s); });
+}
+
+function drawJrTimeline(sessions) {
+  if ($('jrTimeline').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
+  const entries = jrList().filter(e => e.date === jrSel);
+  const items = entries.map(e => ({ t: e.startedAt || e.ts || 0, html: jrRowHtml(e) }));
+  sessions.forEach(s => {
+    const start = jrTsMs(s.startedAt);
+    if (!start) return;
+    items.push({ t: start, html: `<div class="jr-session">${s.type === 'pomodoro' ? '🍅' : '⏱'} ${fmtTimeRange(s.startedAt, s.endedAt)} · ${fmtHM(s.duration || 0)}</div>` });
   });
+  items.sort((a, b) => a.t - b.t);
+  $('jrDayCount').textContent = `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`
+    + (sessions.length ? ` · ${sessions.length} session${sessions.length === 1 ? '' : 's'}` : '');
+  $('jrTimeline').innerHTML = items.length ? items.map(i => i.html).join('')
+    : `<div class="journal-empty">${jrSel === todayStr() ? 'Nothing written yet today.' : 'Nothing written this day.'}</div>`;
 }
 
-function navigateJournalDate(dir) {
-  let current;
-  if (journalViewDate === 'today') current = new Date();
-  else if (journalViewDate === 'all') return;
-  else current = new Date(journalViewDate + 'T00:00:00');
-  current.setDate(current.getDate() + dir);
-  const newDate = dateStr(current);
-  if (newDate > todayStr()) return;
-  journalViewDate = newDate === todayStr() ? 'today' : newDate;
-  loadJournalEntries();
+const jrIsIdea = e => e.type === 'idea' || (e.tags || []).some(t => t === 'idea' || t === 'ideas');
+
+function jrMatches(e) {
+  const f = jrFilter;
+  if (f === 'todo' && !(e.isTodo && !e.todoCompleted)) return false;
+  if ((f === 'quick' || f === 'pre' || f === 'post') && (e.isTodo || e.type !== f)) return false;
+  if (f === 'ideas' && !jrIsIdea(e)) return false;
+  if (f[0] === '#' && !(e.tags || []).includes(f.slice(1))) return false;
+  if (jrQuery) {
+    const q = jrQuery.toLowerCase(), tq = q.replace(/^#/, '');
+    if (!(e.text || '').toLowerCase().includes(q) && !(e.tags || []).some(t => t.includes(tq))) return false;
+  }
+  return true;
+}
+
+function renderJrList() {
+  const all = jrList();
+  const tagCount = {};
+  all.forEach(e => (e.tags || []).forEach(t => { if (t !== 'idea' && t !== 'ideas') tagCount[t] = (tagCount[t] || 0) + 1; }));
+  const topTags = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t]) => t);
+  if (jrFilter[0] === '#' && !topTags.includes(jrFilter.slice(1))) topTags.push(jrFilter.slice(1));
+  const openTodos = all.filter(e => e.isTodo && !e.todoCompleted).length;
+  const ideas = all.filter(jrIsIdea).length;
+  const chips = [['all', 'All'], ['todo', 'Open to-dos', openTodos], ['ideas', '💡 Ideas', ideas], ['pre', 'Intentions'], ['post', 'Reflections'], ['quick', 'Notes'],
+    ...topTags.map(t => ['#' + t, '#' + t])];
+  $('jrChips').innerHTML = chips.map(([k, l, n]) =>
+    `<button class="jr-chip${jrFilter === k ? ' active' : ''}" data-filter="${escHtml(k)}" aria-pressed="${jrFilter === k}">${escHtml(l)}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+
+  if (!jrAll) { $('jrResults').innerHTML = '<div class="journal-empty">Loading…</div>'; return; }
+  const list = all.filter(jrMatches).sort((a, b) => a.date === b.date ? b.ts - a.ts : (a.date < b.date ? 1 : -1));
+  const shown = list.slice(0, 300);
+  const perDay = {};
+  shown.forEach(e => { perDay[e.date] = (perDay[e.date] || 0) + 1; });
+  let html = (jrQuery || jrFilter !== 'all') ? `<div class="jr-note">${list.length} result${list.length === 1 ? '' : 's'}</div>` : '';
+  let cur = null;
+  shown.forEach(e => {
+    if (e.date !== cur) {
+      cur = e.date;
+      html += `<button class="jr-day-h" data-date="${e.date}"><span>${jrDayLabel(e.date)}</span><span>${perDay[e.date]}</span></button>`;
+    }
+    html += jrRowHtml(e, { q: jrQuery, link: true });
+  });
+  if (!list.length) html += `<div class="journal-empty">${all.length ? 'No matching entries.' : 'No journal entries yet.'}</div>`;
+  if (list.length > shown.length) html += `<div class="jr-note">Showing the newest ${shown.length}. Search or pick a filter to narrow it down.</div>`;
+  $('jrResults').innerHTML = html;
+}
+
+function renderJournalTab() {
+  if (!$('panel-journal').classList.contains('active')) return;
+  renderJrDay(); renderJrList();
+}
+
+// Every entry, once per visit to the tab (refreshed if older than 5 min, so other devices' notes show up)
+async function loadJournalAll() {
+  let all;
+  if (isGuest) all = guestGetJournal().filter(isNoteEntry);
+  else {
+    if (!uid || !db) return;
+    try {
+      all = (await getDocs(query(collection(db, 'users', uid, 'journal'), orderBy('timestamp', 'desc'))))
+        .docs.map(journalFromDoc).filter(isNoteEntry);
+    } catch (err) {
+      console.error('loadJournalAll:', err);
+      $('jrResults').innerHTML = `<div class="journal-empty">Couldn't load the journal. Check your connection, then open the tab again.</div>`;
+      return;
+    }
+  }
+  // keep entries saved here whose Firestore write hasn't come back yet
+  const pending = journalEntries.filter(p => !p.id && !all.some(a => a.ts === p.ts && a.text === p.text));
+  jrAll = [...pending, ...all].sort((a, b) => b.ts - a.ts);
+  jrLoadedAt = Date.now();
+  journalEntries = jrAll.filter(e => e.date === todayStr());
+  renderJournalEntries(); renderJournalTab();
+}
+
+function openJournalTab() {
+  renderJrDay(); renderJrList();
+  if (!jrAll || Date.now() - jrLoadedAt > 5 * 60 * 1000) loadJournalAll();
+}
+
+const jrPager = $('jrPager');
+function jrGo(i, instant = false) {
+  if (jrIsWide()) return;
+  const smooth = !instant && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  jrPager.scrollTo({ left: i * jrPager.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  if (jrPager.getBoundingClientRect().top < 0) jrPager.scrollIntoView({ block: 'start' });
+}
+
+function jrOpenDay(date, flashId = null) {
+  jrSel = date;
+  jrFlash = flashId;
+  renderJrDay();
+  jrGo(0);
+  if (!flashId) return;
+  const row = $('jrTimeline').querySelector(`.jr-entry[data-id="${flashId}"]`);
+  if (row) setTimeout(() => row.scrollIntoView({ block: 'center', behavior: 'smooth' }), jrIsWide() ? 0 : 350);
+  setTimeout(() => {
+    jrFlash = null;
+    $('jrTimeline').querySelectorAll('.jr-entry.flash').forEach(r => r.classList.remove('flash'));
+  }, 1600);
+}
+
+// Opens the Journal tab on a given day (Timer screen link, revisit card)
+function showJournalDay(date) {
+  jrSel = date;
+  document.querySelector('.tab[data-tab="journal"]').click();
+  jrGo(0, true);
+}
+
+function jrStartEdit(row, id) {
+  const entry = jrFind(id);
+  const textEl = row.querySelector('.jr-text');
+  if (!entry || !textEl) return;
+  const ta = document.createElement('textarea');
+  ta.className = 'jr-edit'; ta.value = entry.text; ta.maxLength = JR_MAX_CHARS; ta.rows = 2;
+  ta.setAttribute('aria-label', `Edit entry. ${JR_SAVE_KEYS} saves, Esc cancels`);
+  textEl.replaceWith(ta);
+  jrAutoGrow(ta);
+  ta.addEventListener('input', () => jrAutoGrow(ta));
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  let finished = false;
+  const finish = save => {
+    if (finished) return;
+    finished = true;
+    const text = ta.value.trim();
+    ta.replaceWith(textEl);
+    if (save && text && text !== entry.text) editJournalEntry(id, text);
+  };
+  ta.addEventListener('keydown', ev => {
+    if (jrIsSaveKey(ev)) { ev.preventDefault(); finish(true); }
+    if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+  });
+  ta.addEventListener('blur', () => finish(true));
+}
+
+// Writing box, the same in the panel beside the clock and in the Journal tab: grows with the text,
+// Enter = new line, ⌘/Ctrl+Enter or SAVE saves, one draft shared by both boxes and kept on this device.
+// While the timer runs it shows which session the note lands in; when idle it offers a time range.
+const JR_MAX_CHARS = 5000;
+const JR_DRAFT_KEY = 'dwt_journal_draft';
+const JR_MOD = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const JR_SAVE_KEYS = `${JR_MOD}+Enter`;
+const jrIsSaveKey = ev => ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey);
+
+function jrAutoGrow(ta) {
+  if (!ta.offsetParent) return;                 // hidden: measure when shown
+  const max = 260;                              // about 12 lines
+  ta.style.height = 'auto';
+  const h = ta.scrollHeight;
+  ta.style.height = Math.min(h, max) + 'px';
+  ta.style.overflowY = h > max ? 'auto' : 'hidden';
+}
+
+const writers = [];
+function makeWriter(root, { resting = false } = {}) {
+  const ta = root.querySelector('.wr-text');
+  const hint = root.querySelector('.jr-hint');
+  const ctx = root.querySelector('.wr-ctx');
+  const rangeBtn = root.querySelector('.wr-range-btn');
+  const range = root.querySelector('.wr-range');
+  const [from, to] = range.querySelectorAll('input');
+  const w = { root, ta, type: 'quick' };
+  const hhmm = () => new Date().toTimeString().slice(0, 5);
+
+  w.setType = t => {
+    w.type = JR_KIND[t] ? t : 'quick';
+    root.querySelectorAll('.jr-type').forEach(b => b.classList.toggle('active', b.dataset.type === w.type));
+  };
+  w.sync = () => {
+    jrAutoGrow(ta);
+    const left = JR_MAX_CHARS - ta.value.length;
+    hint.classList.toggle('warn', left <= 500);
+    hint.textContent = left <= 500 ? `${left} left` : '';
+  };
+  w.setRange = on => {
+    rangeBtn.classList.toggle('active', on);
+    rangeBtn.textContent = on ? '⏱ time range ✕' : '⏱ add time range';
+    range.hidden = !on;
+    if (on) { from.value = to.value = hhmm(); from.focus(); }
+  };
+  w.ctx = () => {
+    const live = timerState !== 'idle' && timerStartedAt;
+    const label = labelInput.value.trim() || (timerMode === 'pomodoro' ? 'This pomodoro' : 'This session');
+    ctx.textContent = live ? `${timerMode === 'pomodoro' ? '🍅' : '⏱'} ${label} · ${Math.floor(currentElapsed() / 60)} min in` : '';
+    ctx.title = live ? 'Saved notes show under this session' : '';
+    rangeBtn.hidden = !!live;
+    if (live && !range.hidden) w.setRange(false);
+  };
+  // Typing in one box carries over to the other, so a note started beside the clock is there in the Journal tab
+  const share = () => {
+    try {
+      if (ta.value.trim()) localStorage.setItem(JR_DRAFT_KEY, JSON.stringify({ text: ta.value, type: w.type }));
+      else localStorage.removeItem(JR_DRAFT_KEY);
+    } catch { /* storage full or blocked: the draft just isn't kept */ }
+    writers.forEach(o => { if (o !== w) { o.ta.value = ta.value; o.setType(w.type); o.sync(); } });
+  };
+  w.open = type => {
+    if (type) { w.setType(type); share(); }
+    if (resting) {
+      root.classList.add('open');
+      if (!jrIsWide()) $('tpBackdrop').hidden = false;
+    }
+    w.sync();
+    ta.focus();
+  };
+  w.close = () => {
+    if (!resting || !root.classList.contains('open')) return;
+    root.classList.remove('open');
+    $('tpBackdrop').hidden = true;
+    ta.blur();
+    ta.style.height = '';
+  };
+  w.save = async () => {
+    const text = ta.value.trim();
+    if (!text) return;
+    const rangeOn = !range.hidden;
+    let startedAt = rangeOn ? timeInputToMs(from.value) : null;
+    let endedAt = rangeOn ? timeInputToMs(to.value) : null;
+    if (startedAt && endedAt && startedAt > endedAt) [startedAt, endedAt] = [endedAt, startedAt];
+    const type = w.type;
+    writers.forEach(o => { o.ta.value = ''; o.setType('quick'); o.setRange(false); o.sync(); });
+    try { localStorage.removeItem(JR_DRAFT_KEY); } catch { /* ignore */ }
+    const onSheet = resting && !jrIsWide();
+    if (onSheet) {
+      w.close();
+      const toast = $('journalSavedToast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1200);
+    } else ta.focus();
+    await saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt });
+  };
+
+  root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.setType(b.dataset.type); share(); ta.focus(); }));
+  rangeBtn.addEventListener('click', () => w.setRange(range.hidden));
+  const saveBtn = root.querySelector('.jr-save');
+  saveBtn.addEventListener('click', w.save);
+  saveBtn.title = `Save (${JR_SAVE_KEYS})`;
+  root.querySelector('.wr-savekey').textContent = `${JR_MOD}↵`;
+  ta.addEventListener('keydown', e => {
+    if (jrIsSaveKey(e)) { e.preventDefault(); w.save(); }
+    if (e.key === 'Escape' && resting) { e.preventDefault(); w.close(); }
+  });
+  ta.addEventListener('input', () => { w.sync(); share(); });
+  if (resting) ta.addEventListener('focus', () => { if (!root.classList.contains('open')) w.open(); });
+
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(JR_DRAFT_KEY) || 'null'); } catch { /* ignore */ }
+  if (d?.text) { ta.value = d.text; w.setType(d.type); }
+  w.ctx(); w.sync();
+  writers.push(w);
+  return w;
+}
+const wrRefreshCtx = () => writers.forEach(w => w.ctx());
+const tpWriter = makeWriter($('tpWriter'), { resting: true });
+const jrWriter = makeWriter($('jrComposer'));
+
+function jrEntryClick(e, inList) {
+  const row = e.target.closest('.jr-entry');
+  if (!row) return;
+  const id = row.dataset.id;
+  if (e.target.closest('.jr-del')) { if (id) deleteJournalEntry(id); return; }
+  if (e.target.classList.contains('journal-entry-check')) { if (id) toggleTodoComplete(id, e.target.checked); return; }
+  if (inList) jrOpenDay(row.dataset.date, id || null);
+  else if (id && e.target.closest('.jr-text')) jrStartEdit(row, id);
 }
 
 // ─── Journal V2 migration (one-time: adds tags + resolved fields) ────────────
@@ -3445,23 +3952,12 @@ function showRevisitCard(prevDate, count) {
   card.style.display = 'flex';
   $('revisitCardReview').onclick = () => {
     card.style.display = 'none';
-    // expand journal log and navigate to that date
-    journalLogOpen = true;
-    $('journalLog').classList.add('open');
-    $('journalChevron').style.transform = 'rotate(180deg)';
-    loadJournalEntries(prevDate);
-    $('journalSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showJournalDay(prevDate);
   };
   $('revisitCardClose').onclick = () => {
     card.style.display = 'none';
     localStorage.setItem(`dwt_revisit_dismissed_${todayStr()}`, '1');
   };
-}
-
-// Quick Journal UI
-function nowTimeValue() {
-  const d = new Date();
-  return d.toTimeString().slice(0, 5); // "HH:MM"
 }
 
 function timeInputToMs(val) {
@@ -3471,107 +3967,70 @@ function timeInputToMs(val) {
   return d.getTime();
 }
 
-function openQuickJournal() {
-  if (journalOpen) return;
-  journalOpen = true;
-  const ts = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  $('journalPanelTs').textContent = ts;
-  $('journalTextarea').placeholder = JOURNAL_PLACEHOLDERS[_placeholderIdx++ % JOURNAL_PLACEHOLDERS.length];
-  $('journalTimeFrom').value = nowTimeValue();
-  $('journalTimeTo').value = nowTimeValue();
-  $('journalPanel').classList.add('open');
-  requestAnimationFrame(() => requestAnimationFrame(() => $('journalTextarea').focus()));
-}
-
-function closeQuickJournal() {
-  if (!journalOpen) return;
-  journalOpen = false;
-  $('journalPanel').classList.remove('open');
-  $('journalTextarea').value = '';
-  $('journalHint').textContent = '';
-  $('journalRangeBtn').classList.remove('active');
-  $('journalRangeRow').classList.remove('visible');
-  $('journalTodoBtn').classList.remove('active');
-  $('journalTodoBtn').textContent = '☐ todo';
-  $('journalTextarea').blur();
-}
-
-async function saveQuickEntry() {
-  const text = $('journalTextarea').value.trim();
-  if (!text) { closeQuickJournal(); return; }
-  const rangeActive = $('journalRangeBtn').classList.contains('active');
-  const isTodo = $('journalTodoBtn').classList.contains('active');
-  let startedAt = rangeActive ? timeInputToMs($('journalTimeFrom').value) : null;
-  let endedAt   = rangeActive ? timeInputToMs($('journalTimeTo').value)   : null;
-  if (startedAt && endedAt && startedAt > endedAt) { [startedAt, endedAt] = [endedAt, startedAt]; }
-  try {
-    await saveJournalEntry({ text, type: isTodo ? 'todo' : 'quick', isTodo, startedAt, endedAt });
-  } catch { showError("Couldn't save — try again"); return; }
-  closeQuickJournal();
-  const toast = $('journalSavedToast');
-  toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 1200);
-}
-
-// Save if content, dismiss if empty — applies to Esc, close ×, backdrop
-async function smartDismissQuickJournal() {
-  const text = $('journalTextarea').value.trim();
-  if (text) { await saveQuickEntry(); } else { closeQuickJournal(); }
-}
-
-// Event wiring — Quick Journal
-$('journalAddBtn').addEventListener('click', e => { e.stopPropagation(); openQuickJournal(); });
-$('journalRangeBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  const btn = $('journalRangeBtn');
-  const active = btn.classList.toggle('active');
-  $('journalRangeRow').classList.toggle('visible', active);
-  if (active) $('journalTimeFrom').focus();
-});
-$('journalTodoBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  const btn = $('journalTodoBtn');
-  btn.classList.toggle('active');
-});
-$('journalPanelClose').addEventListener('click', smartDismissQuickJournal);
-$('journalSaveBtn').addEventListener('click', saveQuickEntry);
-$('journalTextarea').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveQuickEntry(); }
-  if (e.key === 'Escape') { e.preventDefault(); smartDismissQuickJournal(); }
-});
-$('journalTextarea').addEventListener('input', () => {
-  const len = $('journalTextarea').value.length;
-  const hint = $('journalHint');
-  if (len >= 450) { hint.textContent = `${500 - len} left`; }
-  else { hint.textContent = ''; }
-});
-
+// Panel beside the clock: J opens the writing box (the Journal tab's box when that tab is open)
 document.addEventListener('keydown', e => {
   const active = document.activeElement;
-  const inInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
-  if ((e.key === 'j' || e.key === 'J') && !inInput && !journalOpen) openQuickJournal();
+  const inInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+  if ((e.key !== 'j' && e.key !== 'J') || inInput || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ($('panel-journal').classList.contains('active') && !$('jrComposer').hidden) { e.preventDefault(); jrWriter.open(); }
+  else if ($('panel-timer').classList.contains('active') && !document.body.classList.contains('focus-mode')) { e.preventDefault(); tpWriter.open(); }
 });
-document.addEventListener('click', e => {
-  if (journalOpen && !$('journalPanel').contains(e.target) && !e.target.closest('#journalAddBtn'))
-    smartDismissQuickJournal();
+// Clicking elsewhere folds the box back to one line; the text stays as a draft
+document.addEventListener('pointerdown', e => {
+  if (!$('tpWriter').contains(e.target) && !e.target.closest('#tpAddTodo')) tpWriter.close();
 });
 
-// Event wiring — Journal Log toggle + nav + search
-$('journalSectionHeader').addEventListener('click', e => {
-  if (e.target.closest('#journalAddBtn')) return;
-  if (window.innerWidth >= 800) return;
-  journalLogOpen = !journalLogOpen;
-  $('journalLog').classList.toggle('open', journalLogOpen);
-  $('journalChevron').style.transform = journalLogOpen ? 'rotate(180deg)' : '';
-  if (journalLogOpen && !journalEntries.length) loadJournalEntries();
+// Phones: the panel sits right under the start button; wide screens: beside the clock
+(() => {
+  const mq = window.matchMedia('(min-width: 800px)');
+  const place = () => {
+    const sec = $('journalSection');
+    if (mq.matches) $('panel-timer').insertBefore(sec, $('tpBackdrop'));
+    else $('btnRow').after(sec);
+    tpWriter.close();
+  };
+  mq.addEventListener('change', place);
+  place();
+})();
+
+// Event wiring — Journal tab
+$('journalOpenLink').addEventListener('click', () => showJournalDay(todayStr()));
+jrPager.addEventListener('scroll', () => {
+  const p = jrPager.scrollLeft / (jrPager.clientWidth || 1);
+  $('jrSwitchInd').style.transform = `translateX(${p * 100}%)`;
+  document.querySelectorAll('.jr-switch-btn').forEach((b, i) => {
+    const on = (p >= 0.5) === (i === 1);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on);
+  });
+}, { passive: true });
+document.querySelectorAll('.jr-switch-btn').forEach(b => b.addEventListener('click', () => jrGo(+b.dataset.pane)));
+$('jrStrip').addEventListener('click', e => {
+  const b = e.target.closest('.jr-ds');
+  if (b) { jrSel = b.dataset.date; renderJrDay(); }
 });
-$('journalNavPrev').addEventListener('click', () => navigateJournalDate(-1));
-$('journalNavNext').addEventListener('click', () => navigateJournalDate(+1));
-$('journalNavAll').addEventListener('click', () => loadJournalEntries('all'));
-$('journalSearch').addEventListener('input', e => applyJournalSearch(e.target.value.trim()));
+$('jrCarry').addEventListener('click', () => {
+  jrFilter = 'todo'; jrQuery = ''; $('jrSearch').value = '';
+  renderJrList(); jrGo(1);
+});
+$('jrTimeline').addEventListener('click', e => jrEntryClick(e, false));
+$('jrResults').addEventListener('click', e => {
+  const h = e.target.closest('.jr-day-h');
+  if (h) { jrOpenDay(h.dataset.date); return; }
+  jrEntryClick(e, true);
+});
+$('jrResults').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList.contains('jr-entry')) jrEntryClick(e, true);
+});
+$('jrSearch').addEventListener('input', e => { jrQuery = e.target.value.trim(); renderJrList(); });
+$('jrChips').addEventListener('click', e => {
+  const c = e.target.closest('.jr-chip');
+  if (c) { jrFilter = c.dataset.filter; renderJrList(); }
+});
 
 // ─── Render sessions ────────────────────────────────────────────────────────
 function renderSessions() {
+  renderTpNow();
   updateTodayTotal(currentElapsed());
   const pomoEl = $('pomoCount');
   if (pomoEl) pomoEl.textContent = todaySessions.filter(s => s.type === 'pomodoro').length;
@@ -3885,6 +4344,7 @@ $('lostCardStop').onclick = () => {
   if (pendingSession) pendingSession.endedAt = new Date(at);
 };
 
+let _tpMinute = -1;   // the panel's "N min in" refreshes once a minute
 function tickTimer() {
   if (timerState !== 'running' || checkingGap) return;
   const now = Date.now();
@@ -3893,6 +4353,7 @@ function tickTimer() {
   const delta = (performance.now() - startTs) / 1000;
   const current = elapsed + delta;
   updateDisplay(current);
+  if (Math.floor(current / 60) !== _tpMinute) { _tpMinute = Math.floor(current / 60); renderTpNow(); }
   if (now - lastPingAt >= 30000) { lastPingAt = now; writeCrashHeartbeat(); pushTimerSync(); }
   if (timerMode === 'pomodoro' && current >= pomodoroDuration && !pomodoroComplete) {
     pomodoroComplete = true;
@@ -3976,6 +4437,7 @@ function stopLabel() {
 }
 
 function renderButtons() {
+  renderTpNow();
   btnRow.innerHTML = '';
   if (timerState === 'idle') {
     btnRow.appendChild(makeBtn('START', 'primary', startTimer));
@@ -5716,7 +6178,6 @@ function startBreakCountdown(activity) {
     : `<svg viewBox="0 0 14 10" width="14" height="10" fill="none"><rect x="1" y="1" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.5l3 1.5-3 1.5V3.5z" fill="currentColor"/></svg> Search YouTube`;
   linkEl.style.display = 'flex';
   if (hasCustomLink) setTimeout(() => window.open(activity.links[0], '_blank', 'noopener'), 600);
-  if (activity.openJournal) { setTimeout(openQuickJournal, 300); }
   _updateBreakDisplay();
   breakCountdownOverlay.classList.add('show');
   pushBreakRecent(activity.id, activity.name, activity.categoryName);
@@ -5960,6 +6421,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     $('panel-' + tab.dataset.tab).classList.add('active');
     if (tab.dataset.tab === 'stats') { gaEvent('stats_view'); renderStats(); }
     if (tab.dataset.tab === 'break') { gaEvent('break_tab_view'); renderBreakPanel(); }
+    if (tab.dataset.tab === 'journal') { gaEvent('journal_tab_view'); openJournalTab(); }
   });
 });
 

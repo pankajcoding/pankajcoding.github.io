@@ -82,15 +82,16 @@ Tapping the backdrop = SKIP.
 
 ADHD-friendly timestamped note capture. Three entry points:
 
-### 1. Quick Capture FAB
-- Blue pencil button, bottom-right, always visible after login
-- Keyboard shortcut: **`J`** (when not in a text field)
-- Slide-up panel with auto-focused textarea (max 500 chars)
-- Placeholder rotates: "What's on your mind?", "Brain dump it…", "Quick thought…", "Capture before it vanishes…", "Note to self…"
-- **Enter** saves · **Esc** / backdrop click dismisses
-- Char hint appears at 450+ chars
-- "Saved ✓" micro-toast on save (1.2s)
-- Saved as `type: "quick"` journal entry
+### 1. Writing box (Timer panel and Journal tab)
+One writing box, the same beside the clock and in the Journal tab:
+- Type pills: Note / 💡 Idea / Intention / Reflection / To-do (the choice sticks until a save, then goes back to Note). Up to 5,000 characters
+- **Enter adds a new line. ⌘+Enter (Ctrl+Enter on Windows/Linux) or SAVE saves.** Shift+Enter is a new line, like Slack and Messages. On pointer devices the SAVE button shows the key ("SAVE ⌘↵") and its tooltip says "Save (⌘+Enter)"; touch screens show just SAVE
+- Grows with the text up to about 12 lines (260px), then scrolls. In the last 500 characters a yellow "N left" counter shows next to SAVE
+- **While the timer runs** a blue chip shows where the note lands ("🍅 API docs · 14 min in"); notes are tied to a session by time, so they show under it in the Day view and in the Now card. **When the timer is idle** a "⏱ add time range" button shows two time fields instead (saved as `startedAt`/`endedAt`)
+- **One shared draft:** unsaved text and type are kept on this device (`localStorage[dwt_journal_draft]`) and mirrored between both boxes, so a note started beside the clock is still there in the Journal tab; cleared on save
+- Beside the clock it rests as one line ("Write a note, idea or to-do…", with a **J** hint on pointer devices). Click it or press **J** (Timer screen, not in a text field) to open it; **Esc** or clicking elsewhere folds it back, keeping the draft. On phones (< 800px) it opens as a bottom sheet over a dimmed page and closes after saving with a "Saved ✓" toast. On the Journal tab **J** focuses that tab's box
+- Saved with `type` = the chosen pill (`todo` sets `isTodo: true`)
+- Colours: Note blue, Idea purple (`--c-idea`), Intention green, Reflection yellow, To-do grey (`--c-todo`). Red is kept for STOP / GIVE UP and delete, so nothing unfinished looks like an error
 
 ### 2. Pre-session Intention Banner
 - Slides down from top of screen 400ms after a pomodoro starts (timer already running — non-blocking)
@@ -103,22 +104,46 @@ ADHD-friendly timestamped note capture. Three entry points:
 - In the reflection modal after each session
 - Saved as both a session field and a `type: "post"` journal entry
 
-### Journal Log
-- Collapsible section below today's sessions (click "JOURNAL" header to expand)
-- **Date navigator:** ‹ Today › arrows step by day; "All" loads every entry ever
-- **Search:** client-side substring match on text and tags; highlights matches with `<mark>`; searches within the current date range
-- Each row: type badge (quick=blue · pre=green · post=yellow), text preview (120 chars), timestamp
-- Finished sessions are **not** journal entries: they live in Today's sessions, Stats → History and the charts. Older builds logged each session as a `pomodoro`/`stopwatch` journal entry ("25m · label"); those stay in storage but are hidden everywhere (journal log, History, revisit count) via `isNoteEntry`
+### Panel beside the clock (Timer screen)
+Right-hand card on wide screens (≥ 800px). On phones the same blocks sit right under the START/PAUSE buttons, above Today's sessions; while the timer runs the Now card moves above the to-dos. Hidden in focus mode.
+- **To-do:** open to-dos, oldest first. Ones left from earlier days come first with a grey date tag ("Nov 27" / "Yesterday"); today's follow. Tick to complete (a ticked one stays listed, struck through, until the next load); tap the text to edit; × deletes. Shows 8 open ones, then "Show all N →" opens Journal → List with the Open to-dos filter. "+ Add a to-do" opens the writing box set to To-do. The open to-dos from earlier days are loaded with today's entries (`carryTodos`, Firestore query `isTodo == true && todoCompleted == false`)
+- **Now card** while the timer runs or is paused: "🍅 label" (or Pomodoro / Stopwatch), start – planned end, "N min in" (refreshed once a minute) or "paused", and every note written since the session started (the intention saved from the label is left out because it repeats the title). When idle it shows the last session today with its time, ★ focus rating and "Next up: …" with **Start this →**, which fills the label field. Hidden when there are no sessions today and the timer is idle
+- **Writing box** (see above) and **Open journal →**, which reads "Open journal · N notes today →" and opens the Journal tab on Today
+- Finished sessions are **not** journal entries: they live in Today's sessions, Stats → History and the charts. Older builds logged each session as a `pomodoro`/`stopwatch` journal entry ("25m · label"); those stay in storage but are hidden everywhere (Timer screen, Journal tab, History, revisit count) via `isNoteEntry`
+
+### Journal tab
+JOURNAL tab in the nav, between Stats and Break. Two panes: **Day** and **List & search**.
+- **Phones:** a DAY | LIST & SEARCH switch with a sliding underline; swipe sideways (scroll-snap pager) or tap to switch. The underline follows the swipe
+- **Wide screens (≥ 800px):** both panes side by side as cards (Day left, List right), no switch; the List pane is sticky with its own scroll
+- Below 480px the main tab bar hides its icons so four tabs fit
+
+**Day pane**
+- Title "Today · Sun, Nov 29" (or "Yesterday · …", or the date) and a count of entries and sessions
+- **Week strip:** 7 days with day initial, date and a dot on days with entries. Tap to open a day; the strip keeps the chosen day in view, so tapping its left end walks back in time
+- **Open to-dos carry over:** on Today, a neutral "↩ N open to-dos from earlier days · Show" card when unticked to-dos exist on earlier dates; Show switches to List with the Open to-dos filter
+- **Writing box** (Today only): the shared writing box described above, starting at 2 lines
+- **Timeline:** the day's entries in time order with 🍅 / ⏱ session dividers ("🍅 9:15 AM – 9:40 AM · 25m"). Today's dividers come from the live session list; past days load that day's sessions once and cache them (`jrSessionCache`)
+- Each entry: coloured bar by type (or tick box for to-dos), full text with #tags in blue, type label and time, × to delete (shown on hover; always faintly visible on touch screens)
+- **Tap to edit:** tap an entry's text to edit it in place (grows like the writing box, 5,000-char limit). ⌘/Ctrl+Enter or tapping away saves (tags re-parsed), Enter adds a new line, Esc cancels, an empty edit is ignored
+
+**List & search pane**
+- Search box: matches entry text and tags (with or without the #), highlights matches with `<mark>`
+- Filter chips: All, Open to-dos (with count), 💡 Ideas (with count; entries saved with the Idea button, or tagged #idea / #ideas), Intentions, Reflections, Notes, plus your 4 most-used other #tags. On wide screens the chips wrap onto a second line; on phones they scroll sideways
+- Results grouped by day (newest first) with a result count; tap a day header to open that day, tap an entry to open its day with the entry highlighted. Ticking and deleting work in the list too
+- Shows the newest 300 matches, with a note to narrow down when there are more
+
+**Loading:** opening the tab reads every journal entry once (`jrAll`) and works from memory after that; it reloads if the copy is older than 5 minutes (so entries from other devices show up). Today's entries on the Timer screen share the same objects, so a tick or edit shows in both places. Signing in again drops the copy.
 
 ### Revisit Trigger
 - On first open of a new day, checks if the previous date with entries had ≥1 entry
 - If yes, shows an info-tone card above the timer: "You captured N thoughts yesterday. Review →"
-- "Review →" expands the journal log and navigates to that date
+- "Review →" opens the Journal tab on that date
 - Dismiss button hides the card for the rest of the current day
 
 **Data per journal entry:**
 ```
-text, type (quick|pre|post), sessionId (nullable), date, timestamp,
+text, type (quick|idea|pre|post|todo), sessionId (nullable), date, timestamp,
+isTodo, todoCompleted, startedAt / endedAt (optional time range),
 tags: string[]   ← parsed from #hashtags in text (added on save, backfilled by migration)
 resolved: false  ← reserved for future use
 ```
@@ -145,7 +170,7 @@ resolved: false  ← reserved for future use
 ### Break countdown
 - Full-screen overlay, MM:SS in green (turns yellow at ≤30s)
 - If activity has a link: link button shown, auto-opens after 600ms
-- If activity has `openJournal: true`: opens Quick Capture panel (brain dump)
+- `openJournal: true` (Brain dump) no longer opens anything: the old Quick Capture sheet sat behind the countdown overlay, and the writing box now lives on the Timer screen
 - DONE → logs break · END EARLY → logs break as ended early
 
 ### Break Impact
