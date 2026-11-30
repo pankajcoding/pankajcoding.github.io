@@ -1447,11 +1447,7 @@
       color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent);
       max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     }
-    .wr-range-btn {
-      background: none; border: 1px dashed var(--border); border-radius: 6px; cursor: pointer;
-      padding: 3px 8px; color: var(--muted); font-family: var(--f-mono); font-size: 10.5px;
-    }
-    .wr-range-btn.active { border-style: solid; border-color: var(--blue); color: var(--blue); }
+    .wr-range-btn { background: none; cursor: pointer; }
     .wr-savekey { font-family: var(--f-mono); font-size: 9.5px; font-weight: 400; opacity: 0.75; margin-left: 6px; letter-spacing: 0; }
     .wr-savekey:empty { display: none; }
     @media (pointer: coarse) { .wr-savekey { display: none; } }
@@ -1472,34 +1468,105 @@
     }
     .wr-tools button:hover, .wr-tools button:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
     .wr-tools .wr-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
-    .wr-tools .wr-full-btn { margin-left: auto; font-size: 15px; }
+    /* Open box ("Quick capture"): header, type pills, text, a meta row (session / time range), footer with SAVE */
+    .wr-head, .wr-types, .wr-meta, .wr-foot { display: flex; align-items: center; min-width: 0; }
+    .wr-rest:not(.open) .wr-head, .wr-rest:not(.open) .wr-types { display: none; }
+    .wr-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--tc); }
+    .wr-head { gap: 10px; padding: 16px 16px 12px 20px; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+    .wr-head > .wr-dot { width: 8px; height: 8px; background: var(--wr-tc, var(--blue)); }
+    .wr-title { font-family: var(--f-head); font-size: 17px; font-weight: 600; color: var(--text); white-space: nowrap; }
+    .wr-sub { flex: 1; min-width: 0; font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wr-head-btn {
+      width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 8px; cursor: pointer;
+      background: none; color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .wr-head-btn:hover, .wr-head-btn:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .wr-types { gap: 6px; padding: 14px 20px 0; flex-wrap: wrap; }
+    .wr-types .jr-type {
+      display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px;
+      font-size: 13px; font-weight: 500; color: var(--text); background: var(--card); border-color: var(--border);
+    }
+    .wr-types .jr-type.active { background: var(--text); border-color: var(--text); color: var(--card); }
+    .wr-meta { gap: 8px; padding: 0 20px 14px; flex-wrap: wrap; }
+    .wr-meta:not(:has(> :not([hidden]):not(:empty))) { display: none; }
+    .wr-meta .wr-ctx:not(:empty), .wr-meta .wr-range, .wr-meta .wr-range-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 30px; border-radius: 8px; box-sizing: border-box; font-size: 13px;
+    }
+    .wr-meta .wr-ctx:not(:empty) { padding: 0 10px; font-family: var(--f-body); font-weight: 500; color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, var(--card)); }
+    .wr-meta .wr-range { padding: 0 4px 0 10px; border: 1px solid var(--border); background: var(--card); font-family: var(--f-mono); font-size: 12px; }
+    .wr-meta .wr-range input { flex: none; width: 84px; border: 0; padding: 0; background: none; font: inherit; color: var(--text); }
+    .wr-meta .wr-range input::-webkit-calendar-picker-indicator { display: none; }
+    .wr-meta .wr-range-btn { padding: 0 10px; border: 1px solid transparent; font-family: var(--f-body); color: var(--muted); }
+    .wr-meta .wr-range-btn:hover { color: var(--text); }
+    .wr-range-x { width: 24px; height: 24px; border: 0; background: none; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .wr-range-x:hover { color: var(--text); }
+    .wr-foot {
+      justify-content: space-between; gap: 12px; padding: 12px 20px; border-radius: 0 0 16px 16px;
+      background: color-mix(in srgb, var(--text) 4%, var(--card)); border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    }
+    .wr-hints { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); }
+    .wr-hints span { display: inline-flex; align-items: center; gap: 6px; }
+    .wr kbd, .wr-hints kbd {
+      font-family: var(--f-mono); font-size: 11px; padding: 2px 6px; border: 1px solid var(--border); border-bottom-width: 2px;
+      border-radius: 5px; background: var(--card); color: var(--text);
+    }
+    @media (pointer: coarse) { .wr-hints span { display: none; } }
+    .wr-foot .jr-hint { margin-left: 0; }
+    .wr-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .wr-cancel { height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: none; cursor: pointer; color: var(--text); font-family: var(--f-body); font-size: 14px; font-weight: 500; }
+    .wr-cancel:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+    .wr-foot .jr-save {
+      display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 14px; border-radius: 9px;
+      font-family: var(--f-body); font-size: 14px; font-weight: 600; letter-spacing: 0;
+    }
+    .wr-foot .jr-save.is-empty { opacity: 0.55; }
+    .wr-foot .wr-savekey { margin: 0; opacity: 1; font-size: 11px; background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.25); color: inherit; }
+    /* The text sits between the pills and the meta row; a to-do gets an empty checkbox in front */
+    .wr.wr-rest.open { display: flex; flex-direction: column; gap: 0; padding: 0; border: 0; }
+    .wr-rest.open > .wr-text { margin: 14px 20px 6px; width: calc(100% - 40px); font-size: 17px; line-height: 1.55; min-height: 140px; }
+    .wr-rest.open > .wr-crepe { margin: 14px 20px 6px -10px; position: relative; }
+    .wr-rest.open.is-todo > .wr-crepe { margin-left: 18px; }
+    .wr-rest.open.is-todo > .wr-crepe::before {
+      content: ''; position: absolute; left: 2px; top: 7px; width: 16px; height: 16px; box-sizing: border-box;
+      border: 1.6px solid var(--muted); border-radius: 4px;
+    }
+    .wr-rest.open .wr-more { gap: 0; }
+    .wr-rest.open .wr-tools { padding: 0 20px 8px; }
+    .wr-rest.open .milkdown .crepe-placeholder::before { content: var(--wr-ph); }
+    .tp-backdrop { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: wrFade .18s ease-out; }
+    @keyframes wrFade { from { opacity: 0; } }
     /* Wide screens: a resting box (beside the clock, Journal tab) opens as a card in the middle of the screen */
     @media (min-width: 800px) {
       .wr.wr-rest.open {
         position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 150;
-        width: min(600px, calc(100vw - 32px)); background: var(--card); padding: 16px; gap: 10px;
-        border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+        width: min(620px, calc(100vw - 32px)); background: var(--card); border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(20,24,16,0.28), 0 2px 6px rgba(20,24,16,0.12); animation: wrIn .18s ease-out;
       }
-      .wr.wr-rest.open .wr-text { min-height: 132px; font-size: 15px; line-height: 1.55; }
+      @keyframes wrIn { from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); } }
     }
     /* Full screen (⤢), from either box */
     .wr.wr-rest.open.full {
       position: fixed; inset: 0; z-index: 170; transform: none; width: auto; max-width: none; margin: 0;
-      display: flex; flex-direction: column; gap: 12px; border: 0; border-radius: 0; box-shadow: none;
-      background: var(--bg);
-      padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, calc((100vw - 760px) / 2)) max(20px, env(safe-area-inset-bottom, 0px));
+      border-radius: 0; box-shadow: none; background: var(--bg); animation: none;
+      padding: env(safe-area-inset-top, 0px) max(0px, calc((100vw - 800px) / 2)) env(safe-area-inset-bottom, 0px);
     }
     .wr.wr-rest.open.full .wr-text {
       flex: 1; min-height: 0; max-height: none; font-size: 17px; line-height: 1.65; overflow-y: auto;
     }
+    .wr.wr-rest.open.full .wr-foot { border-radius: 0; }
     body.wr-full-open { overflow: hidden; }
     @media (max-width: 799px) {
       .wr.wr-rest.open {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; max-width: 520px; margin: 0 auto;
-        border-radius: 20px 20px 0 0; border-bottom: 0; background: var(--card);
-        padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
-        box-shadow: 0 -16px 40px rgba(0,0,0,0.35);
+        border-radius: 20px 20px 0 0; background: var(--card);
+        padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+        box-shadow: 0 -16px 40px rgba(0,0,0,0.35); animation: wrUp .2s ease-out;
       }
+      .wr-foot { border-radius: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+      .wr-types { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .wr-types::-webkit-scrollbar { display: none; }
+      .wr-types .jr-type { flex-shrink: 0; }
+      @keyframes wrUp { from { opacity: 0; transform: translateY(24px); } }
     }
     .journal-open-link {
       display: block; width: 100%; margin-top: 4px; padding: 8px 0 2px;
@@ -1706,10 +1773,11 @@
     .wr.rich:not(.wr-rest) > .wr-crepe, .wr.rich.open > .wr-crepe { display: block; }
     .wr.rich:not(.wr-rest) > .wr-text, .wr.rich:not(.wr-rest) > .wr-hl,
     .wr.rich.open > .wr-text, .wr.rich.open > .wr-hl { display: none !important; }
-    .wr.rich .wr-tools [data-fmt], .wr.rich .wr-tools .wr-sep { display: none; }
+    .wr.rich .wr-tools { display: none; }
     /* Only the text scrolls: Crepe's menus sit next to it and would be cut off inside a scrolling box */
     .wr-rest.open .wr-crepe .ProseMirror { max-height: 50vh; overflow-y: auto; }
-    @media (min-width: 800px) { .wr-rest.open .wr-crepe .ProseMirror { min-height: 132px; } }
+    .wr-rest.open .wr-crepe .ProseMirror { min-height: 140px; font-size: 17px; line-height: 1.55; }
+    .wr-crepe .ProseMirror, .wr-text { caret-color: var(--blue); }
     .wr-rest.open.full .wr-crepe, .wr-rest.open.full .wr-crepe .milkdown { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .wr-rest.open.full .wr-crepe .ProseMirror { flex: 1; max-height: none; font-size: 17px; }
     .wr .milkdown .milkdown-toolbar, .jr-editbox .milkdown .milkdown-toolbar { background: var(--card); border: 1px solid var(--border); }
@@ -1724,7 +1792,7 @@
     }
     .wr-hl-ta {
       position: relative; z-index: 1; background: transparent !important;
-      color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text);
+      color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--blue);
       white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
     }
     .wr-hl-ta::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); }
@@ -4008,7 +4076,7 @@ function jrStartEdit(row, id) {
   box.className = 'jr-editbox';
   const useRich = !!crepeMod;
   if (!useRich) loadCrepe();   // next edit gets the rich editor
-  box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${useRich ? '<div class="jr-edit-rich"></div>' : wrToolsHtml(false)}
+  box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${useRich ? '<div class="jr-edit-rich"></div>' : wrToolsHtml()}
     <div class="jr-comp-row">${Object.entries(JR_KIND).map(([t, [label, color]]) =>
       `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${t === 'idea' ? '💡 ' : ''}${label}</button>`).join('')}</div>`;
   const ta = box.querySelector('textarea');
@@ -4250,7 +4318,7 @@ function wrPaste(ta, e) {
   wrInsert(ta, `[${ta.value.slice(s, e2)}](${url})`, s, e2);
 }
 
-function wrToolsHtml(withFull) {
+function wrToolsHtml() {
   return `<div class="wr-tools">
     <button type="button" data-fmt="bold" title="Bold (${JR_MOD}+B)" aria-label="Bold"><b>B</b></button>
     <button type="button" data-fmt="italic" title="Italic (${JR_MOD}+I)" aria-label="Italic"><i>I</i></button>
@@ -4258,7 +4326,6 @@ function wrToolsHtml(withFull) {
     <span class="wr-sep"></span>
     <button type="button" data-fmt="ul" title="Bulleted list (type - and a space)" aria-label="Bulleted list">•</button>
     <button type="button" data-fmt="ol" title="Numbered list (type 1. and a space)" aria-label="Numbered list">1.</button>
-    ${withFull ? '<button type="button" class="wr-full-btn" title="Full screen" aria-label="Full screen">⤢</button>' : ''}
   </div>`;
 }
 
@@ -4350,7 +4417,9 @@ async function makeRich(host, text, { placeholder = '', onChange } = {}) {
   if (!M) return null;
   const c = new M.CrepeBuilder({ root: host, defaultValue: toCrepe(text) });
   c.addFeature(M.blockEdit, { textGroup: { h4: null, h5: null, h6: null }, advancedGroup: null })
-    .addFeature(M.toolbar).addFeature(M.linkTooltip).addFeature(M.listItem).addFeature(M.cursor)
+    .addFeature(M.toolbar).addFeature(M.linkTooltip).addFeature(M.listItem)
+    // The browser's own caret: Crepe's drawn one ignores scrolling and lands lines above the text
+    .addFeature(M.cursor, { virtual: false })
     .addFeature(M.placeholder, { text: placeholder, mode: 'doc' });
   c.editor.config(ctx => ctx.update(M.remarkStringifyOptionsCtx, o => ({ ...o, bullet: '-' })));
   if (onChange) c.on(l => l.markdownUpdated((_, md) => onChange(fromCrepe(md))));
@@ -4367,6 +4436,9 @@ async function makeRich(host, text, { placeholder = '', onChange } = {}) {
 }
 
 const writers = [];
+const WR_PH = { quick: 'Capture a thought…', idea: 'What’s the idea?', pre: 'What will you focus on next?', post: 'How did that session go?', todo: 'What needs doing?' };
+const WR_X_SVG = n => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
+const WR_CLOCK_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5" stroke-linecap="round"/></svg>';
 function makeWriter(root, { resting = false } = {}) {
   const ta = root.querySelector('.wr-text');
   const hint = root.querySelector('.jr-hint');
@@ -4380,7 +4452,40 @@ function makeWriter(root, { resting = false } = {}) {
   if (resting) root.after(backdrop);
   const hhmm = () => new Date().toTimeString().slice(0, 5);
   w.focus = () => (w.rich ? w.rich.focus() : ta.focus());
-  root.querySelector('.wr-more').insertAdjacentHTML('afterbegin', wrToolsHtml(true));
+  const saveBtn = root.querySelector('.jr-save');
+  const restingPh = ta.placeholder;
+  root.querySelector('.wr-more').insertAdjacentHTML('afterbegin', wrToolsHtml());
+  // The open box ("Quick capture"): header, type pills, the text, a meta row (session / time range), footer
+  const head = Object.assign(document.createElement('div'), { className: 'wr-head' });
+  head.innerHTML = `<i class="wr-dot"></i><span class="wr-title">Quick capture</span><span class="wr-sub"></span>
+    <button type="button" class="wr-head-btn wr-full-btn" title="Full screen" aria-label="Full screen">⤢</button>
+    <button type="button" class="wr-head-btn wr-close-btn" title="Close (Esc)" aria-label="Close">${WR_X_SVG(16)}</button>`;
+  const sub = head.querySelector('.wr-sub');
+  const types = root.querySelector('.wr-more > .jr-comp-row');
+  types.className = 'wr-types';
+  types.setAttribute('role', 'radiogroup');
+  types.setAttribute('aria-label', 'Entry type');
+  types.querySelectorAll('.jr-type').forEach(b => {
+    b.setAttribute('role', 'radio');
+    b.innerHTML = `<i class="wr-dot"></i>${JR_KIND[b.dataset.type][0]}`;
+  });
+  root.prepend(head, types);
+  const meta = Object.assign(document.createElement('div'), { className: 'wr-meta' });
+  range.insertAdjacentHTML('beforeend', `<button type="button" class="wr-range-x" aria-label="Remove time range">${WR_X_SVG(12)}</button>`);
+  rangeBtn.type = 'button';
+  rangeBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Time range`;
+  meta.append(ctx, range, rangeBtn);
+  const foot = Object.assign(document.createElement('div'), { className: 'wr-foot' });
+  foot.innerHTML = `<span class="wr-hints"><span><kbd>Tab</kbd> type</span><span><kbd>Esc</kbd> close</span></span>
+    <span class="wr-actions"><button type="button" class="wr-cancel">Cancel</button></span>`;
+  foot.querySelector('.wr-hints').append(hint);
+  foot.querySelector('.wr-actions').append(saveBtn);
+  const saveLbl = document.createElement('span');
+  saveBtn.firstChild.replaceWith(saveLbl);
+  root.querySelector('.wr-more > .jr-comp-row').replaceWith(meta, foot);
+  head.querySelector('.wr-close-btn').addEventListener('click', () => w.close());
+  foot.querySelector('.wr-cancel').addEventListener('click', () => w.close());
+  range.querySelector('.wr-range-x').addEventListener('click', () => w.setRange(false));
   wrBindTools(root, ta);
   hlAttach(ta);
   const fullBtn = root.querySelector('.wr-full-btn');
@@ -4399,8 +4504,24 @@ function makeWriter(root, { resting = false } = {}) {
 
   w.setType = t => {
     w.type = JR_KIND[t] ? t : 'quick';
-    root.querySelectorAll('.jr-type').forEach(b => b.classList.toggle('active', b.dataset.type === w.type));
+    root.querySelectorAll('.jr-type').forEach(b => {
+      b.classList.toggle('active', b.dataset.type === w.type);
+      b.setAttribute('aria-checked', b.dataset.type === w.type);
+    });
+    const [label, color] = JR_KIND[w.type];
+    root.style.setProperty('--wr-tc', color);
+    root.style.setProperty('--wr-ph', JSON.stringify(WR_PH[w.type]));
+    root.classList.toggle('is-todo', w.type === 'todo');
+    if (root.classList.contains('open')) ta.placeholder = WR_PH[w.type];
+    saveLbl.textContent = `Save ${label.toLowerCase()}`;
   };
+  // Tab / Shift+Tab steps through the types while the box is open
+  const stepType = back => {
+    const ks = Object.keys(JR_KIND);
+    w.setType(ks[(ks.indexOf(w.type) + (back ? ks.length - 1 : 1)) % ks.length]);
+    share();
+  };
+  const isTypeTab = e => e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey && root.classList.contains('open');
   w.sync = () => {
     if (w.rich && w.rich.get() !== ta.value) w.rich.set(ta.value);
     jrAutoGrow(ta);
@@ -4408,20 +4529,22 @@ function makeWriter(root, { resting = false } = {}) {
     const left = JR_MAX_CHARS - ta.value.length;
     hint.classList.toggle('warn', left <= 500);
     hint.textContent = left < 0 ? `${-left} over` : left <= 500 ? `${left} left` : '';
+    saveBtn.classList.toggle('is-empty', !ta.value.trim());
   };
   w.setRange = on => {
-    rangeBtn.classList.toggle('active', on);
-    rangeBtn.textContent = on ? '⏱ time range ✕' : '⏱ add time range';
     range.hidden = !on;
     if (on) { from.value = to.value = hhmm(); from.focus(); }
+    w.ctx();
   };
   w.ctx = () => {
     const live = timerState !== 'idle' && timerStartedAt;
     const label = labelInput.value.trim() || (timerMode === 'pomodoro' ? 'This pomodoro' : 'This session');
-    ctx.textContent = live ? `${timerMode === 'pomodoro' ? '🍅' : '⏱'} ${label} · ${Math.floor(currentElapsed() / 60)} min in` : '';
-    ctx.title = live ? 'Saved notes show under this session' : '';
-    rangeBtn.hidden = !!live;
-    if (live && !range.hidden) w.setRange(false);
+    ctx.innerHTML = live ? `${WR_CLOCK_SVG}Linked to current session` : '';
+    ctx.title = live ? `${label} · ${Math.floor(currentElapsed() / 60)} min in · saved notes show under this session` : '';
+    const today = todaySessions.reduce((t, x) => t + (x.duration || 0), 0) + (live ? currentElapsed() : 0);
+    sub.textContent = `· ${live ? 'during focus · ' : ''}${today < 60 ? '0m' : fmtHM(Math.floor(today))} today`;
+    if (live && !range.hidden) range.hidden = true;
+    rangeBtn.hidden = !!live || !range.hidden;
   };
   // Typing in one box carries over to the other, so a note started beside the clock is there in the Journal tab
   const share = () => {
@@ -4436,6 +4559,8 @@ function makeWriter(root, { resting = false } = {}) {
     if (resting) {
       root.classList.add('open');
       backdrop.hidden = false;
+      ta.placeholder = WR_PH[w.type];
+      w.ctx();
     }
     w.sync();
     w.focus();
@@ -4447,7 +4572,7 @@ function makeWriter(root, { resting = false } = {}) {
   w.enhance = () => enhancing || (enhancing = (async () => {
     const host = document.createElement('div');
     host.className = 'wr-crepe';
-    root.prepend(host);
+    ta.before(host);
     const rich = await makeRich(host, ta.value, {
       placeholder: ta.placeholder,
       onChange: t => { if (t !== ta.value) { ta.value = t; w.sync(); share(); } },
@@ -4457,6 +4582,10 @@ function makeWriter(root, { resting = false } = {}) {
     root.classList.add('rich');
     host.addEventListener('keydown', e => {
       if (jrIsSaveKey(e)) { e.preventDefault(); e.stopPropagation(); w.save(); return; }
+      const at = getSelection().anchorNode;
+      if (isTypeTab(e) && !rich.menuOpen() && !(at?.nodeType === 1 ? at : at?.parentElement)?.closest('li')) {   // in a list, Tab indents
+        e.preventDefault(); e.stopPropagation(); stepType(e.shiftKey); return;
+      }
       if (e.key === 'Escape' && (w.isFull() || resting) && !rich.menuOpen()) {
         e.preventDefault();
         if (w.isFull()) w.setFull(false); else w.close();
@@ -4469,6 +4598,7 @@ function makeWriter(root, { resting = false } = {}) {
     if (!resting || !root.classList.contains('open')) return;
     root.classList.remove('open');
     backdrop.hidden = true;
+    ta.placeholder = restingPh;
     if (root.contains(document.activeElement)) document.activeElement.blur();
     ta.style.height = '';
   };
@@ -4501,7 +4631,6 @@ function makeWriter(root, { resting = false } = {}) {
 
   root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.setType(b.dataset.type); share(); w.focus(); }));
   rangeBtn.addEventListener('click', () => w.setRange(range.hidden));
-  const saveBtn = root.querySelector('.jr-save');
   saveBtn.addEventListener('click', w.save);
   saveBtn.title = `Save (${JR_SAVE_KEYS})`;
   root.querySelector('.wr-savekey').textContent = `${JR_MOD}↵`;
@@ -4512,14 +4641,15 @@ function makeWriter(root, { resting = false } = {}) {
       if (w.isFull()) w.setFull(false); else w.close();
       return;
     }
-    wrKeydown(ta, e);
+    if (!wrKeydown(ta, e) && isTypeTab(e)) { e.preventDefault(); stepType(e.shiftKey); }
   });
   ta.addEventListener('input', () => { w.sync(); share(); });
   if (resting) ta.addEventListener('focus', () => { if (!root.classList.contains('open')) w.open(); });
 
   let d = null;
   try { d = JSON.parse(localStorage.getItem(JR_DRAFT_KEY) || 'null'); } catch { /* ignore */ }
-  if (d?.text) { ta.value = d.text; w.setType(d.type); }
+  if (d?.text) ta.value = d.text;
+  w.setType(d?.text ? d.type : 'quick');
   w.ctx(); w.sync();
   writers.push(w);
   return w;
