@@ -134,9 +134,9 @@ One writing box, the same beside the clock and in the Journal tab:
 ### Panel beside the clock (Timer screen)
 Right-hand card on wide screens (≥ 800px). On phones the same blocks sit right under the START/PAUSE buttons, above Today's sessions; while the timer runs the Now card moves above the to-dos. Hidden in focus mode.
 - **To-do:** open to-dos, oldest first. Ones left from earlier days come first with a grey date tag ("Nov 27" / "Yesterday"); today's follow. Ones sent to today at a shutdown show no date tag, and a step planned at shutdown shows under the text ("→ When…, I'll…"). To-dos sent to **Later** at a shutdown are left out, so the list starts fresh; a "N in Later →" link opens Journal → List with the Open to-dos filter. Tick to complete (a ticked one stays listed, struck through, until the next load); tap the text to edit; × deletes. Shows 8 open ones, then "Show all N →" opens Journal → List with the Open to-dos filter. "+ Add a to-do" opens the writing box set to To-do. The open to-dos from earlier days are loaded with today's entries (`carryTodos`, Firestore query `isTodo == true && todoCompleted == false`)
-- **Now card** while the timer runs or is paused: "🍅 label" (or Pomodoro / Stopwatch), start – planned end, "N min in" (refreshed once a minute) or "paused", and every note written since the session started (the intention saved from the label is left out because it repeats the title). When idle and no session has started today, it shows the **first block** planned at the last shutdown (see Shutdown ritual). Otherwise, when idle it shows only "Next up: …" (from the last session's reflection) with **Start this →**, which fills the label field. Hidden when idle and there's nothing to show
+- **Now card** while the timer runs or is paused: "🍅 label" (or Pomodoro / Stopwatch), start – planned end, "N min in" (refreshed once a minute) or "paused", and every note written since the session started (the intention saved from the label is left out because it repeats the title). When idle it shows only "Next up: …" (from the last session's reflection) with **Start this →**, which fills the label field. Hidden when idle and there's nothing to show
 - **Writing box** (see above) and **Open journal →**, which reads "Open journal · N notes today →" and opens the Journal tab on Today
-- **SHUT DOWN THE DAY** button with "lights up at [6:00 PM]" next to it (see Shutdown ritual)
+- **SHUT DOWN THE DAY** button with "lights up at [6:00 PM]" next to it (see Shutdown ritual; shown from 5 PM)
 - Finished sessions are **not** journal entries: they live in Today's sessions, Stats → History and the charts. Older builds logged each session as a `pomodoro`/`stopwatch` journal entry ("25m · label"); those stay in storage but are hidden everywhere (Timer screen, Journal tab, History, revisit count) via `isNoteEntry`
 
 ### Journal tab
@@ -157,6 +157,7 @@ JOURNAL tab in the nav, second after Timer (Timer · Journal · Stats · Break).
 **List & search pane**
 - Search box: matches entry text and tags (with or without the #), highlights matches with `<mark>`
 - Filter chips: All, Open to-dos (with count), 💡 Ideas (with count; entries saved with the Idea button, or tagged #idea / #ideas), Intentions, Reflections, Notes, plus your 4 most-used other #tags. On wide screens the chips wrap onto a second line; on phones they scroll sideways
+- **All** (with no search) leaves out to-dos and intentions (incl. the one saved from "What are you working on?" at START), so it reads as notes, ideas and reflections. They still show under **Open to-dos** / **Intentions**, in search results, and in the Day timeline
 - Results grouped by day (newest first) with a result count; tap a day header to open that day, tap an entry to open its day with the entry highlighted. Ticking and deleting work in the list too
 - Shows the newest 300 matches, with a note to narrow down when there are more
 
@@ -190,38 +191,34 @@ to-dos, set by the shutdown ritual (all optional):
 
 Closes the workday in about two minutes, then keeps the app quiet until tomorrow. The design and the research behind it are in `reports/Shutdown ritual design research.md` (repo root, untracked).
 
-**Trigger:** the **SHUT DOWN THE DAY** button under "Open journal →" in the panel beside the clock. Its dot lights up once the stop time has passed on a day with at least one session (checked every 30 s). The stop time defaults to 6:00 PM and is edited in place ("lights up at [time]"). Saved in `localStorage[dwt_shutdown_prefs]` and, when signed in, `users/{uid}/meta/prefs` (`shutdown: { at }`). There is no notification yet.
+**Trigger:** the **SHUT DOWN THE DAY** button under "Open journal →" in the panel beside the clock. It's hidden before 5 PM (or before the stop time, if that's earlier), so the stop time can only be changed from 5 PM on. Its dot lights up once the stop time has passed on a day with at least one session (checked every 30 s). The stop time defaults to 6:00 PM and is edited in place ("lights up at [time]"). Saved in `localStorage[dwt_shutdown_prefs]` and, when signed in, `users/{uid}/meta/prefs` (`shutdown: { at }`). There is no notification yet.
 
 **If a session is running**, the sheet says "A session is still running" with NOT YET / STOP SESSION (STOP SESSION opens the usual stop or park flow).
 
-**The sheet** (bottom sheet on phones; a centered 560px card on wide screens; Esc or a click outside closes it and nothing is saved). Five steps with a progress bar; the order never changes:
+**The sheet** (bottom sheet on phones; a centered 560px card on wide screens; Esc or a click outside closes it and nothing is saved). Four steps with a progress bar; the order never changes:
 1. **Today, briefly:** focus time, sessions, and a neutral "+/− vs your 15/30-day average" (when the month chart has loaded). "Moved forward" lists sessions' "What did you get done?" notes and to-dos ticked today. One optional line whose prompt alternates by date: "One good thing from today" / "One thing that worked, or that I'd change". It's saved as a Reflection entry. No ratings, misses or streaks
 2. **Open loops:** "Anything else on your mind?" (one per line; **+ Add to the list** saves each as a to-do and adds it below). Every open to-do (not in Later) gets **Tomorrow / Later / Let go**. To-dos already sent to Tomorrow start on Tomorrow. **Rest → Tomorrow (N)** decides all undecided ones except those moved 3+ times, which show a "moved N×" tag and must be decided one by one. "N waiting in Later · review" (collapsed) lets Later items come back. NEXT stays disabled ("N TO DECIDE") until everything has a choice
 3. **On your mind tonight?** Pick up to 3 of the kept to-dos (zero is fine); each gets one line: "When [time or cue], I'll [first concrete step]". The 4th checkbox is disabled
-4. **First thing tomorrow:** one of the Tomorrow items, or "Something else…". "When [I sit down at 9:00]" / "I'll [action]", length 25 / 30 / 45 / 50 min (default 50), optional "If something comes up". The action is pre-filled from today's last parked session's Next step (`localStorage[dwt_last_park_next]`), else from the last session's Next up
-5. **Tomorrow:** the first block, the other Tomorrow items with their planned steps, and counts (for later · let go · parked with a step). **CLOSE THE DAY** (green) saves everything
+4. **Tomorrow:** "These carry over", with counts (for later · let go), then every to-do sent to Tomorrow (with its planned step, if any). "Anything to add for tomorrow?" (one per line; **+ Add to tomorrow** saves each as a to-do already set to Tomorrow and adds it to the list; text left in the box is added on close). **CLOSE THE DAY** (green) saves everything. Next morning these show in the to-do list beside the clock
 
 **On close:** each to-do gets its fields (Tomorrow → `plannedFor` tomorrow, `later: false`, `carryCount + 1`; Later → `later: true`; Let go → `todoCompleted: true, letGo: true`; a planned step → `nextAction`). For signed-in users it waits up to 5 s for to-dos added in step 2 to get their Firestore id. The day's record is saved (below).
 
 **Closed state** (until midnight, or until reopened):
-- A "Shutdown complete. / Closed at 6:12 PM. Everything open has a place." card at the top of the Timer screen, with tomorrow's first block and a **Reopen day** link
+- A "Shutdown complete. / Closed at 6:12 PM. Everything open has a place." card at the top of the Timer screen, with a **Reopen day** link
 - The daily target bar and the Last 15/30 days card are hidden; the shutdown button is hidden
 - The START button reads **REOPEN DAY**. Starting a timer any other way (e.g. the picture-in-picture window) reopens the day first
 - The Stats tab shows "The day is closed · Stats are resting until tomorrow" with **Show them anyway**
 - The writing box and to-dos still work, so a stray thought can be written down without reopening
 - Reopening logs `reopenedAt`; closing again later replaces `closedAt`
 
-**Next morning:** while no session has started today, the Now card shows **First block · label · N min**, "When…, I'll **action**", the fallback line, **Start this →** and **Not today**. Start this switches to Pomodoro, picks the length, fills the label, starts the timer and records `firstBlockOutcome: 'started'`. Not today records `'notToday'` and falls back to Next up. Only the latest shutdown from the last 3 days counts.
-
 **Data:** one doc `users/{uid}/meta/shutdowns` with `days: { [date]: record }` (guest: `localStorage[dwt_guest_shutdowns]`), so the existing `meta/{id}` rule covers it:
 ```
 closedAt, reopenedAt, deepSecs, line,
 decisions: [{ todoId, choice: tomorrow|later|letgo }],
-plans: [{ todoId, text }],
-firstBlock: { label, todoId, mins, cue, action, fallback },
-firstBlockOutcome: null | 'started' | 'notToday', firstBlockStartedAt
+plans: [{ todoId, text }]
 ```
-Loaded with the day's journal entries (`loadShutdowns` from `loadJournalEntries`). Analytics events: `shutdown_open`, `shutdown_complete`, `shutdown_reopened`, `first_block_started`.
+Records saved before Dec 2026 may also hold `firstBlock` / `firstBlockOutcome` from the old "First thing tomorrow" step; nothing reads them now.
+Loaded with the day's journal entries (`loadShutdowns` from `loadJournalEntries`). Analytics events: `shutdown_open`, `shutdown_complete`, `shutdown_reopened`.
 
 **Not built yet:** a notification at the stop time, a card for a skipped shutdown, moving untriaged to-dos to Later after 3 days, a date on Later items, the weekly "days closed" view replacing the Streak KPI.
 
