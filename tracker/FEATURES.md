@@ -13,13 +13,22 @@ Single-file app (`index.html`). All HTML, CSS, JS inline. Deployed at `pankajcod
 - Circular SVG ring shows progress; ring flashes gold on completion
 - Auto-completes and opens reflection modal when duration is reached
 - **End alert:** a one-shot timeout fires at the exact end time, because background tabs throttle the 500ms tick to as slow as once a minute. The chime plays through an audio context unlocked on START/RESUME, so it works from a background tab. If the page isn't in front, a system notification "Pomodoro done 🍅" shows the task, minutes and today's count; clicking it focuses the tracker tab (`notificationclick` in `sw.js`). Notification permission is requested on the first START. Only the device that claims the end (see live sync) alerts. A locked phone can't be alerted: the browser suspends the page, and that would need push from a server
-- Pomodoro count for today shown next to mode toggle
+- Pomodoro count for today shown next to mode toggle (parked Pomodoros don't count)
 
 **Stopwatch**
-- Counts up freely; minimum 15 min to save a session
-- FINISH button saves the session
+- Counts up freely; minimum 5 min to save a session
+- The stop button reads STOP under 5 min and FINISH after; FINISH saves the session and opens the reflection
 
-**Controls:** START → PAUSE / GIVE UP (pomodoro) or FINISH (stopwatch) → RESUME
+**Controls:** START → PAUSE / STOP (Pomodoro, or stopwatch under 5 min) or FINISH (stopwatch from 5 min) → RESUME. STOP is a neutral grey button, not red, and there's no animation when you stop early
+
+**Park sheet (stopping early):** STOP pauses the timer and opens a sheet titled "Park "<task>"" with how long you've been at it. Everything on it is optional:
+- **Why stop?** one of My mind / Interrupted / Wrong task / Too tired (`parkReason`: `internal` / `external` / `wrong_task` / `tired`)
+- **Where I stopped**, **Next step**, **Open question**: a ready-to-resume note (Leroy & Glomb), so the unfinished task stops nagging and is easy to pick up
+- **KEEP GOING** (or Esc, or a tap outside) closes the sheet and resumes if it was running; **PARK IT** (or Enter in a field, or ⌘/Ctrl+Enter) ends the session. While the sheet is open, page shortcuts (J, Esc for focus mode) are held back
+- A Pomodoro parked after 5+ min is saved as **void** (`voided: true`): its minutes count toward today's total, the target and the charts, but it's left out of the 🍅 count (Timer, PiP, notification) and shows faded as "🍅 … · parked" in the Journal timeline. No reflection or break sheet follows, and no "First session!" toast. Under 5 min nothing is saved as a session
+- If any reason or field was filled, a Reflection entry goes to the Journal: "Parked "<task>" · N min · <reason>" with **Where I stopped / Next step / Open question** lines
+- The task name is put back in the label field so START picks it up again; a "Parked" toast confirms
+- PiP's STOP button opens the same sheet in the main window
 
 **Last 15 / 30 days card:** at the bottom of the timer screen, a compact version of the stats chart (same drawing code and colours) showing avg/day and goal days. A **15d / 30d** switch in its header is remembered per device (`localStorage[dwt_month_range]`). Tap anywhere else on the card to open Stats. Hidden in focus mode.
 
@@ -33,6 +42,8 @@ Single-file app (`index.html`). All HTML, CSS, JS inline. Deployed at `pankajcod
 - When a session ends, the doc keeps an `{sid, state: 'ended'}` marker so other devices stop too; a stale pause or resume that brings back an ended session gets reverted
 - When a Pomodoro reaches zero, every open device tries to claim it through a transaction; only the winner shows the reflection and saves it (a hidden tab waits 3s so a visible device wins)
 - If two sessions were started separately (e.g. offline), the one that started earlier wins; the other is saved first if it reached 5 min
+- **One record per session:** a timed session is saved with its sync id (`sid`) as the Firestore doc id, so if several open tabs or devices save the same session (or it is recovered after a crash) it stays one entry instead of duplicates
+- **Sleeping tabs don't bring sessions back:** a tab that hasn't ticked for 3+ min (frozen in the background, laptop asleep) and finds another session in the doc follows that session instead of pushing its own stale one back; a tab that saw a session end (on any device) never re-adopts it
 
 ---
 
@@ -40,7 +51,7 @@ Single-file app (`index.html`). All HTML, CSS, JS inline. Deployed at `pankajcod
 
 ⧉ button opens a floating always-on-top window (Document PiP, Chrome 116+), 240×270 and resizable.
 Shows: 🍅 Pomodoro / ⏱ Stopwatch label, today's 🍅 count, a progress ring (counts down for Pomodoro, fills each hour for Stopwatch, same colours as the main ring including Aurora's gradient), time + state, and the current task.
-Buttons: **START** when idle (so you can begin the next Pomodoro without switching tabs), **PAUSE/RESUME** and **GIVE UP/FINISH** while running.
+Buttons: **START** when idle (so you can begin the next Pomodoro without switching tabs), **PAUSE/RESUME** and **STOP/FINISH** while running (STOP is neutral grey and opens the park sheet in the main window).
 Uses the active theme's colours and fonts and updates live when the theme changes.
 
 ---
@@ -107,7 +118,7 @@ One writing box, the same beside the clock and in the Journal tab:
 - Notes are stored as plain text; saved entries show them formatted everywhere entries appear (timeline, list, panel): headings, quotes, dividers, list lines with a hanging indent and • or the number, checklists (☐ / ☑, ticked ones struck through), **bold**, *italic*, ~~strike~~, `code`, links (open in a new tab, `[text](url)` or bare URLs), #tags in blue, search matches highlighted. Clicking a link opens it instead of starting an edit
 - **Undo (5 s):** after saving, a toast "Saved note · UNDO" takes the entry back out and puts the text and type back in the box. Deleting hides the entry with "Deleted “…” · UNDO"; storage is only touched once the toast goes away (or when a new action replaces it, or the page closes)
 - Saved with `type` = the chosen pill (`todo` sets `isTodo: true`)
-- Colours: Note blue, Idea purple (`--c-idea`), Intention green, Reflection yellow, To-do grey (`--c-todo`). Red is kept for STOP / GIVE UP and delete, so nothing unfinished looks like an error
+- Colours: Note blue, Idea purple (`--c-idea`), Intention green, Reflection yellow, To-do grey (`--c-todo`). Red is kept for errors and delete, so nothing unfinished looks like an error
 
 ### 2. Pre-session Intention Banner
 - Slides down from top of screen 400ms after a pomodoro starts (timer already running — non-blocking)
@@ -122,9 +133,10 @@ One writing box, the same beside the clock and in the Journal tab:
 
 ### Panel beside the clock (Timer screen)
 Right-hand card on wide screens (≥ 800px). On phones the same blocks sit right under the START/PAUSE buttons, above Today's sessions; while the timer runs the Now card moves above the to-dos. Hidden in focus mode.
-- **To-do:** open to-dos, oldest first. Ones left from earlier days come first with a grey date tag ("Nov 27" / "Yesterday"); today's follow. Tick to complete (a ticked one stays listed, struck through, until the next load); tap the text to edit; × deletes. Shows 8 open ones, then "Show all N →" opens Journal → List with the Open to-dos filter. "+ Add a to-do" opens the writing box set to To-do. The open to-dos from earlier days are loaded with today's entries (`carryTodos`, Firestore query `isTodo == true && todoCompleted == false`)
-- **Now card** while the timer runs or is paused: "🍅 label" (or Pomodoro / Stopwatch), start – planned end, "N min in" (refreshed once a minute) or "paused", and every note written since the session started (the intention saved from the label is left out because it repeats the title). When idle it shows the last session today with its time, ★ focus rating and "Next up: …" with **Start this →**, which fills the label field. Hidden when there are no sessions today and the timer is idle
+- **To-do:** open to-dos, oldest first. Ones left from earlier days come first with a grey date tag ("Nov 27" / "Yesterday"); today's follow. Ones sent to today at a shutdown show no date tag, and a step planned at shutdown shows under the text ("→ When…, I'll…"). To-dos sent to **Later** at a shutdown are left out, so the list starts fresh; a "N in Later →" link opens Journal → List with the Open to-dos filter. Tick to complete (a ticked one stays listed, struck through, until the next load); tap the text to edit; × deletes. Shows 8 open ones, then "Show all N →" opens Journal → List with the Open to-dos filter. "+ Add a to-do" opens the writing box set to To-do. The open to-dos from earlier days are loaded with today's entries (`carryTodos`, Firestore query `isTodo == true && todoCompleted == false`)
+- **Now card** while the timer runs or is paused: "🍅 label" (or Pomodoro / Stopwatch), start – planned end, "N min in" (refreshed once a minute) or "paused", and every note written since the session started (the intention saved from the label is left out because it repeats the title). When idle and no session has started today, it shows the **first block** planned at the last shutdown (see Shutdown ritual). Otherwise, when idle it shows only "Next up: …" (from the last session's reflection) with **Start this →**, which fills the label field. Hidden when idle and there's nothing to show
 - **Writing box** (see above) and **Open journal →**, which reads "Open journal · N notes today →" and opens the Journal tab on Today
+- **SHUT DOWN THE DAY** button with "lights up at [6:00 PM]" next to it (see Shutdown ritual)
 - Finished sessions are **not** journal entries: they live in Today's sessions, Stats → History and the charts. Older builds logged each session as a `pomodoro`/`stopwatch` journal entry ("25m · label"); those stay in storage but are hidden everywhere (Timer screen, Journal tab, History, revisit count) via `isNoteEntry`
 
 ### Journal tab
@@ -162,9 +174,56 @@ text, type (quick|idea|pre|post|todo), sessionId (nullable), date, timestamp,
 isTodo, todoCompleted, startedAt / endedAt (optional time range),
 tags: string[]   ← parsed from #hashtags in text (added on save, backfilled by migration)
 resolved: false  ← reserved for future use
+to-dos, set by the shutdown ritual (all optional):
+  plannedFor     ← date it was sent to ("Tomorrow")
+  later: true    ← sent to Later; hidden beside the clock
+  letGo: true    ← let go (saved with todoCompleted: true, so it drops out of the open-to-do query)
+  carryCount     ← how many times it was sent to Tomorrow
+  nextAction     ← the "When…, I'll…" step planned for it
 ```
 
 **One-time migration:** on first login after schema update, all existing entries get `tags` and `resolved` backfilled. Flag: `localStorage[dwt_journal_v2_migrated]`.
+
+---
+
+## Shutdown Ritual
+
+Closes the workday in about two minutes, then keeps the app quiet until tomorrow. The design and the research behind it are in `reports/Shutdown ritual design research.md` (repo root, untracked).
+
+**Trigger:** the **SHUT DOWN THE DAY** button under "Open journal →" in the panel beside the clock. Its dot lights up once the stop time has passed on a day with at least one session (checked every 30 s). The stop time defaults to 6:00 PM and is edited in place ("lights up at [time]"). Saved in `localStorage[dwt_shutdown_prefs]` and, when signed in, `users/{uid}/meta/prefs` (`shutdown: { at }`). There is no notification yet.
+
+**If a session is running**, the sheet says "A session is still running" with NOT YET / STOP SESSION (STOP SESSION opens the usual stop or park flow).
+
+**The sheet** (bottom sheet on phones; a centered 560px card on wide screens; Esc or a click outside closes it and nothing is saved). Five steps with a progress bar; the order never changes:
+1. **Today, briefly:** focus time, sessions, and a neutral "+/− vs your 15/30-day average" (when the month chart has loaded). "Moved forward" lists sessions' "What did you get done?" notes and to-dos ticked today. One optional line whose prompt alternates by date: "One good thing from today" / "One thing that worked, or that I'd change". It's saved as a Reflection entry. No ratings, misses or streaks
+2. **Open loops:** "Anything else on your mind?" (one per line; **+ Add to the list** saves each as a to-do and adds it below). Every open to-do (not in Later) gets **Tomorrow / Later / Let go**. To-dos already sent to Tomorrow start on Tomorrow. **Rest → Tomorrow (N)** decides all undecided ones except those moved 3+ times, which show a "moved N×" tag and must be decided one by one. "N waiting in Later · review" (collapsed) lets Later items come back. NEXT stays disabled ("N TO DECIDE") until everything has a choice
+3. **On your mind tonight?** Pick up to 3 of the kept to-dos (zero is fine); each gets one line: "When [time or cue], I'll [first concrete step]". The 4th checkbox is disabled
+4. **First thing tomorrow:** one of the Tomorrow items, or "Something else…". "When [I sit down at 9:00]" / "I'll [action]", length 25 / 30 / 45 / 50 min (default 50), optional "If something comes up". The action is pre-filled from today's last parked session's Next step (`localStorage[dwt_last_park_next]`), else from the last session's Next up
+5. **Tomorrow:** the first block, the other Tomorrow items with their planned steps, and counts (for later · let go · parked with a step). **CLOSE THE DAY** (green) saves everything
+
+**On close:** each to-do gets its fields (Tomorrow → `plannedFor` tomorrow, `later: false`, `carryCount + 1`; Later → `later: true`; Let go → `todoCompleted: true, letGo: true`; a planned step → `nextAction`). For signed-in users it waits up to 5 s for to-dos added in step 2 to get their Firestore id. The day's record is saved (below).
+
+**Closed state** (until midnight, or until reopened):
+- A "Shutdown complete. / Closed at 6:12 PM. Everything open has a place." card at the top of the Timer screen, with tomorrow's first block and a **Reopen day** link
+- The daily target bar and the Last 15/30 days card are hidden; the shutdown button is hidden
+- The START button reads **REOPEN DAY**. Starting a timer any other way (e.g. the picture-in-picture window) reopens the day first
+- The Stats tab shows "The day is closed · Stats are resting until tomorrow" with **Show them anyway**
+- The writing box and to-dos still work, so a stray thought can be written down without reopening
+- Reopening logs `reopenedAt`; closing again later replaces `closedAt`
+
+**Next morning:** while no session has started today, the Now card shows **First block · label · N min**, "When…, I'll **action**", the fallback line, **Start this →** and **Not today**. Start this switches to Pomodoro, picks the length, fills the label, starts the timer and records `firstBlockOutcome: 'started'`. Not today records `'notToday'` and falls back to Next up. Only the latest shutdown from the last 3 days counts.
+
+**Data:** one doc `users/{uid}/meta/shutdowns` with `days: { [date]: record }` (guest: `localStorage[dwt_guest_shutdowns]`), so the existing `meta/{id}` rule covers it:
+```
+closedAt, reopenedAt, deepSecs, line,
+decisions: [{ todoId, choice: tomorrow|later|letgo }],
+plans: [{ todoId, text }],
+firstBlock: { label, todoId, mins, cue, action, fallback },
+firstBlockOutcome: null | 'started' | 'notToday', firstBlockStartedAt
+```
+Loaded with the day's journal entries (`loadShutdowns` from `loadJournalEntries`). Analytics events: `shutdown_open`, `shutdown_complete`, `shutdown_reopened`, `first_block_started`.
+
+**Not built yet:** a notification at the stop time, a card for a skipped shutdown, moving untriaged to-dos to Later after 3 days, a date on Later items, the weekly "days closed" view replacing the Streak KPI.
 
 ---
 

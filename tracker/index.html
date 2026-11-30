@@ -327,14 +327,6 @@
 
     .btn-secondary:hover { border-color: var(--muted); }
 
-    .btn-danger {
-      background: rgba(234, 67, 53, 0.12);
-      color: var(--red);
-      border: 1px solid rgba(234, 67, 53, 0.25);
-    }
-
-    .btn-danger:hover { background: rgba(234, 67, 53, 0.2); }
-
     /* Today section */
     .section-header {
       display: flex;
@@ -1094,25 +1086,6 @@
       animation: burstParticle var(--dur, 0.8s) cubic-bezier(0.22,1,0.36,1) forwards;
     }
 
-    /* Heartbreak pieces */
-    @keyframes heartPieceLeft {
-      0%   { transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
-      100% { transform: translate(-40px, 60px) rotate(-35deg) scale(0.4); opacity: 0; }
-    }
-    @keyframes heartPieceRight {
-      0%   { transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
-      100% { transform: translate(40px, 60px) rotate(35deg) scale(0.4); opacity: 0; }
-    }
-    .heartbreak-wrap {
-      position: fixed;
-      font-size: 28px;
-      pointer-events: none;
-      z-index: 9999;
-      display: flex;
-    }
-    .hb-left  { display: inline-block; animation: heartPieceLeft  0.7s cubic-bezier(0.22,1,0.36,1) forwards; }
-    .hb-right { display: inline-block; animation: heartPieceRight 0.7s cubic-bezier(0.22,1,0.36,1) forwards; }
-
     /* Column chart (stats + timer-screen 30-day card) */
     :root {
       --chart-hit: #a6c8ff; --chart-below: #3a6fd0; --chart-zero: #3a3d50;
@@ -1261,7 +1234,7 @@
       color: var(--muted); margin-bottom: 10px;
     }
     .distraction-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
-    .distraction-chip {
+    .distraction-chip, .park-chip {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 6px 11px;
       background: var(--bg); border: 1px solid var(--border);
@@ -1270,8 +1243,8 @@
       cursor: pointer; transition: all 0.2s;
     }
     .distraction-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
-    .distraction-chip:hover { border-color: var(--muted); color: var(--text); }
-    .distraction-chip.selected {
+    .distraction-chip:hover, .park-chip:hover { border-color: var(--muted); color: var(--text); }
+    .distraction-chip.selected, .park-chip.selected {
       background: color-mix(in srgb, var(--blue) 12%, transparent);
       border-color: var(--blue); color: var(--blue);
     }
@@ -1307,6 +1280,89 @@
     .reflection-note::placeholder { color: var(--muted); }
     .reflection-note:focus { border-color: var(--blue); }
     .refl-actions { display: flex; gap: 10px; }
+    /* Park sheet: an early stop asks where you left off instead of discarding the session */
+    .park-field { margin-bottom: 12px; }
+    .park-field .refl-label { margin-bottom: 6px; }
+    .park-field .reflection-note { margin-bottom: 0; }
+    .park-chips { margin-bottom: 16px; }
+    .jr-session.void { opacity: .6; }
+
+    /* Shutdown ritual: a five-step sheet that closes the day, then a quiet closed state */
+    #sdOverlay { justify-content: center; }
+    .sd-sheet { max-width: 560px; }
+    @media (min-width: 800px) {
+      #sdOverlay { align-items: center; }
+      .sd-sheet { border: 1px solid var(--border); border-radius: 20px; padding-bottom: 24px; }
+    }
+    .sd-steps { display: flex; gap: 5px; margin-bottom: 14px; }
+    .sd-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--border); }
+    .sd-steps i.on { background: var(--blue); }
+    .sd-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .sd-kpis { display: flex; gap: 22px; flex-wrap: wrap; }
+    .sd-kpis div { display: grid; }
+    .sd-kpis b { font-family: var(--f-mono); font-size: 20px; font-weight: 500; }
+    .sd-kpis span { font-size: 11.5px; color: var(--muted); }
+    .sd-moved { display: grid; gap: 6px; font-size: 13px; }
+    .sd-moved div { display: flex; gap: 8px; }
+    .sd-moved em { margin-left: auto; font-style: normal; font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+    .sd-item { display: grid; gap: 8px; }
+    .sd-item.undecided { border-style: dashed; }
+    .sd-item-top { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; }
+    .sd-item-top > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sd-item.letgo .sd-item-top > span:first-child { color: var(--muted); text-decoration: line-through; }
+    .sd-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 9px; background: var(--card); border: 1px solid var(--border); }
+    .sd-seg button { background: none; border: 0; border-radius: 6px; padding: 7px 4px; cursor: pointer; color: var(--muted); font-family: var(--f-body); font-size: 12.5px; }
+    .sd-seg button:hover { color: var(--text); }
+    .sd-seg button.on[data-v="tomorrow"] { background: var(--blue); color: var(--on-accent); }
+    .sd-seg button.on[data-v="later"] { background: color-mix(in srgb, var(--text) 16%, var(--card)); color: var(--text); }
+    .sd-seg button.on[data-v="letgo"] { background: color-mix(in srgb, var(--text) 7%, var(--card)); color: var(--muted); text-decoration: line-through; }
+    .sd-link { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; cursor: pointer;
+      color: var(--text); font-family: var(--f-body); font-size: 12.5px; text-align: left; width: 100%; }
+    .sd-link:hover { border-color: var(--muted); }
+    .sd-later summary { cursor: pointer; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+    .sd-hint { font-size: 11.5px; color: var(--muted); }
+    .sd-pick { display: flex; gap: 10px; align-items: center; cursor: pointer; font-size: 13.5px; }
+    .sd-pick input { accent-color: var(--blue); }
+    .sd-sel { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 8%, var(--bg)); }
+    .sd-ifthen { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-bottom: 12px; font-size: 12.5px; color: var(--muted); }
+    .sd-ifthen .reflection-note { margin-bottom: 0; }
+    .sd-lens { display: flex; gap: 6px; margin-bottom: 14px; }
+    .sd-len { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+      color: var(--text); font-family: var(--f-mono); font-size: 12px; }
+    .sd-len.on { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
+    .sd-sheet .btn:disabled { opacity: .45; cursor: default; transform: none; }
+    .sd-close-btn { flex: 1; background: var(--green); color: var(--on-accent); padding-block: 14px; }
+    .sd-tag { font-family: var(--f-mono); font-size: 10px; color: var(--muted); white-space: nowrap;
+      background: color-mix(in srgb, var(--muted) 14%, transparent); padding: 1px 6px; border-radius: 4px; }
+    .sd-entry { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .sd-btn { display: inline-flex; align-items: center; gap: 8px; background: none; border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 11px; cursor: pointer; color: var(--muted); font-family: var(--f-head); font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+    .sd-btn:hover { color: var(--text); border-color: var(--muted); }
+    .sd-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+    .sd-btn.lit { color: var(--text); border-color: color-mix(in srgb, var(--blue) 55%, var(--border)); }
+    .sd-btn.lit .sd-dot { background: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent); }
+    .sd-at { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+    .sd-at input { background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 4px; color: var(--muted);
+      font-family: var(--f-mono); font-size: 11.5px; color-scheme: dark; }
+    [data-theme="light"] .sd-at input { color-scheme: light; }
+    .sd-at input:hover, .sd-at input:focus { border-color: var(--border); color: var(--text); outline: none; }
+    .sd-closed { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; text-align: center;
+      background: color-mix(in srgb, var(--green) 6%, var(--card)); }
+    .sd-closed-title { font-family: var(--f-head); font-size: 17px; font-weight: 700; }
+    .sd-closed-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .sd-closed-first { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+    .sd-closed-first b { color: var(--text); font-weight: 500; }
+    .sd-reopen { margin-top: 10px; background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 12px; text-decoration: underline; }
+    .sd-reopen:hover { color: var(--text); }
+    .day-closed #monthCard, .day-closed #dailyTargetBar { display: none !important; }
+    .sd-rest { display: none; text-align: center; padding: 48px 16px; }
+    #panel-stats.sd-resting > :not(.sd-rest) { display: none !important; }
+    #panel-stats.sd-resting > .sd-rest { display: block; }
+    .tp-plan { font-size: 11.5px; color: var(--muted); }
+    .sd-mbtns { display: flex; gap: 14px; align-items: center; margin-top: 4px; }
+    .sd-mbtns .tp-now-start { margin-top: 0; }
+    .sd-nottoday { background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font-size: 11.5px; }
+    .sd-nottoday:hover { color: var(--text); }
 
     .undo-toast {
       position: fixed; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); left: 50%;
@@ -1366,7 +1422,6 @@
       align-self: flex-start; margin-top: 4px; background: none; border: 0; padding: 0; cursor: pointer;
       color: var(--blue); font-family: var(--f-head); font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
     }
-    .tp-stars { color: var(--yellow); letter-spacing: 1px; }
     .journal-section .jr-composer { background: var(--bg); }
     @media (max-width: 799px) {
       .journal-section { margin-bottom: 28px; }
@@ -2052,6 +2107,9 @@
       <button class="revisit-card-close" id="revisitCardClose" aria-label="Dismiss">×</button>
     </div>
 
+    <!-- DAY CLOSED (after the shutdown ritual) -->
+    <div class="sd-closed" id="sdClosed" hidden></div>
+
     <!-- CRASH RECOVERY BANNER -->
     <div class="recovery-card" id="recoveryCard" style="display:none">
       <span class="recovery-card-text" id="recoveryCardText"></span>
@@ -2211,6 +2269,10 @@
         </div>
       </div>
       <button class="journal-open-link" id="journalOpenLink">Open journal →</button>
+      <div class="sd-entry" id="sdEntry">
+        <button class="sd-btn" id="sdBtn"><span class="sd-dot"></span>SHUT DOWN THE DAY</button>
+        <label class="sd-at">lights up at <input type="time" id="sdAt" value="18:00" aria-label="Shutdown time" /></label>
+      </div>
     </div>
 
   </div>
@@ -2235,6 +2297,11 @@
 
   <!-- STATS PANEL -->
   <div class="panel" id="panel-stats">
+    <div class="sd-rest">
+      <div class="sd-closed-title">The day is closed</div>
+      <div class="sd-closed-sub">Stats are resting until tomorrow.</div>
+      <button class="sd-reopen" id="sdStatsPeek">Show them anyway</button>
+    </div>
 
     <!-- 7-day activity chart -->
     <div class="stats-section" style="margin-bottom:40px">
@@ -2596,6 +2663,40 @@
       <button class="btn btn-secondary" id="reflBack">← BACK</button>
     </div>
     </div><!-- /reflStep2 -->
+  </div>
+</div>
+
+<!-- SHUTDOWN RITUAL SHEET (Today → Open loops → Tonight → First block → Close) -->
+<div class="reflection-overlay" id="sdOverlay">
+  <div class="reflection-sheet sd-sheet" role="dialog" aria-modal="true" aria-labelledby="sdTitle">
+    <div class="refl-handle"></div>
+    <div id="sdBody"></div>
+  </div>
+</div>
+
+<!-- PARK SHEET (stopping before the session is done) -->
+<div class="reflection-overlay" id="parkOverlay">
+  <div class="reflection-sheet" role="dialog" aria-modal="true" aria-labelledby="parkTitle">
+    <div class="refl-handle"></div>
+    <div class="refl-title" id="parkTitle">Park this session</div>
+    <div class="refl-sub" id="parkSub"></div>
+    <div class="refl-label">Why stop? <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></div>
+    <div class="distraction-chips park-chips" id="parkChips">
+      <button type="button" class="park-chip" data-r="internal">My mind</button>
+      <button type="button" class="park-chip" data-r="external">Interrupted</button>
+      <button type="button" class="park-chip" data-r="wrong_task">Wrong task</button>
+      <button type="button" class="park-chip" data-r="tired">Too tired</button>
+    </div>
+    <div class="park-field"><div class="refl-label">Where I stopped</div>
+      <input type="text" class="reflection-note" id="parkStopped" maxlength="200" placeholder="e.g. second paragraph, after the quote" /></div>
+    <div class="park-field"><div class="refl-label">Next step</div>
+      <input type="text" class="reflection-note" id="parkNext" maxlength="200" placeholder="The first thing to do when you come back" /></div>
+    <div class="park-field"><div class="refl-label">Open question</div>
+      <input type="text" class="reflection-note" id="parkQuestion" maxlength="200" placeholder="Anything still unresolved" /></div>
+    <div class="refl-actions" style="margin-top:20px">
+      <button class="btn btn-secondary" id="parkKeepBtn" style="flex:1">KEEP GOING</button>
+      <button class="btn btn-primary" id="parkSaveBtn" style="flex:1">PARK IT</button>
+    </div>
   </div>
 </div>
 
@@ -3032,6 +3133,15 @@ let jrQuery = '';
 let jrFilter = 'all';      // 'all' | 'todo' | 'quick' | 'pre' | 'post' | '#tag'
 const jrSessionCache = {}; // date -> sessions, for the 🍅 dividers on past days
 
+// Shutdown ritual (see "Shutdown ritual" section below)
+const SD_PREFS_KEY = 'dwt_shutdown_prefs';
+const GUEST_SD_KEY = 'dwt_guest_shutdowns';
+const SD_PARK_KEY = 'dwt_last_park_next';
+let sdPrefs = (() => { try { return { at: '18:00', ...JSON.parse(localStorage.getItem(SD_PREFS_KEY) || '{}') }; } catch { return { at: '18:00' }; } })();
+let sdDays = {};          // date -> shutdown record { closedAt, firstBlock, firstBlockOutcome, … }
+let sdFlow = null;        // the ritual's working state while its sheet is open
+let sdStatsPeek = false;  // "Show them anyway" on the Stats tab after closing
+
 // ─── Email/Password Auth ─────────────────────────────────────────────────────
 const loginEmail    = $('loginEmail');
 const loginPassword = $('loginPassword');
@@ -3307,8 +3417,9 @@ function subscribeToday() {
 }
 
 // ─── Session save / delete ────────────────────────────────────────────────
-async function saveSession(durationSecs, label, startedAt, endedAt, type = 'stopwatch', reflection = null) {
-  const isFirstToday = todaySessions.length === 0;
+// sid = the live-sync session id; used as the doc id so the same session saved twice (two tabs, a recovery) stays one record
+async function saveSession(durationSecs, label, startedAt, endedAt, type = 'stopwatch', reflection = null, sid = null) {
+  const isFirstToday = todaySessions.length === 0 && !reflection?.voided;   // a parked session isn't a start to celebrate
   gaEvent('session_complete', { duration_secs: durationSecs, session_type: type });
   if (isGuest) {
     guestSaveSession(durationSecs, label, startedAt, endedAt, type, reflection);
@@ -3328,7 +3439,8 @@ async function saveSession(durationSecs, label, startedAt, endedAt, type = 'stop
   };
   if (reflection) Object.assign(data, reflection);
   try {
-    await addDoc(collection(db, 'users', uid, 'sessions'), data);
+    const col = collection(db, 'users', uid, 'sessions');
+    await (sid ? setDoc(doc(col, sid), data) : addDoc(col, data));
     if (isFirstToday) setTimeout(() => showToast('🎯', 'First session!', "Let's get into flow"), 600);
   } catch (err) {
     showError('Save failed: ' + err.message);
@@ -3450,6 +3562,7 @@ function journalFromDoc(d) {
 // Today's entries for the Timer screen. Runs on sign-in, so it also drops the Journal tab's copy.
 async function loadJournalEntries() {
   jrAll = null;
+  loadShutdowns();
   if ($('panel-journal').classList.contains('active')) loadJournalAll();
   const today = todayStr();
   const isCarry = e => e.isTodo && !e.todoCompleted && e.date < today;
@@ -3485,15 +3598,19 @@ function journalNavLabelFor(v) {
 // Panel beside the clock: open to-dos (with ones left from earlier days), the current pomodoro, a link to the Journal tab
 const TP_TODO_MAX = 8;
 function renderJournalEntries() {
+  renderShutdownState();
   const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
   const carried = carryTodos.filter(e => e.isTodo);
-  const open = [...carried.filter(e => !e.todoCompleted), ...today.filter(e => !e.todoCompleted)];
-  const done = [...carried, ...today].filter(e => e.todoCompleted);
+  // Items sent to Later at shutdown wait in the Journal (Open to-dos filter), not beside the clock
+  const later = [...carried, ...today].filter(e => !e.todoCompleted && e.later);
+  const open = [...carried.filter(e => !e.todoCompleted && !e.later), ...today.filter(e => !e.todoCompleted && !e.later)];
+  const done = [...carried, ...today].filter(e => e.todoCompleted && !e.letGo);
   const shown = open.slice(0, TP_TODO_MAX);
   if ($('journalSection').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
   $('tpTodoCount').textContent = open.length ? `${open.length} open` : '';
   $('tpTodos').innerHTML = [...shown, ...done].map(e => jrRowHtml(e, { compact: true })).join('')
-    + (open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>` : '')
+    + (open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>`
+      : later.length ? `<button class="tp-more" data-more>${later.length} in Later →</button>` : '')
     + (open.length || done.length ? '' : `<div class="tp-empty">Nothing to do yet.</div>`);
   renderTpNow();
   const notes = journalEntries.filter(e => !e.isTodo).length;
@@ -3501,7 +3618,7 @@ function renderJournalEntries() {
 }
 
 // While the timer runs: what's being worked on and everything written since it started.
-// When idle: the last session today, its rating and "Next up".
+// When idle: only the "Next up" from the last session, if one was set.
 function renderTpNow() {
   const el = $('tpNow');
   const sec = $('journalSection');
@@ -3525,14 +3642,24 @@ function renderTpNow() {
     el.hidden = false;
     return;
   }
-  const last = todaySessions[0];
-  if (!last) { el.hidden = true; el.innerHTML = ''; return; }
-  const stars = last.focusRating ? `<span class="tp-stars">${'★'.repeat(last.focusRating)}</span>` : '';
+  // The first block planned at last night's shutdown, until a session starts today
+  const pend = !todaySessions.length && sdPendingFirst();
+  if (pend) {
+    const f = pend.rec.firstBlock;
+    el.className = 'tp-now';
+    el.innerHTML = `<div class="tp-now-top"><span class="tp-now-title">First block · ${escHtml(f.label)}</span>
+        <span class="tp-now-meta">${f.mins} min</span></div>
+      ${f.action ? `<div class="tp-now-sub">${escHtml(f.cue || 'When I start')}, I'll <b>${escHtml(f.action)}</b></div>` : ''}
+      ${f.fallback ? `<div class="tp-now-sub">If something comes up: ${escHtml(f.fallback)}</div>` : ''}
+      <div class="sd-mbtns"><button class="tp-now-start" data-first>Start this →</button><button class="sd-nottoday" data-nottoday>Not today</button></div>`;
+    el.hidden = false;
+    return;
+  }
+  const nextUp = todaySessions[0]?.nextUp;
+  if (!nextUp) { el.hidden = true; el.innerHTML = ''; return; }
   el.className = 'tp-now idle';
-  el.innerHTML = `<div class="tp-now-top"><span class="tp-now-title">${last.type === 'pomodoro' ? '🍅' : '⏱'} ${escHtml(last.label || 'Last session')}</span>
-      <span class="tp-now-meta">${fmtTimeRange(last.startedAt, last.endedAt)} ${stars}</span></div>
-    ${last.nextUp ? `<div class="tp-now-sub">Next up: <b>${escHtml(last.nextUp)}</b></div>
-      <button class="tp-now-start" data-next="${escHtml(last.nextUp)}">Start this →</button>` : ''}`;
+  el.innerHTML = `<div class="tp-now-sub">Next up: <b>${escHtml(nextUp)}</b></div>
+      <button class="tp-now-start" data-next="${escHtml(nextUp)}">Start this →</button>`;
   el.hidden = false;
 }
 
@@ -3581,6 +3708,8 @@ $('tpTodos').addEventListener('click', e => {
   jrEntryClick(e, false);
 });
 $('tpNow').addEventListener('click', e => {
+  if (e.target.closest('[data-first]')) { sdStartFirst(); return; }
+  if (e.target.closest('[data-nottoday]')) { sdFirstNotToday(); return; }
   const b = e.target.closest('.tp-now-start');
   if (b) { labelInput.value = b.dataset.next; labelInput.focus(); return; }
   jrEntryClick(e, false);
@@ -3685,7 +3814,8 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   const done = e.isTodo && e.todoCompleted;
   const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
   const meta = !compact ? `<span class="jr-kind">${escHtml(label)}</span><span>${when}</span>`
-    : e.isTodo ? (e.date < todayStr() ? `<span class="tp-carried">${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')
+    : e.isTodo ? (e.date < todayStr() && !(e.plannedFor && e.plannedFor <= todayStr()) ? `<span class="tp-carried">${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')
+      + (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
     : `<span class="jr-kind">${escHtml(label)}</span><span>${when}</span>`;
   const left = e.isTodo
     ? `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`
@@ -3748,7 +3878,7 @@ function drawJrTimeline(sessions) {
   sessions.forEach(s => {
     const start = jrTsMs(s.startedAt);
     if (!start) return;
-    items.push({ t: start, html: `<div class="jr-session">${s.type === 'pomodoro' ? '🍅' : '⏱'} ${fmtTimeRange(s.startedAt, s.endedAt)} · ${fmtHM(s.duration || 0)}</div>` });
+    items.push({ t: start, html: `<div class="jr-session${s.voided ? ' void' : ''}">${s.type === 'pomodoro' ? '🍅' : '⏱'} ${fmtTimeRange(s.startedAt, s.endedAt)} · ${fmtHM(s.duration || 0)}${s.voided ? ' · parked' : ''}</div>` });
   });
   items.sort((a, b) => a.t - b.t);
   $('jrDayCount').textContent = `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`
@@ -4461,7 +4591,7 @@ function checkCrashRecovery() {
     card.style.display = 'none';
     clearCrashHeartbeat();
     const endedAt = new Date(raw.startedAt + raw.elapsed * 1000);
-    await saveSession(raw.elapsed, raw.label, new Date(raw.startedAt), endedAt, raw.mode);
+    await saveSession(raw.elapsed, raw.label, new Date(raw.startedAt), endedAt, raw.mode, null, raw.sid);
     renderStats();
     showToast('💾', 'Session recovered', fmtHM(raw.elapsed) + ' saved');
   };
@@ -4595,7 +4725,7 @@ function renderSessions() {
   renderTpNow();
   updateTodayTotal(currentElapsed());
   const pomoEl = $('pomoCount');
-  if (pomoEl) pomoEl.textContent = todaySessions.filter(s => s.type === 'pomodoro').length;
+  if (pomoEl) pomoEl.textContent = todaySessions.filter(s => s.type === 'pomodoro' && !s.voided).length;
 
   // Daily target progress
   const TARGET = 3.5 * 3600;
@@ -4702,6 +4832,7 @@ function writeCrashHeartbeat() {
       label: labelInput?.value.trim() || '',
       elapsed: Math.floor(current),
       ts: Date.now(),
+      sid: activeSid,
     }));
   } catch { }
 }
@@ -4712,7 +4843,7 @@ function persistPendingSession() {
   try {
     localStorage.setItem(CRASH_KEY, JSON.stringify({
       startedAt: ps.startedAt.getTime(), mode: ps.type, pomoDuration: pomodoroDuration,
-      label: ps.label, elapsed: ps.durationSecs, ts: Date.now(),
+      label: ps.label, elapsed: ps.durationSecs, ts: Date.now(), sid: ps.sid,
     }));
   } catch { }
 }
@@ -4772,8 +4903,10 @@ function subscribeActiveTimer() {
     err => console.warn('Live timer sync unavailable:', err.message));
 }
 
-function applyRemoteTimer(r) {
+function applyRemoteTimer(r, slept = false) {
   const localActive = timerState !== 'idle';
+  // No tick for a while = this tab was asleep/frozen, so it may have missed its session ending elsewhere
+  slept ||= timerState === 'running' && lastTickAt > 0 && Date.now() - lastTickAt > STALE_MS;
   if (r.state === 'ended') {
     if (localActive && r.sid === activeSid) endLocalTimer();
     return;
@@ -4783,12 +4916,17 @@ function applyRemoteTimer(r) {
     setDoc(activeTimerRef(), { sid: r.sid, state: 'ended' }).catch(() => {});
     return;
   }
-  if (localActive && r.sid !== activeSid) {
+  if (localActive && r.sid !== activeSid && slept) {
+    // Our session was replaced while this tab slept: follow the others; never bring it back or save it again
+    endedSids.add(activeSid);
+  } else if (localActive && r.sid !== activeSid) {
     // Two sessions started independently (e.g. offline): the earlier one wins
     const mine = timerStartedAt.getTime();
     if (mine < r.startedAt || (mine === r.startedAt && activeSid < r.sid)) { pushTimerSync(); return; }
     const cur = currentElapsed();
-    if (cur >= MIN_SESSION_SECS) saveSession(Math.floor(cur), labelInput.value.trim(), timerStartedAt, new Date(), timerMode);
+    // Saved under its sid, so every open tab saving it lands on the same record
+    if (cur >= MIN_SESSION_SECS && !todaySessions.some(s => s.id === activeSid))
+      saveSession(Math.floor(cur), labelInput.value.trim(), timerStartedAt, new Date(), timerMode, null, activeSid);
   }
   if (localActive && r.sid === activeSid && r.state === timerState) return; // already in step
   if (r.state === 'running' && Date.now() - r.lastSeen > STALE_MS) {
@@ -4839,6 +4977,7 @@ function endLocalTimer() {
   hideLostCard();
   timerState = 'idle';
   elapsed = 0;
+  if (activeSid) endedSids.add(activeSid);   // never re-adopt it if a stale tab pushes it again
   activeSid = null;
   clearCrashHeartbeat();
   resetRingToIdle();
@@ -4854,17 +4993,19 @@ function endLocalTimer() {
 // This device went quiet for > STALE_MS (sleep / locked phone). Lost only if no other device kept pinging.
 async function checkOwnGap(gapStart) {
   checkingGap = true;
-  let lastAlive = gapStart, r = null;
+  let lastAlive = gapStart, r = null, other = null;
   if (uid) {
     try {
       r = (await getDoc(activeTimerRef())).data();
-      if (r?.sid !== activeSid) r = null;
+      if (r && r.sid !== activeSid) { other = r; r = null; }
       if (r?.lastSeen > lastAlive) lastAlive = r.lastSeen;
     } catch { }
   }
   checkingGap = false;
   lastTickAt = 0;
   if (timerState !== 'running') return;
+  // Another session took over while we slept, so ours ended elsewhere — don't pause and push it back
+  if (other) return other.state === 'ended' ? endLocalTimer() : applyRemoteTimer(other, true);
   if (r && r.state !== 'running') return applyRemoteTimer(r); // paused/ended elsewhere meanwhile
   if (Date.now() - lastAlive <= STALE_MS) { if (r) adoptRemoteTimer(r); return; } // another device kept tracking — resync time
   clearInterval(intervalId);
@@ -4994,21 +5135,22 @@ function setRingColor(state) {
 }
 
 function stopLabel() {
-  if (timerMode === 'pomodoro') return 'GIVE UP';
-  return currentElapsed() >= MIN_SESSION_SECS ? 'FINISH' : 'GIVE UP';
+  if (timerMode === 'pomodoro') return 'STOP';
+  return currentElapsed() >= MIN_SESSION_SECS ? 'FINISH' : 'STOP';
 }
 
 function renderButtons() {
   renderTpNow();
   btnRow.innerHTML = '';
   if (timerState === 'idle') {
-    btnRow.appendChild(makeBtn('START', 'primary', startTimer));
+    if (sdIsClosed()) btnRow.appendChild(makeBtn('REOPEN DAY', 'secondary', sdReopen));
+    else btnRow.appendChild(makeBtn('START', 'primary', startTimer));
   } else if (timerState === 'running') {
     btnRow.appendChild(makeBtn('PAUSE', 'secondary', pauseTimer));
-    btnRow.appendChild(makeBtn(stopLabel(), stopLabel() === 'GIVE UP' ? 'danger' : 'primary', stopTimer));
+    btnRow.appendChild(makeBtn(stopLabel(), stopLabel() === 'STOP' ? 'secondary' : 'primary', requestStop));
   } else if (timerState === 'paused') {
     btnRow.appendChild(makeBtn('RESUME', 'primary', resumeTimer));
-    btnRow.appendChild(makeBtn(stopLabel(), stopLabel() === 'GIVE UP' ? 'danger' : 'primary', stopTimer));
+    btnRow.appendChild(makeBtn(stopLabel(), stopLabel() === 'STOP' ? 'secondary' : 'primary', requestStop));
   }
 }
 
@@ -5045,7 +5187,7 @@ function unlockAlerts() {
 async function notifyPomodoroDone(session) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (document.visibilityState === 'visible' && document.hasFocus()) return; // the on-screen celebration covers it
-  const count = todaySessions.filter(x => x.type === 'pomodoro').length + 1;
+  const count = todaySessions.filter(x => x.type === 'pomodoro' && !x.voided).length + 1;
   const title = 'Pomodoro done 🍅';
   const opts = {
     body: `${session.label ? session.label + ' · ' : ''}${Math.round(session.durationSecs / 60)} min of focus · ${count} today. Time for a break.`,
@@ -5059,10 +5201,11 @@ async function notifyPomodoroDone(session) {
 }
 
 function startTimer() {
+  if (sdIsClosed()) sdReopen();   // e.g. START in the picture-in-picture window after the day was closed
   timerState = 'running';
   elapsed = 0;
   pomodoroComplete = false;
-  _lastStopLabel = 'GIVE UP';
+  _lastStopLabel = 'STOP';
   startTs = performance.now();
   timerStartedAt = new Date();
   intervalId = setInterval(tickTimer, 500);
@@ -5107,24 +5250,19 @@ function resumeTimer() {
   unlockAlerts();
 }
 
-function stopTimer() {
+function stopTimer(park = null) {
+  const sid = activeSid;   // endTimerSync clears it
   const finalElapsed = timerState === 'running'
     ? elapsed + (performance.now() - startTs) / 1000
     : elapsed;
 
   const isGiveUp = finalElapsed < MIN_SESSION_SECS;
 
-  // Heartbreak effect on any give up
-  if (isGiveUp) {
-    const giveUpBtn = [...btnRow.querySelectorAll('button')].find(b => b.textContent === 'GIVE UP');
-    burstHeartbreak(giveUpBtn || btnRow);
-  }
-
   clearInterval(intervalId);
   hideLostCard();
   endTimerSync();
   clearTimeout(endTimeoutId);
-  if (isGiveUp) clearCrashHeartbeat();
+  if (isGiveUp || park) clearCrashHeartbeat();
   timerState = 'idle';
   elapsed = 0;
 
@@ -5134,6 +5272,8 @@ function stopTimer() {
   setRingColor('idle');
   labelInput.disabled = false;
   renderButtons();
+
+  if (park) return parkSession(park, labelInput.value.trim(), finalElapsed, isGiveUp, sid);
 
   // Discard silently if under 5 min
   if (isGiveUp) {
@@ -5148,11 +5288,428 @@ function stopTimer() {
     startedAt: timerStartedAt,
     endedAt: new Date(),
     type: timerMode,
+    sid,
   };
   persistPendingSession();
   labelInput.value = '';
   showReflection();
 }
+
+// ─── Park (stopping before the session is done) ──────────────────────────────
+// STOP pauses the timer and asks where you left off. KEEP GOING resumes; PARK IT ends the session.
+// A Pomodoro parked after 5+ min is saved as void: its minutes count toward the day, not toward 🍅.
+const PARK_REASONS = { internal: 'my mind wandered', external: 'interrupted', wrong_task: 'wrong task', tired: 'too tired' };
+let parkWasRunning = false;
+
+function requestStop() {
+  if (stopLabel() !== 'STOP') return stopTimer();
+  parkWasRunning = timerState === 'running';
+  if (parkWasRunning) pauseTimer();
+  const label = labelInput.value.trim();
+  const mins = Math.floor(currentElapsed() / 60);
+  $('parkTitle').textContent = label ? `Park “${label.length > 60 ? label.slice(0, 60) + '…' : label}”` : 'Park this session';
+  $('parkSub').textContent = mins >= MIN_SESSION_SECS / 60
+    ? `${mins} min in · ${timerMode === 'pomodoro' ? 'the minutes count toward today' : 'nothing is lost'}`
+    : `${mins < 1 ? 'Under a minute' : mins + ' min'} in · a short note helps you pick it up later`;
+  document.querySelectorAll('.park-chip').forEach(c => c.classList.remove('selected'));
+  ['parkStopped', 'parkNext', 'parkQuestion'].forEach(id => { $(id).value = ''; });
+  [tpWriter, jrWriter].forEach(w => w.close());
+  $('parkOverlay').classList.add('show');
+  try { window.focus(); } catch { }   // when STOP was pressed in the picture-in-picture window
+  setTimeout(() => $('parkStopped').focus(), 300);
+}
+
+function closePark() { $('parkOverlay').classList.remove('show'); }
+
+function keepGoing() {
+  closePark();
+  if (parkWasRunning && timerState === 'paused') resumeTimer();
+}
+
+function confirmPark() {
+  if (timerState === 'idle') return closePark();
+  const sel = document.querySelector('.park-chip.selected');
+  const park = {
+    reason: sel ? sel.dataset.r : null,
+    stopped: $('parkStopped').value.trim(),
+    next: $('parkNext').value.trim(),
+    question: $('parkQuestion').value.trim(),
+  };
+  closePark();
+  stopTimer(park);
+}
+
+function parkSession(park, label, secs, isShort, sid) {
+  const mins = Math.floor(secs / 60);
+  if (!isShort && timerMode === 'pomodoro') {
+    saveSession(Math.floor(secs), label, timerStartedAt, new Date(), 'pomodoro', { voided: true, parkReason: park.reason }, sid);
+    renderStats();
+  }
+  gaEvent('session_parked', { reason: park.reason || 'none', duration_mins: mins });
+  const lines = [park.stopped && `**Where I stopped:** ${park.stopped}`, park.next && `**Next step:** ${park.next}`,
+    park.question && `**Open question:** ${park.question}`].filter(Boolean);
+  if (lines.length || park.reason) {
+    const head = [`Parked ${label ? `“${label}”` : 'a session'}`, mins ? `${mins} min` : '', PARK_REASONS[park.reason] || ''].filter(Boolean).join(' · ');
+    saveJournalEntry({ text: [head, ...lines].join('\n'), type: 'post' });
+  }
+  if (park.next) try { localStorage.setItem(SD_PARK_KEY, JSON.stringify({ next: park.next, label, date: todayStr() })); } catch { }
+  labelInput.value = label;   // START picks the task up again
+  showToast('⏸', 'Parked', lines.length ? 'Your note is in the Journal' : null);
+}
+
+document.querySelectorAll('.park-chip').forEach(chip => chip.addEventListener('click', () => {
+  const on = !chip.classList.contains('selected');
+  document.querySelectorAll('.park-chip').forEach(c => c.classList.remove('selected'));
+  chip.classList.toggle('selected', on);
+}));
+$('parkKeepBtn').addEventListener('click', keepGoing);
+$('parkSaveBtn').addEventListener('click', confirmPark);
+$('parkOverlay').addEventListener('click', e => { if (e.target === $('parkOverlay')) keepGoing(); });
+// Window capture so no other shortcut (Esc leaving focus mode, J opening the writing box) fires behind the sheet
+window.addEventListener('keydown', e => {
+  if (!$('parkOverlay').classList.contains('show') || e.isComposing) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keepGoing(); }
+  else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT')) { e.preventDefault(); e.stopPropagation(); confirmPark(); }
+  else e.stopPropagation();   // typing still works; only page shortcuts are held back
+}, true);
+
+// ─── Shutdown ritual ─────────────────────────────────────────────────────────
+// Five steps in a fixed order: Today → Open loops → Tonight → First block → Close.
+// Every open to-do gets Tomorrow / Later / Let go; at most 3 get a committed "When…, I'll…" plan;
+// one first block is planned for tomorrow and shown as the first card next morning.
+// Records live in meta/shutdowns { days: { [date]: record } } (guest: localStorage), so no new rules are needed.
+const SD_STEPS = ['Today', 'Open loops', 'Tonight', 'First block', 'Close'];
+const SD_LENS = [25, 30, 45, 50];
+function sdDate(off) { const d = new Date(); d.setDate(d.getDate() + off); return dateStr(d); }
+function sdClock(ms) { return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+
+function sdIsClosed() {
+  const r = sdDays[todayStr()];
+  return !!(r && r.closedAt && !(r.reopenedAt > r.closedAt));
+}
+
+// The latest shutdown before today (within 3 days) whose first block hasn't been started or skipped
+function sdPendingFirst() {
+  const today = todayStr(), oldest = sdDate(-3);
+  const date = Object.keys(sdDays).filter(d => d < today && d >= oldest).sort().pop();
+  const rec = date && sdDays[date];
+  return rec && rec.firstBlock && !rec.firstBlockOutcome ? { date, rec } : null;
+}
+
+async function loadShutdowns() {
+  if (isGuest) {
+    try { sdDays = JSON.parse(localStorage.getItem(GUEST_SD_KEY) || '{}'); } catch { sdDays = {}; }
+  } else if (uid && db) {
+    try { sdDays = (await getDoc(doc(db, 'users', uid, 'meta', 'shutdowns'))).data()?.days || {}; } catch { }
+    try {
+      const remote = (await getDoc(doc(db, 'users', uid, 'meta', 'prefs'))).data()?.shutdown;
+      if (remote?.at) { sdPrefs = { ...sdPrefs, ...remote }; localStorage.setItem(SD_PREFS_KEY, JSON.stringify(sdPrefs)); }
+    } catch { }
+  }
+  renderButtons();
+  renderShutdownState();
+}
+
+function saveShutdown(date, patch) {
+  sdDays[date] = { ...sdDays[date], ...patch };
+  if (isGuest) { try { localStorage.setItem(GUEST_SD_KEY, JSON.stringify(sdDays)); } catch { } return; }
+  if (!uid || !db) return;
+  setDoc(doc(db, 'users', uid, 'meta', 'shutdowns'), { days: { [date]: sdDays[date] } }, { merge: true }).catch(() => { });
+}
+
+// Writes fields onto a journal entry everywhere it's held, then to storage
+async function patchJournalEntry(e, patch) {
+  jrLists().forEach(list => list.forEach(x => { if (x === e || (e.id && x.id === e.id)) Object.assign(x, patch); }));
+  if (!e.id) return;
+  if (isGuest) {
+    const all = guestGetJournal().map(x => x.id === e.id ? { ...x, ...patch } : x);
+    localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
+    return;
+  }
+  if (!uid || !db) return;
+  try { await updateDoc(doc(db, 'users', uid, 'journal', e.id), patch); } catch { /* ignore */ }
+}
+
+// Button beside "Open journal", the closed card, and the Stats rest notice
+function renderShutdownState() {
+  const closed = sdIsClosed();
+  document.body.classList.toggle('day-closed', closed);
+  const lit = !closed && todaySessions.length > 0 && new Date().toTimeString().slice(0, 5) >= sdPrefs.at;
+  $('sdEntry').hidden = closed;
+  $('sdBtn').classList.toggle('lit', lit);
+  if (document.activeElement !== $('sdAt')) $('sdAt').value = sdPrefs.at;
+  if (!closed) {
+    $('sdClosed').hidden = true;
+    $('panel-stats').classList.remove('sd-resting');
+    return;
+  }
+  const r = sdDays[todayStr()], f = r.firstBlock;
+  $('sdClosed').innerHTML = `<div class="sd-closed-title">Shutdown complete.</div>
+    <div class="sd-closed-sub">Closed at ${sdClock(r.closedAt)}. Everything open has a place.</div>
+    ${f ? `<div class="sd-closed-first">First thing tomorrow · <b>${escHtml(f.label)}</b> · ${f.mins} min${f.action ? `<br>${escHtml(f.cue || 'When I start')}, I'll ${escHtml(f.action)}` : ''}</div>` : ''}
+    <button class="sd-reopen" id="sdReopenLink">Reopen day</button>`;
+  $('sdClosed').hidden = false;
+}
+
+function sdReopen() {
+  saveShutdown(todayStr(), { reopenedAt: Date.now() });
+  sdStatsPeek = false;
+  gaEvent('shutdown_reopened');
+  renderShutdownState();
+  renderButtons();
+}
+
+function sdStartFirst() {
+  const pend = sdPendingFirst();
+  if (!pend || timerState !== 'idle') return;
+  const f = pend.rec.firstBlock;
+  if (timerMode !== 'pomodoro') document.querySelector('.mode-btn[data-mode="pomodoro"]').click();
+  document.querySelector(`#durationPills .pill[data-mins="${f.mins}"]`)?.click();
+  labelInput.value = f.label;
+  saveShutdown(pend.date, { firstBlockOutcome: 'started', firstBlockStartedAt: Date.now() });
+  gaEvent('first_block_started');
+  startTimer();
+}
+
+function sdFirstNotToday() {
+  const pend = sdPendingFirst();
+  if (!pend) return;
+  saveShutdown(pend.date, { firstBlockOutcome: 'notToday' });
+  renderTpNow();
+}
+
+function openShutdown() {
+  const today = todayStr();
+  const seen = new Set();
+  const isOpen = e => e.isTodo && !e.todoCompleted && !seen.has(e) && seen.add(e);
+  const all = [...carryTodos, ...journalEntries.slice().sort((a, b) => a.ts - b.ts)].filter(isOpen);
+  const item = e => ({ e, choice: e.later ? 'later' : e.plannedFor === sdDate(1) ? 'tomorrow' : null, plan: e.nextAction || '' });
+  let park = null;
+  try { park = JSON.parse(localStorage.getItem(SD_PARK_KEY) || 'null'); } catch { }
+  sdFlow = {
+    step: 0, line: '', capture: '',
+    items: all.filter(e => !e.later).map(item),
+    later: all.filter(e => e.later).map(item),
+    mind: [], first: null, firstLabel: '', mins: 50, cue: 'When I sit down at 9:00',
+    action: park?.date === today ? park.next : (todaySessions[0]?.nextUp || ''), fallback: '',
+  };
+  [tpWriter, jrWriter].forEach(w => w.close());
+  renderShutdownSheet();
+  $('sdOverlay').classList.add('show');
+  gaEvent('shutdown_open', { open_todos: all.length });
+}
+
+function closeShutdownSheet() { $('sdOverlay').classList.remove('show'); sdFlow = null; }
+
+const sdKept = () => [...sdFlow.items, ...sdFlow.later].filter(x => x.choice === 'tomorrow' || x.choice === 'later');
+const sdTomorrowItems = () => [...sdFlow.items, ...sdFlow.later].filter(x => x.choice === 'tomorrow');
+const sdChoice = (x, i, list) => `<div class="sd-card sd-item${x.choice === 'letgo' ? ' letgo' : ''}${!x.choice ? ' undecided' : ''}" data-list="${list}" data-i="${i}">
+    <div class="sd-item-top"><span>${escHtml(x.e.text.replace(/\s+/g, ' '))}</span>
+      ${(x.e.carryCount || 0) >= 3 ? `<span class="sd-tag">moved ${x.e.carryCount}×</span>` : ''}
+      ${x.e.date < todayStr() ? `<span class="sd-tag">${escHtml(jrDayLabel(x.e.date).replace(/^\w+, /, ''))}</span>` : ''}</div>
+    <div class="sd-seg">${[['tomorrow', 'Tomorrow'], ['later', 'Later'], ['letgo', 'Let go']].map(([v, l]) =>
+      `<button data-v="${v}" class="${x.choice === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${x.choice === 'letgo' ? '<div class="sd-hint">Let go. It stays in the Journal; untick it there to bring it back.</div>' : ''}
+  </div>`;
+
+function renderShutdownSheet() {
+  const s = sdFlow;
+  if (!s) return;
+  const steps = `<div class="sd-steps">${SD_STEPS.map((_, i) => `<i class="${i <= s.step ? 'on' : ''}"></i>`).join('')}</div>`;
+  const back = s.step > 0 ? '<button class="btn btn-secondary" data-sd="back">← BACK</button>' : '<button class="btn btn-secondary" data-sd="cancel">NOT NOW</button>';
+  let html = '';
+  if (timerState !== 'idle') {
+    html = `<div class="refl-title" id="sdTitle">A session is still running</div>
+      <div class="refl-sub">Finish or park it first, then shut down.</div>
+      <div class="refl-actions"><button class="btn btn-secondary" data-sd="cancel" style="flex:1">NOT YET</button>
+        <button class="btn btn-primary" data-sd="stop" style="flex:1">STOP SESSION</button></div>`;
+  } else if (s.step === 0) {
+    const secs = todaySessions.reduce((t, x) => t + (x.duration || 0), 0);
+    const avg = monthChartModel ? chartSummary(monthChartModel).avg : null;
+    const diff = avg != null ? secs - avg : null;
+    const seen = new Set();
+    const ticked = [...journalEntries, ...carryTodos].filter(e => e.isTodo && e.todoCompleted && !e.letGo && !seen.has(e) && seen.add(e));
+    const moved = [...todaySessions.filter(x => x.done).map(x => [x.done, 'session']), ...ticked.map(e => [e.text, 'to-do ✓'])].slice(0, 6);
+    const prompt = new Date().getDate() % 2 ? 'One good thing from today' : "One thing that worked, or that I'd change";
+    html = `${steps}<div class="refl-title" id="sdTitle">Today, briefly</div>
+      <div class="refl-sub">About two minutes, then the day is closed.</div>
+      <div class="sd-card"><div class="sd-kpis"><div><b>${fmtHM(secs)}</b><span>focus time</span></div>
+        <div><b>${todaySessions.filter(x => !x.voided).length}</b><span>sessions</span></div>
+        ${diff != null && avg > 0 ? `<div><b>${diff >= 0 ? '+' : '−'}${fmtHM(Math.abs(diff))}</b><span>vs your ${monthChartModel.length}-day average</span></div>` : ''}</div></div>
+      ${moved.length ? `<div class="sd-card"><div class="refl-label">Moved forward</div><div class="sd-moved">
+        ${moved.map(([t, src]) => `<div><span>${escHtml(t.replace(/\s+/g, ' '))}</span><em>${src}</em></div>`).join('')}</div></div>` : ''}
+      <div class="refl-label">${prompt} · optional</div>
+      <input type="text" class="reflection-note" data-f="line" maxlength="200" placeholder="One line" value="${escHtml(s.line)}" />
+      <div class="refl-actions">${back}<button class="btn btn-primary" data-sd="next" style="flex:1">NEXT</button></div>`;
+  } else if (s.step === 1) {
+    const undecided = s.items.filter(x => !x.choice);
+    const bulk = undecided.filter(x => (x.e.carryCount || 0) < 3);
+    html = `${steps}<div class="refl-title" id="sdTitle">Open loops</div>
+      <div class="refl-sub">Give each one a place. Nothing here needs doing tonight.</div>
+      <div class="refl-label">Anything else on your mind?</div>
+      <textarea class="reflection-note" data-f="capture" rows="2" maxlength="1000" placeholder="One per line. Each becomes a to-do below." style="resize:vertical;margin-bottom:8px">${escHtml(s.capture)}</textarea>
+      <button class="sd-link" data-sd="capture"${s.capture.trim() ? '' : ' hidden'}>+ Add to the list</button>
+      ${s.items.map((x, i) => sdChoice(x, i, 'items')).join('') || '<div class="sd-hint" style="margin-bottom:12px">No open to-dos. Nice and quiet.</div>'}
+      ${bulk.length ? `<button class="sd-link" data-sd="bulk">Rest → Tomorrow (${bulk.length})${undecided.length > bulk.length ? ' · skips ones moved 3×' : ''}</button>` : ''}
+      ${s.later.length ? `<details class="sd-later"><summary>${s.later.length} waiting in Later · review</summary>${s.later.map((x, i) => sdChoice(x, i, 'later')).join('')}</details>` : ''}
+      <div class="refl-actions">${back}<button class="btn btn-primary" data-sd="next" style="flex:1"${undecided.length ? ' disabled' : ''}>${undecided.length ? `${undecided.length} TO DECIDE` : 'NEXT'}</button></div>`;
+  } else if (s.step === 2) {
+    const kept = sdKept();
+    html = `${steps}<div class="refl-title" id="sdTitle">On your mind tonight?</div>
+      <div class="refl-sub">Pick up to 3 that might nag, and park each with one concrete step. None is fine.</div>
+      ${kept.map(x => {
+        const on = s.mind.includes(x);
+        return `<div class="sd-card sd-item${on ? ' sd-sel' : ''}" data-k="${kept.indexOf(x)}">
+          <label class="sd-pick"><input type="checkbox" data-f="mind" ${on ? 'checked' : ''} ${!on && s.mind.length >= 3 ? 'disabled' : ''} />
+            <span style="flex:1">${escHtml(x.e.text.replace(/\s+/g, ' '))}</span><span class="sd-tag">${x.choice === 'tomorrow' ? 'Tomorrow' : 'Later'}</span></label>
+          ${on ? `<input type="text" class="reflection-note" data-f="plan" maxlength="200" style="margin-bottom:0"
+            placeholder="When [time or cue], I'll [first concrete step]" value="${escHtml(x.plan)}" />
+            <div class="sd-hint">One step, not a list of options.</div>` : ''}
+        </div>`;
+      }).join('') || '<div class="sd-hint" style="margin-bottom:12px">Nothing kept open. Skip ahead.</div>'}
+      <div class="refl-actions">${back}<button class="btn btn-primary" data-sd="next" style="flex:1">NEXT</button></div>`;
+  } else if (s.step === 3) {
+    const tom = sdTomorrowItems();
+    if (s.first == null || (s.first >= 0 && !tom[s.first])) s.first = tom.length ? 0 : -1;
+    html = `${steps}<div class="refl-title" id="sdTitle">First thing tomorrow</div>
+      <div class="refl-sub">One block. The rest of the day can wait.</div>
+      ${tom.map((x, i) => `<label class="sd-card sd-pick${s.first === i ? ' sd-sel' : ''}"><input type="radio" name="sdFirst" data-f="first" value="${i}" ${s.first === i ? 'checked' : ''} />
+        <span>${escHtml(x.e.text.replace(/\s+/g, ' '))}</span></label>`).join('')}
+      <label class="sd-card sd-pick${s.first === -1 ? ' sd-sel' : ''}"><input type="radio" name="sdFirst" data-f="first" value="-1" ${s.first === -1 ? 'checked' : ''} />
+        <input type="text" class="reflection-note" data-f="firstLabel" maxlength="100" style="margin:0" placeholder="Something else…" value="${escHtml(s.firstLabel)}" /></label>
+      <div class="sd-ifthen"><span>When</span><input type="text" class="reflection-note" data-f="cue" maxlength="100" value="${escHtml(s.cue.replace(/^When /i, ''))}" />
+        <span>I'll</span><input type="text" class="reflection-note" data-f="action" maxlength="150" placeholder="open draft.md and write the intro" value="${escHtml(s.action)}" /></div>
+      <div class="refl-label">Length</div>
+      <div class="sd-lens">${SD_LENS.map(m => `<button class="sd-len${s.mins === m ? ' on' : ''}" data-len="${m}">${m}m</button>`).join('')}</div>
+      <div class="refl-label">If something comes up · optional</div>
+      <input type="text" class="reflection-note" data-f="fallback" maxlength="150" placeholder="…I'll start it at 11:00" value="${escHtml(s.fallback)}" />
+      <div class="refl-actions">${back}<button class="btn btn-primary" data-sd="next" style="flex:1">NEXT</button></div>`;
+  } else {
+    const tom = sdTomorrowItems();
+    const fb = sdFirstBlock();
+    const later = sdKept().length - tom.length, gone = [...s.items, ...s.later].filter(x => x.choice === 'letgo').length;
+    html = `${steps}<div class="refl-title" id="sdTitle">Tomorrow</div>
+      <div class="refl-sub">${later} for later · ${gone} let go · ${s.mind.filter(x => x.plan.trim()).length} parked with a step</div>
+      ${fb ? `<div class="sd-card sd-sel"><div class="refl-label" style="margin-bottom:6px">First block · ${fb.mins} min</div>
+        <div style="font-size:14px">${escHtml(fb.label)}</div>
+        ${fb.action ? `<div class="sd-hint">${escHtml(fb.cue)}, I'll ${escHtml(fb.action)}</div>` : ''}</div>` : ''}
+      ${tom.filter((x, i) => !(fb && s.first === i)).map(x => `<div class="sd-card" style="font-size:13.5px">${escHtml(x.e.text.replace(/\s+/g, ' '))}
+        ${s.mind.includes(x) && x.plan ? `<div class="sd-hint">→ ${escHtml(x.plan)}</div>` : ''}</div>`).join('')}
+      ${!tom.length && !fb ? '<div class="sd-hint" style="margin-bottom:12px">A clear day.</div>' : ''}
+      <div class="refl-actions">${back}<button class="btn sd-close-btn" data-sd="close">CLOSE THE DAY</button></div>`;
+  }
+  $('sdBody').innerHTML = html;
+}
+
+function sdFirstBlock() {
+  const s = sdFlow, tom = sdTomorrowItems();
+  const x = s.first >= 0 ? tom[s.first] : null;
+  const label = x ? x.e.text.replace(/\s+/g, ' ').slice(0, 100) : s.firstLabel.trim();
+  if (!label) return null;
+  return { label, todoId: x?.e.id || null, mins: s.mins, cue: s.cue.trim() || 'When I start', action: s.action.trim(), fallback: s.fallback.trim() };
+}
+
+function sdAddCapture() {
+  const s = sdFlow;
+  s.capture.split('\n').map(t => t.trim()).filter(Boolean).forEach(text => {
+    const e = saveJournalEntry({ text, type: 'todo', isTodo: true });
+    if (e) s.items.push({ e, choice: null, plan: '' });
+  });
+  s.capture = '';
+}
+
+async function sdClose() {
+  const s = sdFlow, today = todayStr(), tomorrow = sdDate(1);
+  if (s.capture.trim()) sdAddCapture();
+  const fb = sdFirstBlock();
+  const all = [...s.items, ...s.later];
+  if (s.line.trim()) saveJournalEntry({ text: s.line.trim(), type: 'post' });
+  closeShutdownSheet();
+  // Notes added in this ritual get their Firestore id a moment after saving
+  for (let i = 0; i < 25 && !isGuest && all.some(x => !x.e.id); i++) await new Promise(r => setTimeout(r, 200));
+  all.forEach(x => {
+    const plan = s.mind.includes(x) ? x.plan.trim() : '';
+    if (x.choice === 'letgo') patchJournalEntry(x.e, { todoCompleted: true, letGo: true });
+    else if (x.choice === 'tomorrow') patchJournalEntry(x.e, { plannedFor: tomorrow, later: false, carryCount: (x.e.carryCount || 0) + 1, nextAction: plan || x.e.nextAction || null });
+    else if (x.choice === 'later') patchJournalEntry(x.e, { later: true, plannedFor: null, nextAction: plan || x.e.nextAction || null });
+  });
+  if (fb && !fb.todoId) { const t = all.find(x => x.e.text.replace(/\s+/g, ' ').slice(0, 100) === fb.label); if (t) fb.todoId = t.e.id || null; }
+  saveShutdown(today, {
+    closedAt: Date.now(), reopenedAt: null,
+    deepSecs: todaySessions.reduce((t, x) => t + (x.duration || 0), 0),
+    line: s.line.trim() || null,
+    decisions: all.filter(x => x.e.id).map(x => ({ todoId: x.e.id, choice: x.choice })),
+    plans: s.mind.filter(x => x.plan.trim() && x.e.id).map(x => ({ todoId: x.e.id, text: x.plan.trim() })),
+    firstBlock: fb, firstBlockOutcome: null,
+  });
+  sdStatsPeek = false;
+  gaEvent('shutdown_complete', { todos: all.length, plans: s.mind.length, first_block: !!fb });
+  renderJournalEntries(); renderJournalTab();
+  renderButtons();
+}
+
+$('sdBtn').addEventListener('click', openShutdown);
+$('sdAt').addEventListener('change', () => {
+  if (!/^\d\d:\d\d$/.test($('sdAt').value)) return;
+  sdPrefs = { ...sdPrefs, at: $('sdAt').value };
+  try { localStorage.setItem(SD_PREFS_KEY, JSON.stringify(sdPrefs)); } catch { }
+  if (uid && db) setDoc(doc(db, 'users', uid, 'meta', 'prefs'), { shutdown: sdPrefs }, { merge: true }).catch(() => { });
+  renderShutdownState();
+});
+$('sdClosed').addEventListener('click', e => { if (e.target.id === 'sdReopenLink') sdReopen(); });
+$('sdStatsPeek').addEventListener('click', () => { sdStatsPeek = true; $('panel-stats').classList.remove('sd-resting'); });
+setInterval(renderShutdownState, 30000);   // lights the button at the stop time; ends the closed state after midnight
+
+$('sdBody').addEventListener('click', e => {
+  const s = sdFlow;
+  if (!s) return;
+  const act = e.target.closest('[data-sd]')?.dataset.sd;
+  if (act === 'cancel') return closeShutdownSheet();
+  if (act === 'stop') { closeShutdownSheet(); return requestStop(); }
+  if (act === 'back') { s.step--; return renderShutdownSheet(); }
+  if (act === 'next') { if (!e.target.closest('[data-sd]').disabled) { s.step++; renderShutdownSheet(); } return; }
+  if (act === 'close') return sdClose();
+  if (act === 'capture') { sdAddCapture(); return renderShutdownSheet(); }
+  if (act === 'bulk') { s.items.forEach(x => { if (!x.choice && (x.e.carryCount || 0) < 3) x.choice = 'tomorrow'; }); return renderShutdownSheet(); }
+  const seg = e.target.closest('.sd-seg button');
+  if (seg) {
+    const card = seg.closest('[data-list]');
+    const x = s[card.dataset.list][+card.dataset.i];
+    x.choice = seg.dataset.v;
+    if (x.choice === 'letgo') s.mind = s.mind.filter(m => m !== x);
+    const open = card.closest('details')?.open;
+    renderShutdownSheet();
+    if (open) $('sdBody').querySelector('.sd-later').open = true;
+    return;
+  }
+  const len = e.target.closest('[data-len]');
+  if (len) { s.mins = +len.dataset.len; renderShutdownSheet(); }
+});
+$('sdBody').addEventListener('input', e => {
+  const s = sdFlow, f = e.target.dataset.f;
+  if (!s || !f) return;
+  if (f === 'capture') { s.capture = e.target.value; $('sdBody').querySelector('[data-sd="capture"]').hidden = !s.capture.trim(); }
+  else if (f === 'plan') sdKept()[+e.target.closest('[data-k]').dataset.k].plan = e.target.value;
+  else if (f === 'cue') s.cue = 'When ' + e.target.value;
+  else if (f === 'firstLabel') { s.firstLabel = e.target.value; if (s.first !== -1) { s.first = -1; $('sdBody').querySelector('input[value="-1"]').checked = true; } }
+  else if (f in s && f !== 'mind' && f !== 'first') s[f] = e.target.value;
+});
+$('sdBody').addEventListener('change', e => {
+  const s = sdFlow, f = e.target.dataset.f;
+  if (!s) return;
+  if (f === 'mind') {
+    const x = sdKept()[+e.target.closest('[data-k]').dataset.k];
+    s.mind = e.target.checked ? [...s.mind, x] : s.mind.filter(m => m !== x);
+    renderShutdownSheet();
+    if (e.target.checked) $('sdBody').querySelector(`[data-k="${sdKept().indexOf(x)}"] [data-f="plan"]`)?.focus();
+  } else if (f === 'first') { s.first = +e.target.value; renderShutdownSheet(); }
+});
+$('sdOverlay').addEventListener('click', e => { if (e.target === $('sdOverlay')) closeShutdownSheet(); });
+window.addEventListener('keydown', e => {
+  if (!$('sdOverlay').classList.contains('show') || e.isComposing) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeShutdownSheet(); }
+  else e.stopPropagation();   // typing works; page shortcuts (J, Esc for focus mode) are held back
+}, true);
 
 function resetRingToIdle() {
   if (timerMode === 'pomodoro') {
@@ -5216,6 +5773,7 @@ async function autoCompletePomodoro() {
     startedAt: timerStartedAt,
     endedAt: new Date(),
     type: 'pomodoro',
+    sid: activeSid,   // claimTimerEnd clears it
   };
   labelInput.value = '';
 
@@ -5305,35 +5863,6 @@ function burstConfetti(originEl) {
     document.body.appendChild(p);
     p.addEventListener('animationend', () => p.remove());
   }
-}
-
-function burstHeartbreak(originEl) {
-  const rect = originEl.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  const wrap = document.createElement('div');
-  wrap.className = 'heartbreak-wrap';
-  wrap.style.cssText = `left:${cx - 18}px; top:${cy - 20}px;`;
-  wrap.innerHTML = '<span class="hb-left">💔</span>';
-  document.body.appendChild(wrap);
-  // also scatter small red particles
-  for (let i = 0; i < 14; i++) {
-    const p = document.createElement('div');
-    p.className = 'burst-particle';
-    const angle = (i / 14) * Math.PI * 2;
-    const dist = 30 + Math.random() * 50;
-    p.style.cssText = `
-      left:${cx}px; top:${cy}px;
-      --tx:${Math.cos(angle)*dist}px; --ty:${Math.sin(angle)*dist+10}px;
-      --tr:${Math.random()*360}deg;
-      --color:#EA4335; --size:5px; --radius:50%;
-      --dur:${0.5 + Math.random() * 0.3}s;
-      margin-left:-2px; margin-top:-2px;
-    `;
-    document.body.appendChild(p);
-    p.addEventListener('animationend', () => p.remove());
-  }
-  wrap.addEventListener('animationend', () => wrap.remove(), { once: true });
 }
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
@@ -6344,7 +6873,7 @@ pipBtn.addEventListener('click', async () => {
       .pip-action:hover { opacity: .85; }
       .pip-start { background: var(--pip-accent); color: var(--pip-on-accent); border: none; }
       .pip-pause { background: var(--pip-btn-bg); color: var(--pip-text); border: 1px solid var(--pip-btn-border); }
-      .pip-stop { background: rgba(234,67,53,0.12); color: #EA4335; border: 1px solid rgba(234,67,53,0.25); }
+      .pip-stop { background: var(--pip-btn-bg); color: var(--pip-text); border: 1px solid var(--pip-btn-border); }
     </style>`;
   pipWin.document.body.innerHTML = `
     <div class="pip-top"><span id="pipMode"></span><span class="pip-count" id="pipCount" title="Pomodoros today"></span></div>
@@ -6360,7 +6889,7 @@ pipBtn.addEventListener('click', async () => {
     <div class="pip-btns">
       <button class="pip-action pip-start" id="pipStartBtn">START</button>
       <button class="pip-action pip-pause" id="pipPauseBtn">PAUSE</button>
-      <button class="pip-action pip-stop" id="pipStopBtn">GIVE UP</button>
+      <button class="pip-action pip-stop" id="pipStopBtn">STOP</button>
     </div>`;
   const pd = pipWin.document;
   pipTimeEl  = pd.getElementById('pipTime');
@@ -6378,7 +6907,7 @@ pipBtn.addEventListener('click', async () => {
     if (timerState === 'running') pauseTimer();
     else if (timerState === 'paused') resumeTimer();
   });
-  pipWin._stopBtn.addEventListener('click', () => stopTimer());
+  pipWin._stopBtn.addEventListener('click', () => requestStop());
   syncPipTheme(pipWin);
   syncPip();
 
@@ -6398,7 +6927,7 @@ function syncPip() {
   pipTimeEl.classList.toggle('long', timerDisplay.textContent.length > 5);
   pipStateEl.textContent = timerLabel.textContent;
   pipModeEl.textContent = isPomo ? '🍅 Pomodoro' : '⏱ Stopwatch';
-  pipCountEl.textContent = `🍅 ${todaySessions.filter(x => x.type === 'pomodoro').length} today`;
+  pipCountEl.textContent = `🍅 ${todaySessions.filter(x => x.type === 'pomodoro' && !x.voided).length} today`;
   pipTaskEl.textContent = active ? labelInput.value.trim() : '';
   if (pipWin?._startBtn) {
     pipWin._startBtn.style.display = active ? 'none' : '';
@@ -6436,7 +6965,7 @@ function showReflection() {
   document.querySelectorAll('.star-btn').forEach(s => s.classList.remove('filled'));
   $('reflStep1').style.display = 'block';
   $('reflStep2').style.display = 'none';
-  closeQuickJournal();
+  [tpWriter, jrWriter].forEach(w => w.close());
   reflectionOverlay.classList.add('show');
   setTimeout(() => $('reflDone').focus(), 300);
 }
@@ -6484,7 +7013,7 @@ async function commitPendingSession(reflection = null) {
   pendingSession = null;
   clearCrashHeartbeat();
   hideReflection();
-  await saveSession(ps.durationSecs, ps.label, ps.startedAt, ps.endedAt, ps.type, reflection);
+  await saveSession(ps.durationSecs, ps.label, ps.startedAt, ps.endedAt, ps.type, reflection, ps.sid);
   const date = dateStr(ps.startedAt);
   renderStats();
   setTimeout(() => showBreakSuggestionSheet(ps.durationSecs), 350);
@@ -6981,7 +7510,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     tab.classList.add('active');
     $('panel-' + tab.dataset.tab).classList.add('active');
-    if (tab.dataset.tab === 'stats') { gaEvent('stats_view'); renderStats(); }
+    if (tab.dataset.tab === 'stats') { gaEvent('stats_view'); $('panel-stats').classList.toggle('sd-resting', sdIsClosed() && !sdStatsPeek); renderStats(); }
     if (tab.dataset.tab === 'break') { gaEvent('break_tab_view'); renderBreakPanel(); }
     if (tab.dataset.tab === 'journal') { gaEvent('journal_tab_view'); openJournalTab(); }
   });
