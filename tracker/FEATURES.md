@@ -9,8 +9,9 @@ Single-file app (`index.html`). All HTML, CSS, JS inline. Deployed at `pankajcod
 **Modes:** Pomodoro | Stopwatch (toggle at top)
 
 **Pomodoro**
-- Duration pills: 15 / 20 / 25 (default) / 30 / 35 / 40 / 45 / 50 min
+- Duration pills: 15 / 20 / 25 (default) / 30 / 35 / 40 / 45 / 50 min — picking one while idle shows it on the clock right away (e.g. 30:00); after a stop or park the clock goes back to the full duration, not 00:00
 - Circular SVG ring shows progress; ring flashes gold on completion
+- **Watch face:** a thin ring (stroke 7) with flat ends and no glow, a small tip dot at the end of the arc, a flat dial disc (`--dial-inner`), 12 short tick marks inside the ring (faded a little toward `--bg`) and small 15 / 30 / 45 / 60 numerals at the quarters. The time is Georgia serif, 46px, weight 400, in every theme (themes no longer change the digit font). Ticks and numerals use CSS variables, so they follow theme switches
 - Auto-completes and opens reflection modal when duration is reached
 - **End alert:** a one-shot timeout fires at the exact end time, because background tabs throttle the 500ms tick to as slow as once a minute. The chime plays through an audio context unlocked on START/RESUME, so it works from a background tab. If the page isn't in front, a system notification "Pomodoro done 🍅" shows the task, minutes and today's count; clicking it focuses the tracker tab (`notificationclick` in `sw.js`). Notification permission is requested on the first START. Only the device that claims the end (see live sync) alerts. A locked phone can't be alerted: the browser suspends the page, and that would need push from a server
 - Pomodoro count for today shown next to mode toggle (parked Pomodoros don't count)

@@ -219,14 +219,15 @@
     .ring-bg {
       fill: none;
       stroke: var(--ring-track);
-      stroke-width: 10;
+      stroke-width: 7;
     }
 
     .ring-glow {
+      display: none;
       fill: none;
       stroke: var(--blue);
-      stroke-width: 10;
-      stroke-linecap: round;
+      stroke-width: 7;
+      stroke-linecap: butt;
       opacity: 0.25;
       transition: stroke 0.4s ease, stroke-dashoffset 0.9s linear;
     }
@@ -234,8 +235,8 @@
     .ring-progress {
       fill: none;
       stroke: var(--blue);
-      stroke-width: 10;
-      stroke-linecap: round;
+      stroke-width: 7;
+      stroke-linecap: butt;
       transition: stroke-dashoffset 0.9s linear, stroke 0.4s ease;
     }
 
@@ -254,10 +255,10 @@
     }
 
     .timer-display {
-      font-family: var(--f-mono);
-      font-size: 40px;
-      font-weight: 500;
-      letter-spacing: -1px;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 46px;
+      font-weight: 400;
+      letter-spacing: -1.5px;
       color: var(--text);
       line-height: 1;
       text-shadow: 0 0 30px color-mix(in srgb, var(--blue) 15%, transparent);
@@ -2228,13 +2229,9 @@
             <stop offset="0" style="stop-color:var(--ring-grad-a)"/>
             <stop offset="1" style="stop-color:var(--ring-grad-b)"/>
           </linearGradient>
-          <radialGradient id="dialBg" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="var(--dial-inner)"/>
-            <stop offset="100%" stop-color="var(--dial-outer)"/>
-          </radialGradient>
         </defs>
         <!-- Dial background -->
-        <circle cx="130" cy="130" r="128" fill="url(#dialBg)" />
+        <circle cx="130" cy="130" r="128" style="fill: var(--dial-inner)" />
         <!-- Tick marks -->
         <g id="ticks"></g>
         <!-- Track ring -->
@@ -2244,7 +2241,7 @@
         <!-- Progress arc -->
         <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="112" />
         <!-- Tip dot -->
-        <circle class="ring-tip" id="ringTip" cx="242" cy="130" r="5.5" />
+        <circle class="ring-tip" id="ringTip" cx="242" cy="130" r="4" />
       </svg>
       <div class="ring-center">
         <div class="timer-display" id="timerDisplay">00:00:00</div>
@@ -3110,29 +3107,36 @@ ringProgress.style.strokeDashoffset = `${RING_CIRC}`;
 ringGlow.style.strokeDasharray = `${RING_CIRC}`;
 ringGlow.style.strokeDashoffset = `${RING_CIRC}`;
 
-// Generate tick marks — drawn INSIDE the ring arc
+// Generate tick marks — 12 short lines INSIDE the ring arc, plus 15/30/45/60 numerals
 (function buildTicks() {
   const g = $('ticks');
-  for (let i = 0; i < 60; i++) {
-    const angle = (i / 60) * 2 * Math.PI - Math.PI / 2;
-    const isMajor = i % 5 === 0;
-    // outerR sits just inside the arc, innerR points toward center
-    const outerR = RING_R - 3;                    // just under the arc stroke
-    const innerR = isMajor ? RING_R - 14 : RING_R - 8;
-    const x1 = CX + outerR * Math.cos(angle);
-    const y1 = CY + outerR * Math.sin(angle);
-    const x2 = CX + innerR * Math.cos(angle);
-    const y2 = CY + innerR * Math.sin(angle);
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
-    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
-    const style = getComputedStyle(document.documentElement);
-    line.setAttribute('stroke', isMajor
-      ? style.getPropertyValue('--tick-major').trim() || '#3a3d55'
-      : style.getPropertyValue('--tick-minor').trim() || '#252736');
-    line.setAttribute('stroke-width', isMajor ? '2' : '1');
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < 60; i += 5) {
+    const angle = (i / 60) * 2 * Math.PI;   // the svg is rotated -90°, so angle 0 is the top
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const outerR = RING_R - 5.5;            // just clear of the arc stroke
+    const innerR = outerR - 5.5;
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', CX + outerR * cos); line.setAttribute('y1', CY + outerR * sin);
+    line.setAttribute('x2', CX + innerR * cos); line.setAttribute('y2', CY + innerR * sin);
+    // CSS vars (not computed values) so the ticks follow theme switches; faded slightly toward the page
+    line.style.stroke = 'color-mix(in srgb, var(--tick-major) 80%, var(--bg))';
+    line.setAttribute('stroke-width', '2');
     line.setAttribute('stroke-linecap', 'round');
     g.appendChild(line);
+    if (i % 15 === 0) {
+      const r = innerR - 10, x = CX + r * cos, y = CY + r * sin;
+      const num = document.createElementNS(SVG_NS, 'text');
+      num.setAttribute('x', x); num.setAttribute('y', y);
+      num.setAttribute('transform', `rotate(90 ${x} ${y})`);   // undo the svg's -90° so the numeral stands upright
+      num.setAttribute('text-anchor', 'middle');
+      num.setAttribute('dominant-baseline', 'central');
+      num.setAttribute('font-size', '11');
+      num.style.fontFamily = "Georgia, 'Times New Roman', serif";
+      num.style.fill = 'var(--muted)';
+      num.textContent = i === 0 ? 60 : i;
+      g.appendChild(num);
+    }
   }
 })();
 
@@ -5755,7 +5759,7 @@ window.addEventListener('keydown', e => {
 
 function resetRingToIdle() {
   if (timerMode === 'pomodoro') {
-    updateDisplay(pomodoroDuration);
+    updateDisplay(0);   // elapsed 0 → shows the full duration
   } else {
     updateDisplay(0);
     ringProgress.style.strokeDashoffset = `${RING_CIRC}`;
@@ -5779,7 +5783,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
     const isPomo = timerMode === 'pomodoro';
     $('pomodoroControls').style.display = isPomo ? 'flex' : 'none';
     if (isPomo) {
-      updateDisplay(pomodoroDuration);
+      updateDisplay(0);
       timerLabel.textContent = 'ready';
     } else {
       updateDisplay(0);
@@ -5798,7 +5802,7 @@ document.querySelectorAll('.pill').forEach(pill => {
     document.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
     pill.classList.add('selected');
     pomodoroDuration = parseInt(pill.dataset.mins) * 60;
-    updateDisplay(pomodoroDuration);
+    updateDisplay(0);
   });
 });
 
