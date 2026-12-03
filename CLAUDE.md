@@ -46,6 +46,10 @@ Defined in `build.js` → `CLASS_MAP`. If you add a new class to `portfolio.html
 | `package.json` | Defines `npm run build` |
 | `.gitignore` | Ignores `portfolio.html` and `node_modules/` |
 
+## Résumé
+`resume.html` is standalone (no build step). Its "Download PDF" button serves `images/Pankaj_Kumar_Resume.pdf`.
+After any change to `resume.html`, regenerate that PDF with `npm run resume:pdf` (headless Chrome Canary, prints the Paper mode).
+
 ## Never
 - Edit `index.html` directly — it gets overwritten on every build
 - Commit `portfolio.html` — it's gitignored intentionally
