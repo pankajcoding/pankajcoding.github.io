@@ -15,6 +15,8 @@
       if (tp) {
         for (var k in tp.vars) root.style.setProperty(k, tp.vars[k]);
         if (tp.light) root.setAttribute('data-theme', 'light');
+        if (tp.gradient === true) root.setAttribute('data-gradient', '');
+        if (tp.gradient === true && tp.accent && tp.accent !== 'solid') root.setAttribute('data-accent', tp.accent);
         if (tp.meta) document.getElementById('themeColorMeta').setAttribute('content', tp.meta);
         if (tp.fontUrl) {
           var fl = document.createElement('link');
@@ -978,6 +980,86 @@
     .theme-follow input:checked::after { transform: translateX(16px); }
     .theme-follow input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
+    /* Gradient background (theme picker → Gradient). Built only from the active theme's colours: three soft
+       blobs of accent (--g1), a second accent (--g3) and goal (--g2) at the page edges, so the middle of the page
+       (timer, text) stays close to flat --bg. Cards get a faint accent wash at the top-left. */
+    :root {
+      --grad-c: #4285F4;
+      --g1: var(--blue); --g2: var(--green); --g3: var(--grad-c);
+      --mesh-a: 20%; --mesh-b: 14%; --mesh-c: 12%; --card-wash: 6%;
+    }
+    /* Light themes: pastel versions of the colours (raw accents go muddy on a light page), a little stronger */
+    [data-theme="light"] {
+      --g1: color-mix(in oklab, var(--blue) 50%, white);
+      --g2: color-mix(in oklab, var(--green) 50%, white);
+      --g3: color-mix(in oklab, var(--grad-c) 50%, white);
+      --mesh-a: 25%; --mesh-b: 18%; --mesh-c: 15%; --card-wash: 7%;
+    }
+    /* One fixed layer behind everything (painted once, no scroll repaint), plus fine grain to stop banding */
+    [data-gradient] body::before, [data-gradient] body::after {
+      content: ''; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh;
+      z-index: -1; pointer-events: none;
+    }
+    [data-gradient] body::before {
+      background:
+        radial-gradient(60% 45% at 12% 8%, color-mix(in oklab, var(--g1) var(--mesh-a), transparent), transparent 70%),
+        radial-gradient(55% 45% at 92% 28%, color-mix(in oklab, var(--g3) var(--mesh-b), transparent), transparent 70%),
+        radial-gradient(70% 50% at 65% 100%, color-mix(in oklab, var(--g2) var(--mesh-c), transparent), transparent 70%);
+    }
+    [data-gradient] body::after {
+      opacity: .22; mix-blend-mode: soft-light;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    [data-gradient][data-theme="light"] body::after { opacity: .35; }
+    /* Accent style (only with Gradient on): the main timer button (START / RESUME / FINISH) gets a two-colour fill.
+       The timer ring gets the same pair from JS (ACCENT_PAIR), built from the ring's state colour. */
+    [data-accent="sheen"] { --acc-from: color-mix(in oklab, var(--blue) 80%, white); --acc-to: color-mix(in oklab, var(--blue) 86%, black); }
+    [data-accent="analogous"] { --acc-from: var(--blue); --acc-to: var(--blue); }
+    @supports (color: oklch(from red l c h)) {
+      [data-accent="analogous"] { --acc-to: oklch(from var(--blue) l c calc(h + 35)); }
+    }
+    [data-accent="goal"] { --acc-from: var(--blue); --acc-to: var(--green); }
+    [data-accent] #btnRow .btn-primary { background: linear-gradient(135deg, var(--acc-from), var(--acc-to)); }
+    /* Ring: the gradient runs along the arc, from --ring-a at 12 o'clock to --ring-b at the tip. A conic gradient
+       masked to the ring's band (r 112 ± 3.5 of the 260 viewBox) covers the SVG arc, which turns transparent. */
+    @property --ring-p { syntax: '<number>'; inherits: false; initial-value: 0; }
+    .ring-arc {
+      display: none; position: absolute; left: 50%; top: 50%; width: var(--ring-size); height: var(--ring-size);
+      translate: -50% -50%; pointer-events: none;
+      background: conic-gradient(var(--ring-a) 0turn, var(--ring-b) calc(var(--ring-p) * 1turn), transparent 0);
+      -webkit-mask: radial-gradient(closest-side, transparent calc(83.46% - .6px), #000 83.46%, #000 88.85%, transparent calc(88.85% + .6px));
+      mask: radial-gradient(closest-side, transparent calc(83.46% - .6px), #000 83.46%, #000 88.85%, transparent calc(88.85% + .6px));
+      transition: --ring-p 0.9s linear;
+    }
+    [data-accent] .ring-arc:not([hidden]) { display: block; }
+    .theme-acc { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .theme-acc[hidden] { display: none; }
+    .theme-acc-opts { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .theme-acc-opt {
+      display: flex; align-items: center; justify-content: center; gap: 6px; background: none; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px 6px; color: var(--text);
+      font-family: var(--f-body); font-size: 11.5px; transition: border-color .15s;
+    }
+    .theme-acc-opt:hover { border-color: var(--muted); }
+    .theme-acc-opt.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+    .theme-acc-sw { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    /* Cards: a background-image over their own --card colour, so their solid fill and borders are unchanged */
+    [data-gradient] :is(.session-card, .stat-card:not(.stat-card--accent), .month-card, .focus-card,
+      .history-session-card, .insight-card, .patterns-unlock) {
+      background-image: linear-gradient(160deg, color-mix(in oklab, var(--blue) var(--card-wash), transparent), transparent 55%);
+    }
+    @media (min-width: 800px) {
+      /* the to-do panel and journal panes are only cards on wide screens */
+      [data-gradient] :is(.journal-section, .jr-pane) {
+        background-image: linear-gradient(160deg, color-mix(in oklab, var(--blue) var(--card-wash), transparent), transparent 55%);
+      }
+    }
+    @media (prefers-contrast: more), (forced-colors: active) {
+      [data-gradient] body::before, [data-gradient] body::after { display: none; }
+      [data-gradient] :is(.session-card, .stat-card, .month-card, .focus-card, .history-session-card, .insight-card,
+        .patterns-unlock, .journal-section, .jr-pane):not(.stat-card--accent) { background-image: none; }
+    }
+
     .pip-btn {
       background: none;
       border: none;
@@ -1536,13 +1618,39 @@
     /* Full screen (⤢), from either box */
     .wr.wr-rest.open.full {
       position: fixed; inset: 0; z-index: 170; transform: none; width: auto; max-width: none; margin: 0;
-      border-radius: 0; box-shadow: none; background: var(--bg); animation: none;
+      border-radius: 0; box-shadow: none; background: var(--pp-page); animation: none;
       padding: env(safe-area-inset-top, 0px) max(0px, calc((100vw - 800px) / 2)) env(safe-area-inset-bottom, 0px);
     }
     .wr.wr-rest.open.full .wr-text {
       flex: 1; min-height: 0; max-height: none; font-size: 17px; line-height: 1.65; overflow-y: auto;
     }
     .wr.wr-rest.open.full .wr-foot { border-radius: 0; }
+    /* Full screen: the type pills and the time range join the footer row, left of Cancel / Save (setFull moves them
+       there), smaller and quieter, so the page opens on the writing. The Tab / Esc hints step aside; the character
+       count stays. The row wraps if an open time range or a session link doesn't fit. */
+    .wr.wr-rest.open.full .wr-hints > span:not(.jr-hint) { display: none; }
+    .wr.wr-rest.open.full .wr-foot { flex-wrap: wrap; row-gap: 8px; }
+    .wr.wr-rest.open.full .wr-foot .wr-types {
+      flex: 0 1 auto; min-width: 0; gap: 4px; padding: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    }
+    .wr.wr-rest.open.full .wr-foot .wr-meta { padding: 0; gap: 6px; }
+    .wr.wr-rest.open.full .wr-foot .wr-meta :is(.wr-ctx:not(:empty), .wr-range, .wr-range-btn) { height: 28px; font-size: 12px; }
+    .wr.wr-rest.open.full .wr-foot .wr-meta .wr-range-btn { padding: 0 8px; }
+    .wr.wr-rest.open.full .wr-actions { flex-shrink: 0; }
+    .wr.wr-rest.open.full .wr-foot .jr-save { white-space: nowrap; }
+    /* Phones: not enough room for everything, so the pills take their own row in the footer, with the time range and
+       Cancel / Save below */
+    @media (max-width: 520px) {
+      .wr.wr-rest.open.full .wr-foot .wr-types { flex-basis: 100%; }
+    }
+    .wr.wr-rest.open.full .wr-types .jr-type {
+      height: 28px; padding: 0 10px; gap: 6px; font-size: 12px; color: var(--muted); background: var(--pp-page); border-color: transparent;
+    }
+    .wr.wr-rest.open.full .wr-types .jr-type:hover { color: var(--text); }
+    .wr.wr-rest.open.full .wr-types .jr-type.active {
+      color: var(--text); background: color-mix(in srgb, var(--wr-tc) 12%, var(--pp-page)); border-color: color-mix(in srgb, var(--wr-tc) 40%, transparent);
+    }
+    @media (pointer: coarse) { .wr.wr-rest.open.full .wr-types .jr-type { height: 36px; } }
     body.wr-full-open { overflow: hidden; }
     @media (max-width: 799px) {
       .wr.wr-rest.open {
@@ -1769,6 +1877,118 @@
     .wr-crepe .ProseMirror, .wr-text { caret-color: var(--blue); }
     .wr-rest.open.full .wr-crepe, .wr-rest.open.full .wr-crepe .milkdown { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .wr-rest.open.full .wr-crepe .ProseMirror { flex: 1; max-height: none; font-size: 17px; }
+    /* Writing paper (theme picker → Writing paper): a pattern inside the text area of the open box only, normal or
+       full screen. Every line gets a 28px rhythm so it sits on a row. The sheet sits 10px in from both sides of
+       the box (the editor's usual -10px margin would push a filled sheet past the box's left edge). */
+    :root {
+      --pp-ink: color-mix(in srgb, var(--text) 24%, transparent);
+      --pp-rule: color-mix(in srgb, var(--text) 11%, transparent);
+      /* Paper keeps colours of its own, not the theme's: warm charcoal in dark themes, cream in light ones */
+      --pp-paper: #26221c; --pp-paper-ink: rgba(236, 220, 190, 0.22);
+      --pp-paper-text: #ece4d4; --pp-paper-muted: #b3a892; --pp-paper-line: #3d372d;
+      /* The full-screen page doesn't take the theme's tinted background either: neutral dark here, white in light themes */
+      --pp-page: #17171a;
+    }
+    [data-theme="light"] {
+      --pp-paper: #fbf7ee; --pp-paper-ink: rgba(110, 88, 55, 0.42); --pp-page: #ffffff;
+      --pp-paper-text: #2b2620; --pp-paper-muted: #6e6455; --pp-paper-line: #e3d8c2;
+    }
+    [data-paper="paper"] { --pp-ink: var(--pp-paper-ink); --pp-bg: var(--pp-paper); }
+    /* Paper's own ink: soft cream on charcoal, dark brown on cream. The text takes it in the box; in full screen
+       everything on the page does (header, pills, footer), by swapping the theme's text, muted and border colours */
+    [data-paper="paper"] .wr-rest.open .wr-crepe, [data-paper="paper"] .wr-rest.open > .wr-text,
+    [data-paper="paper"] .wr.wr-rest.open.full {
+      --text: var(--pp-paper-text); --muted: var(--pp-paper-muted); --border: var(--pp-paper-line); color: var(--text);
+    }
+    /* Each paper as one background: image, tile size, and offset from the text area's top-left */
+    [data-paper="dots"], [data-paper="paper"] {
+      --pp-img: radial-gradient(circle, var(--pp-ink) 1.1px, transparent 1.6px); --pp-size: 24px 28px; --pp-ox: -4px; --pp-oy: 8px;
+    }
+    [data-paper="lines"] {
+      --pp-img: linear-gradient(to bottom, transparent 27px, var(--pp-rule) 27px); --pp-size: 100% 28px; --pp-ox: 0px; --pp-oy: 2px;
+    }
+    [data-paper="grid"] {
+      --pp-img: linear-gradient(to bottom, var(--pp-rule) 1px, transparent 1px), linear-gradient(to right, var(--pp-rule) 1px, transparent 1px);
+      --pp-size: 28px 28px; --pp-ox: 8px; --pp-oy: 2px;
+    }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror,
+    [data-paper] .wr-rest.open > .wr-text { background-attachment: local; border-radius: 10px; }
+    [data-paper] .wr-rest.open > .wr-crepe { margin-left: 10px; margin-right: 10px; }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror { padding-left: 20px; padding-right: 20px; }
+    [data-paper] .wr-rest.open.is-todo .wr-crepe .ProseMirror { padding-left: 38px; }
+    [data-paper] .wr-rest.open.is-todo > .wr-crepe::before { left: 14px; top: 8px; }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror p { line-height: 28px; padding: 0; }
+    /* Every other block keeps the rhythm too: headings one row each (no margins), quotes without margins,
+       list bullets and checkboxes 28px tall instead of 32, the divider one row */
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { line-height: 28px; margin: 0; padding: 0; }
+    /* One empty row above a heading (not at the very top), so it doesn't press against the text before it */
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror > :is(h1, h2, h3, h4, h5, h6):not(:first-child) { margin-top: 28px; }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror blockquote { margin: 0; }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper { height: 28px; }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper > .milkdown-icon { padding: 2px 0; }
+    /* Bullets, numbers and checkboxes get the sheet's own colour behind them, so a pattern dot never sits beside
+       a real bullet; --pp-sheet is what's under the text (the card, the page in full screen, or the Paper tint) */
+    [data-paper] .wr-rest.open .wr-crepe { --pp-sheet: var(--card); }
+    [data-paper] .wr-rest.open.full .wr-crepe { --pp-sheet: var(--pp-page); }
+    [data-paper="paper"] .wr-rest.open .wr-crepe, [data-paper="paper"] .wr-rest.open.full .wr-crepe { --pp-sheet: var(--pp-bg); }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper > .milkdown-icon { background: var(--pp-sheet); border-radius: 6px; }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror hr {
+      height: 28px; padding: 13px 0 14px; margin: 0; background-color: color-mix(in srgb, var(--text) 28%, transparent);
+    }
+    [data-paper="paper"] .wr-rest.open .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; }
+    [data-paper] .wr-rest.open > .wr-text { line-height: 28px; }
+    [data-paper] .wr-rest.open .wr-crepe .ProseMirror, [data-paper] .wr-rest.open > .wr-text {
+      background-image: var(--pp-img); background-size: var(--pp-size); background-position: var(--pp-ox) var(--pp-oy);
+    }
+    [data-paper="paper"] .wr-rest.open .wr-crepe .ProseMirror, [data-paper="paper"] .wr-rest.open > .wr-text {
+      background-color: var(--pp-bg); font-family: Georgia, 'Times New Roman', serif;
+    }
+    /* Full screen: the whole screen is the paper, under the header and footer too. The pattern moves from the text
+       onto the page and stays lined up with the text through --pp-x / --pp-y (set by makeWriter: the text area's
+       offset in the box, minus its scroll) */
+    [data-paper] .wr.wr-rest.open.full {
+      background-image: var(--pp-img); background-size: var(--pp-size);
+      background-position: calc(var(--pp-x, 0px) + var(--pp-ox)) calc(var(--pp-y, 0px) + var(--pp-oy));
+    }
+    [data-paper="paper"] .wr.wr-rest.open.full { background-color: var(--pp-bg); }
+    [data-paper] .wr.wr-rest.open.full .wr-crepe .ProseMirror, [data-paper] .wr.wr-rest.open.full .wr-foot { background: none; }
+    [data-paper="paper"] .wr.wr-rest.open.full .wr-types .jr-type:not(.active) { background: var(--pp-bg); }
+    [data-paper="paper"] .wr.wr-rest.open.full .wr-types .jr-type.active { background: color-mix(in srgb, var(--wr-tc) 12%, var(--pp-bg)); }
+    [data-paper] .wr.wr-rest.open.full .wr-crepe .ProseMirror { scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent; }
+    /* Full screen goes quiet while you type: the header, type pills, time range and footer fade out, and come back
+       when the pointer moves or one of them has focus */
+    .wr.wr-rest.open.full :is(.wr-head, .wr-types, .wr-meta, .wr-foot) { transition: opacity .4s ease; }
+    .wr.wr-rest.open.full.quiet :is(.wr-head, .wr-types, .wr-meta, .wr-foot):not(:focus-within) { opacity: 0; }
+    .wr.wr-rest.open.full.quiet, .wr.wr-rest.open.full.quiet * { cursor: none; }
+    @media (prefers-reduced-motion: reduce) { .wr.wr-rest.open.full :is(.wr-head, .wr-types, .wr-meta, .wr-foot) { transition: none; } }
+    /* The picker's small previews of each paper */
+    .paper-opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .paper-opt {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px 7px; color: var(--text);
+      font-family: var(--f-body); font-size: 12px; transition: border-color .15s;
+    }
+    .paper-opt:hover { border-color: var(--muted); }
+    .paper-opt.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+    .paper-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    /* The same choice from the writing box: a dots button in its header opens this menu */
+    .wr-head { position: relative; }
+    .wr-head-btn[aria-expanded="true"] { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .wr-paper-menu {
+      position: absolute; top: calc(100% - 6px); right: 12px; z-index: 210; width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+      padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+    }
+    .wr-paper-menu[hidden] { display: none; }
+    .wr-paper-label {
+      font-family: var(--f-head); font-size: 10px; font-weight: 700; letter-spacing: 1.3px;
+      text-transform: uppercase; color: var(--muted); margin: 0 2px 8px;
+    }
+    .paper-sw { width: 100%; max-width: 56px; height: 36px; border-radius: 6px; border: 1px solid var(--border); box-sizing: border-box; }
+    .paper-sw[data-p="dots"], .paper-sw[data-p="paper"] { background-image: radial-gradient(circle, var(--pp-ink) 0.9px, transparent 1.3px); background-size: 8px 8px; background-position: 2px 2px; }
+    .paper-sw[data-p="paper"] { --pp-ink: var(--pp-paper-ink); background-color: var(--pp-paper); }
+    .paper-sw[data-p="lines"] { background-image: linear-gradient(to bottom, transparent 7px, var(--pp-rule) 7px); background-size: 100% 8px; background-position: 0 2px; }
+    .paper-sw[data-p="grid"] { background-image: linear-gradient(to bottom, var(--pp-rule) 1px, transparent 1px), linear-gradient(to right, var(--pp-rule) 1px, transparent 1px); background-size: 8px 8px; background-position: 3px 3px; }
     .wr .milkdown .milkdown-toolbar, .jr-editbox .milkdown .milkdown-toolbar { background: var(--card); border: 1px solid var(--border); }
     .wr .milkdown .milkdown-toolbar .toolbar-item svg, .jr-editbox .milkdown .milkdown-toolbar .toolbar-item svg { color: var(--muted); fill: var(--muted); }
     .wr .milkdown .milkdown-toolbar .toolbar-item:hover svg, .jr-editbox .milkdown .milkdown-toolbar .toolbar-item:hover svg { color: var(--text); fill: var(--text); }
@@ -2243,6 +2463,7 @@
         <!-- Tip dot -->
         <circle class="ring-tip" id="ringTip" cx="242" cy="130" r="4" />
       </svg>
+      <div class="ring-arc" id="ringArc" aria-hidden="true"></div>
       <div class="ring-center">
         <div class="timer-display" id="timerDisplay">00:00:00</div>
         <div class="timer-state-label" id="timerStateLabel">idle</div>
@@ -2301,7 +2522,7 @@
       <div class="tp-now" id="tpNow" hidden></div>
       <div class="jr-composer wr wr-rest" id="tpWriter">
         <textarea class="wr-text" maxlength="5000" rows="1" placeholder="Write a note, idea or to-do…" aria-label="New journal entry"></textarea>
-        <span class="wr-key" aria-hidden="true">J</span>
+        <span class="wr-key" aria-hidden="true">N</span>
         <div class="wr-more">
           <div class="jr-comp-row">
             <button class="jr-type active" data-type="quick" style="--tc:var(--blue)">Note</button>
@@ -2341,6 +2562,16 @@
       <div class="theme-chips" id="themeChipsDark"></div>
       <div class="theme-group-label">Light</div>
       <div class="theme-chips" id="themeChipsLight"></div>
+      <div class="theme-group-label" id="paperLabel">Writing paper</div>
+      <div class="paper-opts" id="paperOpts" role="group" aria-labelledby="paperLabel"></div>
+      <label class="theme-follow">
+        <span>Gradient<small>Soft colour from the theme behind the page and on cards.</small></span>
+        <input type="checkbox" id="themeGradient">
+      </label>
+      <div class="theme-acc" id="themeAccent" hidden>
+        <span id="themeAccentLabel">Accent</span>
+        <div class="theme-acc-opts" id="themeAccentOpts" role="group" aria-labelledby="themeAccentLabel"></div>
+      </div>
       <label class="theme-follow">
         <span>Follow system light / dark<small id="themeFollowHint"></small></span>
         <input type="checkbox" id="themeFollow">
@@ -2501,7 +2732,7 @@
         <button class="jr-carry" id="jrCarry" hidden></button>
         <div class="jr-composer wr wr-rest" id="jrComposer">
           <textarea class="wr-text" id="jrText" maxlength="5000" rows="1" placeholder="Write a note, idea or to-do…" aria-label="New journal entry"></textarea>
-          <span class="wr-key" aria-hidden="true">J</span>
+          <span class="wr-key" aria-hidden="true">N</span>
           <div class="wr-more">
             <div class="jr-comp-row">
               <button class="jr-type active" data-type="quick" style="--tc:var(--blue)">Note</button>
@@ -3035,7 +3266,7 @@ function makeTheme(name, kind, c, f) {
       '--dial-inner': c.dialInner, '--dial-outer': c.bg, '--tick-major': c.tickMajor, '--tick-minor': c.tickMinor,
       '--ring-track': c.track, '--ring-grad-a': (c.gradient || [c.accent])[0], '--ring-grad-b': (c.gradient || [c.accent, c.accent])[1],
       '--chart-hit': c.hit, '--chart-below': c.below, '--chart-zero': c.zero, '--chart-grid': c.grid,
-      '--chart-goal': c.chartGoal || c.goal, '--chart-tip': c.tip,
+      '--chart-goal': c.chartGoal || c.goal, '--chart-tip': c.tip, '--grad-c': (c.gradient || [])[1] || c.hit,
       '--f-head': f.head, '--f-body': f.body, '--f-mono': f.mono,
     },
   };
@@ -3085,12 +3316,23 @@ const THEMES = {
     { head: FONT.nunito, body: FONT.nunito, mono: FONT.fira, url: fontUrl('Nunito:wght@400..900', 'Fira+Code:wght@400..600') }),
 };
 let activeTheme = null;
+// Accent styles for the theme picker's Gradient option: the main timer button and the timer ring.
+const ACCENTS = { solid: 'Solid', sheen: 'Sheen', analogous: 'Analogous', goal: 'Goal' };
+const RELATIVE_COLOR = CSS.supports('color', 'oklch(from red l c h)');
+// [from, to] for a base colour (a hex or var(); the result goes into CSS); keep in step with the [data-accent] CSS
+const ACCENT_PAIR = {
+  sheen: c => [`color-mix(in oklab, ${c} 80%, white)`, `color-mix(in oklab, ${c} 86%, black)`],
+  analogous: c => [c, RELATIVE_COLOR ? `oklch(from ${c} l c calc(h + 35))` : c],
+  // a ring that's already the goal colour (the Google ring while running) blends into the accent instead
+  goal: (c, t) => [c, t && c.toLowerCase() === t.vars['--green'].toLowerCase() ? t.vars['--blue'] : 'var(--green)'],
+};
 const statusDot    = $('statusDot');
 const authStatus   = $('authStatus');
 const errorBanner  = $('errorBanner');
 const timerDisplay = $('timerDisplay');
 const timerLabel   = $('timerStateLabel');
 const ringProgress = $('ringProgress');
+const ringArc = $('ringArc');
 const ringGlow     = $('ringGlow');
 const ringTip      = $('ringTip');
 const labelInput   = $('labelInput');
@@ -4436,6 +4678,8 @@ function makeWriter(root, { resting = false } = {}) {
   // The open box ("Quick capture"): header, type pills, the text, a meta row (session / time range), footer
   const head = Object.assign(document.createElement('div'), { className: 'wr-head' });
   head.innerHTML = `<i class="wr-dot"></i><span class="wr-title">Quick capture</span><span class="wr-sub"></span>
+    <button type="button" class="wr-head-btn wr-paper-btn" title="Writing paper" aria-label="Writing paper" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="13" cy="13" r="1.3"/></svg></button>
+    <div class="wr-paper-menu" role="group" aria-label="Writing paper" hidden><div class="wr-paper-label">Writing paper</div><div class="paper-opts"></div></div>
     <button type="button" class="wr-head-btn wr-full-btn" title="Full screen" aria-label="Full screen">⤢</button>
     <button type="button" class="wr-head-btn wr-close-btn" title="Close (Esc)" aria-label="Close">${WR_X_SVG(16)}</button>`;
   const sub = head.querySelector('.wr-sub');
@@ -4471,14 +4715,64 @@ function makeWriter(root, { resting = false } = {}) {
   w.setFull = on => {
     root.classList.toggle('full', on);
     document.body.classList.toggle('wr-full-open', on);
+    // Full screen: the type pills and the time range (meta row) sit in the footer row
+    if (on) foot.prepend(types, meta); else { head.after(types); foot.before(meta); }
     fullBtn.textContent = on ? '⤡' : '⤢';
     fullBtn.title = on ? 'Exit full screen (Esc)' : 'Full screen';
     fullBtn.setAttribute('aria-label', fullBtn.title);
     ta.style.height = '';
+    if (!on) w.setQuiet(false);
     w.sync();
     w.focus();
+    requestAnimationFrame(w.alignPaper);
   };
   fullBtn.addEventListener('click', () => w.setFull(!w.isFull()));
+  // Full screen with a paper: the page carries the pattern, so line it up with the text and follow its scroll
+  w.alignPaper = () => {
+    const pm = root.querySelector('.wr-crepe .ProseMirror');
+    if (!w.isFull() || !pm) return;
+    const r = root.getBoundingClientRect(), p = pm.getBoundingClientRect();
+    root.style.setProperty('--pp-x', `${p.left - r.left}px`);
+    root.style.setProperty('--pp-y', `${p.top - r.top - pm.scrollTop}px`);
+  };
+  new ResizeObserver(() => w.alignPaper()).observe(root);
+  root.addEventListener('scroll', w.alignPaper, true);   // the text scrolls inside the editor; scroll doesn't bubble
+  // Quiet while typing in full screen: after a second of writing the controls fade and the pointer hides; moving the
+  // pointer brings them back (events with no movement are skipped, as the browser sends those when the text scrolls
+  // under the pointer). The wait means one key and a reach for the mouse doesn't flicker everything away.
+  let quietT = null;
+  w.setQuiet = on => {
+    clearTimeout(quietT); quietT = null;
+    root.classList.toggle('quiet', on && w.isFull());
+  };
+  root.addEventListener('keydown', e => {
+    if (!w.isFull() || e.metaKey || e.ctrlKey || !(e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) return;
+    if (!quietT && !root.classList.contains('quiet')) quietT = setTimeout(() => w.setQuiet(true), 1000);
+  }, true);
+  root.addEventListener('pointermove', e => { if (e.movementX || e.movementY) w.setQuiet(false); });
+  // Paper menu (the same setting as the theme picker's Writing paper); stays open so papers can be compared
+  const paperBtn = head.querySelector('.wr-paper-btn');
+  const paperMenu = head.querySelector('.wr-paper-menu');
+  const paperOpts = paperMenu.querySelector('.paper-opts');
+  const fillPaper = () => { fillPaperOpts(paperOpts, () => { fillPaper(); paperOpts.querySelector('.on')?.focus(); }); };
+  w.setPaperMenu = on => {
+    if (on) fillPaper();
+    paperMenu.hidden = !on;
+    paperBtn.setAttribute('aria-expanded', on);
+  };
+  paperBtn.addEventListener('click', () => {
+    w.setPaperMenu(paperMenu.hidden);
+    if (!paperMenu.hidden) paperOpts.querySelector('.on')?.focus();
+  });
+  paperMenu.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault(); e.stopPropagation();
+    w.setPaperMenu(false);
+    paperBtn.focus();
+  });
+  root.addEventListener('pointerdown', e => {
+    if (!paperMenu.hidden && !e.target.closest('.wr-paper-menu, .wr-paper-btn')) w.setPaperMenu(false);
+  });
 
   w.setType = t => {
     w.type = JR_KIND[t] ? t : 'quick';
@@ -4558,6 +4852,7 @@ function makeWriter(root, { resting = false } = {}) {
     if (!rich) { host.remove(); enhancing = null; return false; }
     w.rich = rich;
     root.classList.add('rich');
+    w.alignPaper();
     host.addEventListener('keydown', e => {
       if (jrIsSaveKey(e)) { e.preventDefault(); e.stopPropagation(); w.save(); return; }
       const at = getSelection().anchorNode;
@@ -4572,6 +4867,7 @@ function makeWriter(root, { resting = false } = {}) {
     return true;
   })());
   w.close = () => {
+    w.setPaperMenu(false);
     if (w.isFull()) w.setFull(false);
     if (!resting || !root.classList.contains('open')) return;
     root.classList.remove('open');
@@ -4766,13 +5062,21 @@ function timeInputToMs(val) {
   return d.getTime();
 }
 
-// Panel beside the clock: J opens the writing box (the Journal tab's box when that tab is open)
+// N (or J, the older key) opens the writing box; F opens it straight in full screen, or takes an open box there.
+// The box beside the clock, or the Journal tab's box when that tab is open. Never while typing: any text field,
+// the note editors (contenteditable), a select, or mid-composition (accents, IME); nor with the theme picker open.
 document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ((k !== 'n' && k !== 'j' && k !== 'f') || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const active = document.activeElement;
-  const inInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
-  if ((e.key !== 'j' && e.key !== 'J') || inInput || e.metaKey || e.ctrlKey || e.altKey) return;
-  if ($('panel-journal').classList.contains('active') && !$('jrComposer').hidden) { e.preventDefault(); jrWriter.open(); }
-  else if ($('panel-timer').classList.contains('active') && !document.body.classList.contains('focus-mode')) { e.preventDefault(); tpWriter.open(); }
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
+  if (!$('themeSheet').hidden) return;
+  const w = $('panel-journal').classList.contains('active') && !$('jrComposer').hidden ? jrWriter
+    : $('panel-timer').classList.contains('active') && !document.body.classList.contains('focus-mode') ? tpWriter : null;
+  if (!w) return;
+  e.preventDefault();
+  w.open();
+  if (k === 'f' && !w.isFull()) w.setFull(true);
 });
 // Clicking elsewhere folds the box back to one line; the text stays as a draft
 document.addEventListener('pointerdown', e => {
@@ -5220,6 +5524,7 @@ function updateRing(secs) {
   const offset = RING_CIRC * (1 - fraction);
   ringProgress.style.strokeDashoffset = offset;
   ringGlow.style.strokeDashoffset = offset;
+  ringArc.style.setProperty('--ring-p', fraction);
 
   // Move tip dot to arc endpoint (no -π/2 offset — SVG rotation handles it)
   const angle = fraction * 2 * Math.PI;
@@ -5233,11 +5538,23 @@ function updateRing(secs) {
 function setRingColor(state) {
   const t = activeTheme || THEMES.current;
   const c = t.ring[state] || t.ring.idle;
-  const stroke = state === 'running' && t.gradient ? 'url(#ringGrad)' : c;
-  ringProgress.style.stroke = stroke;
-  ringGlow.style.stroke = stroke;
-  ringTip.style.fill = c;
-  ringTip.style.filter = `drop-shadow(0 0 5px ${c})`;
+  // paused stays one quiet colour in every accent style
+  const pair = state !== 'paused' && ACCENT_PAIR[document.documentElement.dataset.accent];
+  let tip = c;
+  if (pair) {   // accent style: .ring-arc draws the arc, the SVG stroke steps aside
+    const [a, b] = pair(c, t);
+    ringArc.style.setProperty('--ring-a', a);
+    ringArc.style.setProperty('--ring-b', b);
+    ringProgress.style.stroke = ringGlow.style.stroke = 'transparent';
+    tip = b;
+  } else {
+    const stroke = state === 'running' && t.gradient ? 'url(#ringGrad)' : c;
+    ringProgress.style.stroke = stroke;
+    ringGlow.style.stroke = stroke;
+  }
+  ringArc.hidden = !pair;
+  ringTip.style.fill = tip;
+  ringTip.style.filter = `drop-shadow(0 0 5px ${tip})`;
   syncPip();
   timerDisplay.style.textShadow = `0 0 40px ${c}22`;
 }
@@ -5327,6 +5644,7 @@ function startTimer() {
   writeCrashHeartbeat();
   scheduleEndTimer();
   unlockAlerts();
+  gaEvent('timer_start', { session_type: timerMode });
   const startLabel = labelInput.value.trim();
   if (startLabel) saveJournalEntry({ text: startLabel, type: 'pre' });
 }
@@ -5472,7 +5790,7 @@ document.querySelectorAll('.park-chip').forEach(chip => chip.addEventListener('c
 $('parkKeepBtn').addEventListener('click', keepGoing);
 $('parkSaveBtn').addEventListener('click', confirmPark);
 $('parkOverlay').addEventListener('click', e => { if (e.target === $('parkOverlay')) keepGoing(); });
-// Window capture so no other shortcut (Esc leaving focus mode, J opening the writing box) fires behind the sheet
+// Window capture so no other shortcut (Esc leaving focus mode, N / J / F opening the writing box) fires behind the sheet
 window.addEventListener('keydown', e => {
   if (!$('parkOverlay').classList.contains('show') || e.isComposing) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keepGoing(); }
@@ -5754,7 +6072,7 @@ $('sdOverlay').addEventListener('click', e => { if (e.target === $('sdOverlay'))
 window.addEventListener('keydown', e => {
   if (!$('sdOverlay').classList.contains('show') || e.isComposing) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeShutdownSheet(); }
-  else e.stopPropagation();   // typing works; page shortcuts (J, Esc for focus mode) are held back
+  else e.stopPropagation();   // typing works; page shortcuts (N / J / F, Esc for focus mode) are held back
 }, true);
 
 function resetRingToIdle() {
@@ -5764,6 +6082,7 @@ function resetRingToIdle() {
     updateDisplay(0);
     ringProgress.style.strokeDashoffset = `${RING_CIRC}`;
     ringGlow.style.strokeDashoffset = `${RING_CIRC}`;
+    ringArc.style.setProperty('--ring-p', 0);
     ringTip.style.opacity = '0';
   }
 }
@@ -5789,6 +6108,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
       updateDisplay(0);
       ringProgress.style.strokeDashoffset = `${RING_CIRC}`;
       ringGlow.style.strokeDashoffset = `${RING_CIRC}`;
+      ringArc.style.setProperty('--ring-p', 0);
       ringTip.style.opacity = '0';
       timerLabel.textContent = 'idle';
     }
@@ -6732,9 +7052,12 @@ const themeColorMeta = document.getElementById('themeColorMeta');
 const THEME_PREFS_KEY = 'dwt_theme_prefs';
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
-// prefs: id = manual pick; dark/light = picks used when following the system
+// prefs: id = manual pick; dark/light = picks used when following the system; gradient = mesh background on/off;
+// accent = timer button and ring style while the gradient is on (ACCENTS / ACCENT_PAIR, by THEMES);
+// paper = pattern inside the open writing box (PAPERS)
+const PAPERS = { plain: 'Plain', dots: 'Dots', lines: 'Lines', grid: 'Grid', paper: 'Paper' };
 function loadThemePrefs() {
-  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic' };
+  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain' };
   try {
     const p = JSON.parse(localStorage.getItem(THEME_PREFS_KEY));
     if (p && THEMES[p.id]) return { ...base, ...p };
@@ -6751,13 +7074,19 @@ function applyTheme(id) {
   for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v);
   if (t.kind === 'light') root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
   root.dataset.palette = id;
+  const gradient = themePrefs.gradient === true;
+  if (gradient) root.setAttribute('data-gradient', ''); else root.removeAttribute('data-gradient');
+  const accent = gradient && ACCENT_PAIR[themePrefs.accent] ? themePrefs.accent : 'solid';
+  if (accent === 'solid') root.removeAttribute('data-accent'); else root.dataset.accent = accent;
+  const paper = PAPERS[themePrefs.paper] ? themePrefs.paper : 'plain';
+  if (paper === 'plain') root.removeAttribute('data-paper'); else root.dataset.paper = paper;
   if (t.fontUrl) {
     let link = document.getElementById('themeFonts');
     if (!link) { link = document.createElement('link'); link.id = 'themeFonts'; link.rel = 'stylesheet'; document.head.appendChild(link); }
     if (link.href !== t.fontUrl) link.href = t.fontUrl;
   }
   themeColorMeta.content = t.meta;
-  try { localStorage.setItem('dwt_theme_paint', JSON.stringify({ vars: t.vars, light: t.kind === 'light', meta: t.meta, fontUrl: t.fontUrl })); } catch { }
+  try { localStorage.setItem('dwt_theme_paint', JSON.stringify({ vars: t.vars, light: t.kind === 'light', meta: t.meta, fontUrl: t.fontUrl, gradient, accent })); } catch { }
   activeTheme = t;
   setRingColor(timerState);
   syncPipTheme();
@@ -6805,6 +7134,24 @@ function syncPipTheme(win = window.documentPictureInPicture?.window) {
   syncPip();
 }
 
+// The paper buttons, in the theme picker and in the writing box's paper menu; after() runs once a pick is saved
+function fillPaperOpts(wrap, after) {
+  const cur = PAPERS[themePrefs.paper] ? themePrefs.paper : 'plain';
+  wrap.replaceChildren();
+  Object.entries(PAPERS).forEach(([v, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'paper-opt' + (v === cur ? ' on' : '');
+    b.setAttribute('aria-pressed', v === cur);
+    const sw = document.createElement('span');
+    sw.className = 'paper-sw';
+    sw.dataset.p = v;
+    b.append(sw, label);
+    b.addEventListener('click', () => { setThemePrefs({ ...themePrefs, paper: v }); after?.(); });
+    wrap.appendChild(b);
+  });
+}
+
 function renderThemePicker() {
   const activeId = resolvedThemeId();
   [['dark', 'themeChipsDark'], ['light', 'themeChipsLight']].forEach(([kind, elId]) => {
@@ -6832,6 +7179,24 @@ function renderThemePicker() {
       wrap.appendChild(chip);
     });
   });
+  fillPaperOpts($('paperOpts'));
+  $('themeGradient').checked = themePrefs.gradient === true;
+  $('themeAccent').hidden = themePrefs.gradient !== true;
+  const accOpts = $('themeAccentOpts');
+  accOpts.replaceChildren();
+  Object.entries(ACCENTS).forEach(([v, label]) => {
+    const on = (ACCENT_PAIR[themePrefs.accent] ? themePrefs.accent : 'solid') === v;
+    const b = document.createElement('button');
+    b.className = 'theme-acc-opt' + (on ? ' on' : '');
+    b.setAttribute('aria-pressed', on);
+    const sw = document.createElement('span');
+    sw.className = 'theme-acc-sw';
+    const [a, z] = ACCENT_PAIR[v]?.('var(--blue)') || ['var(--blue)', 'var(--blue)'];
+    sw.style.background = `linear-gradient(135deg, ${a}, ${z})`;
+    b.append(sw, label);
+    b.addEventListener('click', () => setThemePrefs({ ...themePrefs, accent: v }));
+    accOpts.appendChild(b);
+  });
   $('themeFollow').checked = themePrefs.follow;
   $('themeFollowHint').textContent = themePrefs.follow
     ? `Night: ${THEMES[themePrefs.dark].name} · Day: ${THEMES[themePrefs.light].name}. Tap a theme to set it for night or day.`
@@ -6844,6 +7209,7 @@ themeToggle.addEventListener('click', openThemeSheet);
 $('themeSheetClose').addEventListener('click', closeThemeSheet);
 $('themeSheet').addEventListener('click', e => { if (e.target.id === 'themeSheet') closeThemeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('themeSheet').hidden) closeThemeSheet(); });
+$('themeGradient').addEventListener('change', e => setThemePrefs({ ...themePrefs, gradient: e.target.checked }));
 $('themeFollow').addEventListener('change', e => {
   const follow = e.target.checked;
   const cur = THEMES[themePrefs.id];
