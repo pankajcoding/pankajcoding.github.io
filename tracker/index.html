@@ -1877,70 +1877,89 @@
     .wr-crepe .ProseMirror, .wr-text { caret-color: var(--blue); }
     .wr-rest.open.full .wr-crepe, .wr-rest.open.full .wr-crepe .milkdown { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .wr-rest.open.full .wr-crepe .ProseMirror { flex: 1; max-height: none; font-size: 17px; }
-    /* Writing paper (theme picker → Writing paper): a pattern inside the text area of the open box only, normal or
-       full screen. Every line gets a 28px rhythm so it sits on a row. The sheet sits 10px in from both sides of
-       the box (the editor's usual -10px margin would push a filled sheet past the box's left edge). */
+    /* Writing paper (theme picker or the box's dots menu): a Pattern and a paper Colour, set apart. The pattern sits
+       inside the text area of the open box; in full screen it covers the page (below). <html> carries data-paper
+       (the pattern, left off for Plain), data-paper-color (left off for Page) and data-sheet when either is on.
+       Every line gets a 28px rhythm so it sits on a row. The sheet sits 10px in from both sides of the box (the
+       editor's usual -10px margin would push a filled sheet past the box's left edge). */
     :root {
       --pp-ink: color-mix(in srgb, var(--text) 24%, transparent);
       --pp-rule: color-mix(in srgb, var(--text) 11%, transparent);
-      /* Paper keeps colours of its own, not the theme's: warm charcoal in dark themes, cream in light ones */
-      --pp-paper: #26221c; --pp-paper-ink: rgba(236, 220, 190, 0.22);
-      --pp-paper-text: #ece4d4; --pp-paper-muted: #b3a892; --pp-paper-line: #3d372d;
-      /* The full-screen page doesn't take the theme's tinted background either: neutral dark here, white in light themes */
+      /* Margin pattern: blue rules and a red double margin, like a legal pad */
+      --pp-blue: rgba(130, 160, 225, 0.24); --pp-red: rgba(235, 110, 110, 0.45);
+      /* The full-screen page doesn't take the theme's tinted background: neutral dark here, white in light themes */
       --pp-page: #17171a;
     }
-    [data-theme="light"] {
-      --pp-paper: #fbf7ee; --pp-paper-ink: rgba(110, 88, 55, 0.42); --pp-page: #ffffff;
-      --pp-paper-text: #2b2620; --pp-paper-muted: #6e6455; --pp-paper-line: #e3d8c2;
+    [data-theme="light"] { --pp-page: #ffffff; --pp-blue: rgba(60, 100, 170, 0.25); --pp-red: rgba(205, 60, 60, 0.45); }
+    /* Paper colours: each has a dark shade (here) and a light one (below) with its own ink, dots and rules, chosen by
+       the theme being dark or light. They work on any element, so the picker's swatches use them too. */
+    [data-paper-color="cream"] { --pc-bg: #26221c; --pc-dot: rgba(236,220,190,0.22); --pc-rule: rgba(236,220,190,0.12); --pc-text: #ece4d4; --pc-muted: #b3a892; --pc-line: #3d372d; }
+    [data-paper-color="ivory"] { --pc-bg: #1d1e20; --pc-dot: rgba(220,220,215,0.18); --pc-rule: rgba(220,220,215,0.10); --pc-text: #e6e6e1; --pc-muted: #a9aaa4; --pc-line: #333437; }
+    [data-paper-color="sky"]   { --pc-bg: #161c28; --pc-dot: rgba(190,205,235,0.20); --pc-rule: rgba(190,205,235,0.11); --pc-text: #dfe6f3; --pc-muted: #9eabc4; --pc-line: #2a3345; }
+    [data-paper-color="sage"]  { --pc-bg: #1a201b; --pc-dot: rgba(200,225,195,0.18); --pc-rule: rgba(200,225,195,0.10); --pc-text: #e0eadb; --pc-muted: #a3b29e; --pc-line: #2c362d; }
+    :is([data-theme="light"][data-paper-color="cream"], [data-theme="light"] [data-paper-color="cream"]) { --pc-bg: #fbf7ee; --pc-dot: rgba(110,88,55,0.42); --pc-rule: rgba(110,88,55,0.20); --pc-text: #2b2620; --pc-muted: #6e6455; --pc-line: #e3d8c2; }
+    :is([data-theme="light"][data-paper-color="ivory"], [data-theme="light"] [data-paper-color="ivory"]) { --pc-bg: #fffdf8; --pc-dot: rgba(120,105,80,0.34); --pc-rule: rgba(120,105,80,0.18); --pc-text: #26231e; --pc-muted: #6b665c; --pc-line: #ebe6da; }
+    :is([data-theme="light"][data-paper-color="sky"], [data-theme="light"] [data-paper-color="sky"])     { --pc-bg: #f1f5fb; --pc-dot: rgba(60,80,120,0.32); --pc-rule: rgba(60,80,120,0.16); --pc-text: #1b2333; --pc-muted: #5d6880; --pc-line: #dbe3ef; }
+    :is([data-theme="light"][data-paper-color="sage"], [data-theme="light"] [data-paper-color="sage"])   { --pc-bg: #eef3ea; --pc-dot: rgba(70,95,60,0.36); --pc-rule: rgba(70,95,60,0.18); --pc-text: #1f2a1c; --pc-muted: #5e6b58; --pc-line: #d9e2d2; }
+    [data-paper-color] { --pp-ink: var(--pc-dot); --pp-rule: var(--pc-rule); --pp-bg: var(--pc-bg); }
+    /* A paper colour brings its own ink. The text takes it in the box; in full screen everything on the page does
+       (header, pills, footer), by swapping the theme's text, muted and border colours */
+    [data-paper-color] .wr-rest.open .wr-crepe, [data-paper-color] .wr-rest.open > .wr-text,
+    [data-paper-color] .wr.wr-rest.open.full {
+      --text: var(--pc-text); --muted: var(--pc-muted); --border: var(--pc-line); color: var(--text);
     }
-    [data-paper="paper"] { --pp-ink: var(--pp-paper-ink); --pp-bg: var(--pp-paper); }
-    /* Paper's own ink: soft cream on charcoal, dark brown on cream. The text takes it in the box; in full screen
-       everything on the page does (header, pills, footer), by swapping the theme's text, muted and border colours */
-    [data-paper="paper"] .wr-rest.open .wr-crepe, [data-paper="paper"] .wr-rest.open > .wr-text,
-    [data-paper="paper"] .wr.wr-rest.open.full {
-      --text: var(--pp-paper-text); --muted: var(--pp-paper-muted); --border: var(--pp-paper-line); color: var(--text);
-    }
-    /* Each paper as one background: image, tile size, and offset from the text area's top-left */
-    [data-paper="dots"], [data-paper="paper"] {
+    /* Each pattern as one background: image, tile size, and offset from the text area's top-left */
+    [data-paper="dots"] {
       --pp-img: radial-gradient(circle, var(--pp-ink) 1.1px, transparent 1.6px); --pp-size: 24px 28px; --pp-ox: -4px; --pp-oy: 8px;
     }
     [data-paper="lines"] {
       --pp-img: linear-gradient(to bottom, transparent 27px, var(--pp-rule) 27px); --pp-size: 100% 28px; --pp-ox: 0px; --pp-oy: 2px;
     }
+    [data-paper="margin"] {
+      --pp-img: linear-gradient(to bottom, transparent 27px, var(--pp-blue) 27px); --pp-size: 100% 28px; --pp-ox: 0px; --pp-oy: 2px;
+    }
     [data-paper="grid"] {
       --pp-img: linear-gradient(to bottom, var(--pp-rule) 1px, transparent 1px), linear-gradient(to right, var(--pp-rule) 1px, transparent 1px);
       --pp-size: 28px 28px; --pp-ox: 8px; --pp-oy: 2px;
     }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror,
-    [data-paper] .wr-rest.open > .wr-text { background-attachment: local; border-radius: 10px; }
-    [data-paper] .wr-rest.open > .wr-crepe { margin-left: 10px; margin-right: 10px; }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror { padding-left: 20px; padding-right: 20px; }
-    [data-paper] .wr-rest.open.is-todo .wr-crepe .ProseMirror { padding-left: 38px; }
-    [data-paper] .wr-rest.open.is-todo > .wr-crepe::before { left: 14px; top: 8px; }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror p { line-height: 28px; padding: 0; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror,
+    [data-sheet] .wr-rest.open > .wr-text { background-attachment: local; border-radius: 10px; }
+    [data-sheet] .wr-rest.open > .wr-crepe { margin-left: 10px; margin-right: 10px; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror { padding-left: 20px; padding-right: 20px; }
+    [data-sheet] .wr-rest.open.is-todo .wr-crepe .ProseMirror { padding-left: 38px; }
+    [data-sheet] .wr-rest.open.is-todo > .wr-crepe::before { left: 14px; top: 8px; }
+    /* Margin: the red double line runs down the sheet's left side and the text starts to the right of it */
+    [data-paper="margin"] .wr-rest.open > .wr-crepe::after {
+      content: ''; position: absolute; top: 0; bottom: 0; left: 22px; width: 3px; pointer-events: none;
+      border-left: 1px solid var(--pp-red); border-right: 1px solid var(--pp-red);
+    }
+    [data-paper="margin"] .wr-rest.open .wr-crepe .ProseMirror { padding-left: 40px; }
+    [data-paper="margin"] .wr-rest.open.is-todo .wr-crepe .ProseMirror { padding-left: 58px; }
+    [data-paper="margin"] .wr-rest.open.is-todo > .wr-crepe::before { left: 34px; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror p { line-height: 28px; padding: 0; }
     /* Every other block keeps the rhythm too: headings one row each (no margins), quotes without margins,
        list bullets and checkboxes 28px tall instead of 32, the divider one row */
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { line-height: 28px; margin: 0; padding: 0; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { line-height: 28px; margin: 0; padding: 0; }
     /* One empty row above a heading (not at the very top), so it doesn't press against the text before it */
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror > :is(h1, h2, h3, h4, h5, h6):not(:first-child) { margin-top: 28px; }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror blockquote { margin: 0; }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper { height: 28px; }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper > .milkdown-icon { padding: 2px 0; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror > :is(h1, h2, h3, h4, h5, h6):not(:first-child) { margin-top: 28px; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror blockquote { margin: 0; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper { height: 28px; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper > .milkdown-icon { padding: 2px 0; }
     /* Bullets, numbers and checkboxes get the sheet's own colour behind them, so a pattern dot never sits beside
-       a real bullet; --pp-sheet is what's under the text (the card, the page in full screen, or the Paper tint) */
-    [data-paper] .wr-rest.open .wr-crepe { --pp-sheet: var(--card); }
-    [data-paper] .wr-rest.open.full .wr-crepe { --pp-sheet: var(--pp-page); }
-    [data-paper="paper"] .wr-rest.open .wr-crepe, [data-paper="paper"] .wr-rest.open.full .wr-crepe { --pp-sheet: var(--pp-bg); }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper > .milkdown-icon { background: var(--pp-sheet); border-radius: 6px; }
-    [data-paper] .wr-rest.open .wr-crepe .ProseMirror hr {
+       a real bullet; --pp-sheet is what's under the text (the card, the page in full screen, or the paper colour) */
+    [data-sheet] .wr-rest.open .wr-crepe { --pp-sheet: var(--card); }
+    [data-sheet] .wr-rest.open.full .wr-crepe { --pp-sheet: var(--pp-page); }
+    [data-paper-color] .wr-rest.open .wr-crepe, [data-paper-color] .wr-rest.open.full .wr-crepe { --pp-sheet: var(--pp-bg); }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror li .label-wrapper > .milkdown-icon { background: var(--pp-sheet) content-box; border-radius: 6px; }
+    [data-sheet] .wr-rest.open .wr-crepe .ProseMirror hr {
       height: 28px; padding: 13px 0 14px; margin: 0; background-color: color-mix(in srgb, var(--text) 28%, transparent);
     }
-    [data-paper="paper"] .wr-rest.open .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; }
-    [data-paper] .wr-rest.open > .wr-text { line-height: 28px; }
+    [data-paper-color] .wr-rest.open .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; }
+    [data-sheet] .wr-rest.open > .wr-text { line-height: 28px; }
     [data-paper] .wr-rest.open .wr-crepe .ProseMirror, [data-paper] .wr-rest.open > .wr-text {
       background-image: var(--pp-img); background-size: var(--pp-size); background-position: var(--pp-ox) var(--pp-oy);
     }
-    [data-paper="paper"] .wr-rest.open .wr-crepe .ProseMirror, [data-paper="paper"] .wr-rest.open > .wr-text {
+    [data-paper-color] .wr-rest.open .wr-crepe .ProseMirror, [data-paper-color] .wr-rest.open > .wr-text {
       background-color: var(--pp-bg); font-family: Georgia, 'Times New Roman', serif;
     }
     /* Full screen: the whole screen is the paper, under the header and footer too. The pattern moves from the text
@@ -1950,18 +1969,22 @@
       background-image: var(--pp-img); background-size: var(--pp-size);
       background-position: calc(var(--pp-x, 0px) + var(--pp-ox)) calc(var(--pp-y, 0px) + var(--pp-oy));
     }
-    [data-paper="paper"] .wr.wr-rest.open.full { background-color: var(--pp-bg); }
-    [data-paper] .wr.wr-rest.open.full .wr-crepe .ProseMirror, [data-paper] .wr.wr-rest.open.full .wr-foot { background: none; }
-    [data-paper="paper"] .wr.wr-rest.open.full .wr-types .jr-type:not(.active) { background: var(--pp-bg); }
-    [data-paper="paper"] .wr.wr-rest.open.full .wr-types .jr-type.active { background: color-mix(in srgb, var(--wr-tc) 12%, var(--pp-bg)); }
-    [data-paper] .wr.wr-rest.open.full .wr-crepe .ProseMirror { scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent; }
+    [data-paper-color] .wr.wr-rest.open.full { background-color: var(--pp-bg); }
+    [data-sheet] .wr.wr-rest.open.full .wr-crepe .ProseMirror, [data-sheet] .wr.wr-rest.open.full .wr-foot { background: none; }
+    [data-paper-color] .wr.wr-rest.open.full .wr-types .jr-type:not(.active) { background: var(--pp-bg); }
+    [data-paper-color] .wr.wr-rest.open.full .wr-types .jr-type.active { background: color-mix(in srgb, var(--wr-tc) 12%, var(--pp-bg)); }
+    [data-sheet] .wr.wr-rest.open.full .wr-crepe .ProseMirror { scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent; }
     /* Full screen goes quiet while you type: the header, type pills, time range and footer fade out, and come back
        when the pointer moves or one of them has focus */
     .wr.wr-rest.open.full :is(.wr-head, .wr-types, .wr-meta, .wr-foot) { transition: opacity .4s ease; }
     .wr.wr-rest.open.full.quiet :is(.wr-head, .wr-types, .wr-meta, .wr-foot):not(:focus-within) { opacity: 0; }
     .wr.wr-rest.open.full.quiet, .wr.wr-rest.open.full.quiet * { cursor: none; }
     @media (prefers-reduced-motion: reduce) { .wr.wr-rest.open.full :is(.wr-head, .wr-types, .wr-meta, .wr-foot) { transition: none; } }
-    /* The picker's small previews of each paper */
+    /* The picker's small previews: a row of patterns, then a row of paper colours */
+    .paper-sub {
+      font-family: var(--f-body); font-size: 11.5px; color: var(--muted); margin: 0 2px 6px;
+    }
+    .paper-sub + .paper-opts { margin-bottom: 10px; }
     .paper-opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     .paper-opt {
       display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; cursor: pointer;
@@ -1975,7 +1998,7 @@
     .wr-head { position: relative; }
     .wr-head-btn[aria-expanded="true"] { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
     .wr-paper-menu {
-      position: absolute; top: calc(100% - 6px); right: 12px; z-index: 210; width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+      position: absolute; top: calc(100% - 6px); right: 12px; z-index: 210; width: min(340px, calc(100vw - 24px)); box-sizing: border-box;
       padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       box-shadow: 0 12px 32px rgba(0,0,0,0.22);
     }
@@ -1984,11 +2007,16 @@
       font-family: var(--f-head); font-size: 10px; font-weight: 700; letter-spacing: 1.3px;
       text-transform: uppercase; color: var(--muted); margin: 0 2px 8px;
     }
-    .paper-sw { width: 100%; max-width: 56px; height: 36px; border-radius: 6px; border: 1px solid var(--border); box-sizing: border-box; }
-    .paper-sw[data-p="dots"], .paper-sw[data-p="paper"] { background-image: radial-gradient(circle, var(--pp-ink) 0.9px, transparent 1.3px); background-size: 8px 8px; background-position: 2px 2px; }
-    .paper-sw[data-p="paper"] { --pp-ink: var(--pp-paper-ink); background-color: var(--pp-paper); }
+    .paper-sw { width: 100%; max-width: 56px; height: 36px; border-radius: 6px; border: 1px solid var(--border); box-sizing: border-box; background-color: var(--card); }
+    .paper-sw[data-p="dots"] { background-image: radial-gradient(circle, var(--pp-ink) 0.9px, transparent 1.3px); background-size: 8px 8px; background-position: 2px 2px; }
     .paper-sw[data-p="lines"] { background-image: linear-gradient(to bottom, transparent 7px, var(--pp-rule) 7px); background-size: 100% 8px; background-position: 0 2px; }
+    .paper-sw[data-p="margin"] {
+      background-image: linear-gradient(to right, transparent 8px, var(--pp-red) 8px 9px, transparent 9px 11px, var(--pp-red) 11px 12px, transparent 12px),
+        linear-gradient(to bottom, transparent 7px, var(--pp-blue) 7px);
+      background-size: 100% 100%, 100% 8px; background-position: 0 0, 0 2px;
+    }
     .paper-sw[data-p="grid"] { background-image: linear-gradient(to bottom, var(--pp-rule) 1px, transparent 1px), linear-gradient(to right, var(--pp-rule) 1px, transparent 1px); background-size: 8px 8px; background-position: 3px 3px; }
+    .paper-sw[data-paper-color] { background-color: var(--pc-bg); border-color: var(--pc-line); background-image: radial-gradient(circle, var(--pc-dot) 0.9px, transparent 1.3px); background-size: 8px 8px; background-position: 2px 2px; }
     .wr .milkdown .milkdown-toolbar, .jr-editbox .milkdown .milkdown-toolbar { background: var(--card); border: 1px solid var(--border); }
     .wr .milkdown .milkdown-toolbar .toolbar-item svg, .jr-editbox .milkdown .milkdown-toolbar .toolbar-item svg { color: var(--muted); fill: var(--muted); }
     .wr .milkdown .milkdown-toolbar .toolbar-item:hover svg, .jr-editbox .milkdown .milkdown-toolbar .toolbar-item:hover svg { color: var(--text); fill: var(--text); }
@@ -2563,7 +2591,7 @@
       <div class="theme-group-label">Light</div>
       <div class="theme-chips" id="themeChipsLight"></div>
       <div class="theme-group-label" id="paperLabel">Writing paper</div>
-      <div class="paper-opts" id="paperOpts" role="group" aria-labelledby="paperLabel"></div>
+      <div id="paperOpts"></div>
       <label class="theme-follow">
         <span>Gradient<small>Soft colour from the theme behind the page and on cards.</small></span>
         <input type="checkbox" id="themeGradient">
@@ -4679,7 +4707,7 @@ function makeWriter(root, { resting = false } = {}) {
   const head = Object.assign(document.createElement('div'), { className: 'wr-head' });
   head.innerHTML = `<i class="wr-dot"></i><span class="wr-title">Quick capture</span><span class="wr-sub"></span>
     <button type="button" class="wr-head-btn wr-paper-btn" title="Writing paper" aria-label="Writing paper" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="13" cy="13" r="1.3"/></svg></button>
-    <div class="wr-paper-menu" role="group" aria-label="Writing paper" hidden><div class="wr-paper-label">Writing paper</div><div class="paper-opts"></div></div>
+    <div class="wr-paper-menu" role="group" aria-label="Writing paper" hidden><div class="wr-paper-label">Writing paper</div><div class="wr-paper-body"></div></div>
     <button type="button" class="wr-head-btn wr-full-btn" title="Full screen" aria-label="Full screen">⤢</button>
     <button type="button" class="wr-head-btn wr-close-btn" title="Close (Esc)" aria-label="Close">${WR_X_SVG(16)}</button>`;
   const sub = head.querySelector('.wr-sub');
@@ -4737,23 +4765,18 @@ function makeWriter(root, { resting = false } = {}) {
   };
   new ResizeObserver(() => w.alignPaper()).observe(root);
   root.addEventListener('scroll', w.alignPaper, true);   // the text scrolls inside the editor; scroll doesn't bubble
-  // Quiet while typing in full screen: after a second of writing the controls fade and the pointer hides; moving the
-  // pointer brings them back (events with no movement are skipped, as the browser sends those when the text scrolls
-  // under the pointer). The wait means one key and a reach for the mouse doesn't flicker everything away.
-  let quietT = null;
-  w.setQuiet = on => {
-    clearTimeout(quietT); quietT = null;
-    root.classList.toggle('quiet', on && w.isFull());
-  };
+  // Quiet while typing in full screen: a key that writes fades the controls (pills included) and hides the pointer;
+  // moving the pointer brings them back (events with no movement are skipped, as the browser sends those when the
+  // text scrolls under the pointer)
+  w.setQuiet = on => root.classList.toggle('quiet', on && w.isFull());
   root.addEventListener('keydown', e => {
-    if (!w.isFull() || e.metaKey || e.ctrlKey || !(e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) return;
-    if (!quietT && !root.classList.contains('quiet')) quietT = setTimeout(() => w.setQuiet(true), 1000);
+    if (w.isFull() && !e.metaKey && !e.ctrlKey && (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) w.setQuiet(true);
   }, true);
   root.addEventListener('pointermove', e => { if (e.movementX || e.movementY) w.setQuiet(false); });
   // Paper menu (the same setting as the theme picker's Writing paper); stays open so papers can be compared
   const paperBtn = head.querySelector('.wr-paper-btn');
   const paperMenu = head.querySelector('.wr-paper-menu');
-  const paperOpts = paperMenu.querySelector('.paper-opts');
+  const paperOpts = paperMenu.querySelector('.wr-paper-body');
   const fillPaper = () => { fillPaperOpts(paperOpts, () => { fillPaper(); paperOpts.querySelector('.on')?.focus(); }); };
   w.setPaperMenu = on => {
     if (on) fillPaper();
@@ -7054,10 +7077,19 @@ const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
 // prefs: id = manual pick; dark/light = picks used when following the system; gradient = mesh background on/off;
 // accent = timer button and ring style while the gradient is on (ACCENTS / ACCENT_PAIR, by THEMES);
-// paper = pattern inside the open writing box (PAPERS)
-const PAPERS = { plain: 'Plain', dots: 'Dots', lines: 'Lines', grid: 'Grid', paper: 'Paper' };
+// paper = pattern in the open writing box (PAPERS); paperColor = its paper colour (PAPER_COLORS: [light name, dark name])
+const PAPERS = { plain: 'Plain', dots: 'Dots', lines: 'Lines', margin: 'Margin', grid: 'Grid' };
+const PAPER_COLORS = { none: ['Page', 'Page'], cream: ['Cream', 'Charcoal'], ivory: ['Ivory', 'Graphite'], sky: ['Sky', 'Ink'], sage: ['Sage', 'Sage'] };
+// The paper settings, valid ones only; the old single "Paper" choice reads as Dots on Cream
+const paperPrefs = () => {
+  const old = themePrefs.paper === 'paper';
+  return {
+    paper: old ? 'dots' : PAPERS[themePrefs.paper] ? themePrefs.paper : 'plain',
+    paperColor: PAPER_COLORS[themePrefs.paperColor] && themePrefs.paperColor !== 'none' ? themePrefs.paperColor : old ? 'cream' : 'none',
+  };
+};
 function loadThemePrefs() {
-  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain' };
+  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none' };
   try {
     const p = JSON.parse(localStorage.getItem(THEME_PREFS_KEY));
     if (p && THEMES[p.id]) return { ...base, ...p };
@@ -7078,8 +7110,10 @@ function applyTheme(id) {
   if (gradient) root.setAttribute('data-gradient', ''); else root.removeAttribute('data-gradient');
   const accent = gradient && ACCENT_PAIR[themePrefs.accent] ? themePrefs.accent : 'solid';
   if (accent === 'solid') root.removeAttribute('data-accent'); else root.dataset.accent = accent;
-  const paper = PAPERS[themePrefs.paper] ? themePrefs.paper : 'plain';
+  const { paper, paperColor } = paperPrefs();
   if (paper === 'plain') root.removeAttribute('data-paper'); else root.dataset.paper = paper;
+  if (paperColor === 'none') root.removeAttribute('data-paper-color'); else root.dataset.paperColor = paperColor;
+  root.toggleAttribute('data-sheet', paper !== 'plain' || paperColor !== 'none');
   if (t.fontUrl) {
     let link = document.getElementById('themeFonts');
     if (!link) { link = document.createElement('link'); link.id = 'themeFonts'; link.rel = 'stylesheet'; document.head.appendChild(link); }
@@ -7134,22 +7168,34 @@ function syncPipTheme(win = window.documentPictureInPicture?.window) {
   syncPip();
 }
 
-// The paper buttons, in the theme picker and in the writing box's paper menu; after() runs once a pick is saved
+// The paper buttons, in the theme picker and in the writing box's paper menu: a Pattern row and a Colour row (colour
+// names follow the theme: Cream in light themes is Charcoal in dark ones). after() runs once a pick is saved.
 function fillPaperOpts(wrap, after) {
-  const cur = PAPERS[themePrefs.paper] ? themePrefs.paper : 'plain';
-  wrap.replaceChildren();
-  Object.entries(PAPERS).forEach(([v, label]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'paper-opt' + (v === cur ? ' on' : '');
-    b.setAttribute('aria-pressed', v === cur);
-    const sw = document.createElement('span');
-    sw.className = 'paper-sw';
-    sw.dataset.p = v;
-    b.append(sw, label);
-    b.addEventListener('click', () => { setThemePrefs({ ...themePrefs, paper: v }); after?.(); });
-    wrap.appendChild(b);
-  });
+  const cur = paperPrefs();
+  const dark = (activeTheme || THEMES.current).kind !== 'light';
+  const row = (label, entries, key, swatch) => {
+    const sub = Object.assign(document.createElement('div'), { className: 'paper-sub', textContent: label });
+    const grid = Object.assign(document.createElement('div'), { className: 'paper-opts' });
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', label);
+    entries.forEach(([v, name]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'paper-opt' + (v === cur[key] ? ' on' : '');
+      b.setAttribute('aria-pressed', v === cur[key]);
+      const sw = Object.assign(document.createElement('span'), { className: 'paper-sw' });
+      swatch(sw, v);
+      b.append(sw, name);
+      b.addEventListener('click', () => { setThemePrefs({ ...themePrefs, ...cur, [key]: v }); after?.(); });
+      grid.appendChild(b);
+    });
+    return [sub, grid];
+  };
+  wrap.replaceChildren(
+    ...row('Pattern', Object.entries(PAPERS), 'paper', (sw, v) => { sw.dataset.p = v; }),
+    ...row('Colour', Object.entries(PAPER_COLORS).map(([v, names]) => [v, names[dark ? 1 : 0]]), 'paperColor',
+      (sw, v) => { if (v !== 'none') sw.dataset.paperColor = v; }),
+  );
 }
 
 function renderThemePicker() {
