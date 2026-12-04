@@ -1672,6 +1672,108 @@
       letter-spacing: 0.5px; text-align: left; cursor: pointer;
     }
     .journal-open-link:hover { color: var(--text); }
+    /* Prompts: the question strip in the open box, the invitation beside the clock, the library sheet */
+    .wr-pbtn {
+      height: 30px; min-width: 30px; padding: 0 8px; flex-shrink: 0; border: 0; border-radius: 8px; background: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--muted); font-family: var(--f-body); font-size: 13px; font-weight: 500;
+    }
+    .wr-pbtn:hover, .wr-pbtn:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .wr-head-btn[aria-pressed="true"] { color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+    /* Dictation: the mic turns red while listening; a bar under the text shows words still being heard */
+    .wr-head-btn.wr-mic-btn[aria-pressed="true"] { color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); }
+    .wr-head-btn[hidden] { display: none; }
+    .wr-dict { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 20px 8px; font-size: 13px; color: var(--muted); }
+    .wr-dict[hidden], .wr-rest:not(.open) .wr-dict { display: none; }
+    .wr-dict span { flex-shrink: 0; }
+    .wr-dict-mode { display: contents; }
+    .wr-dict-tag, .wr-dict-dl {
+      flex-shrink: 0; height: 22px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center;
+      font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.3px; white-space: nowrap;
+    }
+    .wr-dict-tag { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
+    .wr-dict-dl { border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; }
+    .wr-dict-dl:hover, .wr-dict-dl:focus-visible { color: var(--text); border-color: var(--muted); }
+    .wr-dict-lang {
+      flex-shrink: 0; height: 26px; padding: 0 4px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+      background: var(--card); color: var(--text); font-family: var(--f-body); font-size: 12px; font-weight: 500;
+    }
+    .wr-dict em { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-style: italic; }
+    .wr-dict-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--red); animation: wrPulse 1.2s ease-in-out infinite; }
+    @keyframes wrPulse { 50% { opacity: 0.3; } }
+    @media (prefers-reduced-motion: reduce) { .wr-dict-dot { animation: none; } }
+    .wr-prompt {
+      display: flex; align-items: flex-start; gap: 2px; margin: 14px 20px 0; padding: 12px 8px 12px 14px;
+      border-radius: 12px; background: color-mix(in srgb, var(--blue) 10%, var(--card));
+    }
+    .wr-prompt[hidden], .wr-rest:not(.open) .wr-prompt { display: none; }
+    .wr-pq, .tp-invite { display: flex; flex-direction: column; }
+    .wr-pq { flex: 1; min-width: 0; gap: 4px; padding-top: 2px; }
+    .wr-pcat, .tp-inv-label { font-family: var(--f-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--blue); }
+    .wr-ptext { font-family: var(--f-head); font-size: 18px; font-weight: 600; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+    .tp-invite { gap: 8px; padding: 12px 8px 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--blue) 10%, var(--card)); }
+    .tp-inv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -6px; }
+    .tp-inv-q { font-family: var(--f-head); font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--text); padding-right: 6px; }
+    .tp-inv-row { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+    .tp-inv-answer, .pl-go {
+      height: 32px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer;
+      background: var(--blue); color: var(--on-accent); font-family: var(--f-body); font-size: 13px; font-weight: 600;
+    }
+    .pl-backdrop {
+      position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .pl-backdrop[hidden] { display: none; }
+    .pl-sheet {
+      width: 100%; max-width: 760px; height: min(640px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+    .pl-head { display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px 20px; border-bottom: 1px solid var(--border); }
+    .pl-title { font-family: var(--f-head); font-weight: 700; font-size: 16px; color: var(--text); }
+    .pl-search {
+      flex: 1; min-width: 0; height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); color: var(--text); font-family: var(--f-body); font-size: 14px;
+    }
+    .pl-body { flex: 1; min-height: 0; display: flex; }
+    .pl-cats { width: 200px; flex-shrink: 0; padding: 10px 8px; border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .pl-cat {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 0 10px; flex-shrink: 0;
+      border: 0; border-radius: 8px; background: none; cursor: pointer; text-align: left;
+      color: var(--muted); font-family: var(--f-body); font-size: 13px; font-weight: 500;
+    }
+    .pl-cat:hover { color: var(--text); }
+    .pl-cat.on { color: var(--text); background: color-mix(in srgb, var(--blue) 14%, var(--card)); }
+    .pl-cat small { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+    .pl-list { flex: 1; min-width: 0; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .pl-h { font-family: var(--f-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); padding: 6px 8px; }
+    .pl-row { display: flex; align-items: center; gap: 4px; border-radius: 10px; }
+    .pl-row.on { background: color-mix(in srgb, var(--blue) 12%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 50%, transparent); }
+    .pl-q {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 10px 8px; border: 0; background: none; cursor: pointer;
+      text-align: left; color: var(--text); font-family: var(--f-head); font-size: 15px; font-weight: 600; line-height: 1.3;
+    }
+    .pl-q small { font-family: var(--f-mono); font-size: 10px; font-weight: 400; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .pl-fav { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--muted); font-size: 17px; }
+    .pl-fav:hover { color: var(--text); }
+    .pl-fav.on { color: var(--yellow); }
+    .pl-empty { padding: 20px 8px; color: var(--muted); font-size: 14px; }
+    .pl-foot {
+      display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 20px;
+      border-top: 1px solid var(--border); background: color-mix(in srgb, var(--text) 4%, var(--card));
+    }
+    .pl-sel { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl-go { height: 36px; padding: 0 16px; font-size: 14px; }
+    .pl-go:disabled { opacity: 0.5; cursor: default; }
+    @media (max-width: 640px) {
+      .pl-backdrop { align-items: flex-end; padding: 0; }
+      .pl-sheet { height: 88vh; max-width: none; border-radius: 18px 18px 0 0; }
+      .pl-body { flex-direction: column; }
+      .pl-cats { width: auto; flex-direction: row; gap: 6px; padding: 10px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+      .pl-cat { border: 1px solid var(--border); border-radius: 999px; }
+      .pl-sel { display: none; }
+      .pl-foot { justify-content: flex-end; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    }
+    .jr-prompt { font-size: 12px; font-style: italic; line-height: 1.4; color: var(--muted); margin-bottom: 2px; overflow-wrap: anywhere; }
     .journal-entry {
       display: flex; align-items: flex-start; gap: 8px;
       padding: 10px 0; border-bottom: 1px solid var(--border);
@@ -1862,6 +1964,9 @@
     .wr .milkdown .ProseMirror h1, .jr-editbox .milkdown .ProseMirror h1 { font-size: 22px; line-height: 1.3; margin: 6px 0 2px; padding: 0; }
     .wr .milkdown .ProseMirror h2, .jr-editbox .milkdown .ProseMirror h2 { font-size: 18px; line-height: 1.3; margin: 6px 0 2px; padding: 0; }
     .wr .milkdown .ProseMirror h3, .jr-editbox .milkdown .ProseMirror h3 { font-size: 16px; line-height: 1.3; margin: 4px 0 2px; padding: 0; }
+    /* Headings look as they do in saved entries (.jr-h); h3 is also how an added prompt question shows, so it gets room above */
+    .wr .milkdown .ProseMirror :is(h1, h2, h3), .jr-editbox .milkdown .ProseMirror :is(h1, h2, h3) { font-family: var(--f-head); font-weight: 700; }
+    .wr .milkdown .ProseMirror h3:not(:first-child), .jr-editbox .milkdown .ProseMirror h3:not(:first-child) { margin-top: 14px; }
     .wr .milkdown .ProseMirror p, .jr-editbox .milkdown .ProseMirror p { padding: 1px 0; line-height: 1.5; }
     .wr .milkdown .ProseMirror blockquote, .jr-editbox .milkdown .ProseMirror blockquote { margin: 4px 0; }
     .wr .milkdown .milkdown-slash-menu, .wr .milkdown .milkdown-toolbar, .jr-editbox .milkdown .milkdown-toolbar { z-index: 200; }
@@ -2548,6 +2653,18 @@
         <button class="tp-add" id="tpAddTodo">+ Add a to-do</button>
       </div>
       <div class="tp-now" id="tpNow" hidden></div>
+      <div class="tp-invite" id="tpInvite" hidden>
+        <div class="tp-inv-top">
+          <span class="tp-inv-label" id="tpInvLabel"></span>
+          <button class="wr-pbtn" id="tpInvHide" type="button" title="Hide for today" aria-label="Hide for today"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+        </div>
+        <div class="tp-inv-q" id="tpInvQ"></div>
+        <div class="tp-inv-row">
+          <button class="tp-inv-answer" id="tpInvAnswer" type="button">Answer</button>
+          <button class="wr-pbtn" id="tpInvNext" type="button" title="Another question" aria-label="Another question">↻</button>
+          <button class="wr-pbtn" id="tpInvBrowse" type="button">Browse</button>
+        </div>
+      </div>
       <div class="jr-composer wr wr-rest" id="tpWriter">
         <textarea class="wr-text" maxlength="5000" rows="1" placeholder="Write a note, idea or to-do…" aria-label="New journal entry"></textarea>
         <span class="wr-key" aria-hidden="true">N</span>
@@ -2577,6 +2694,26 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- PROMPT LIBRARY: browse, search, star and pick a question for the writing box -->
+  <div class="pl-backdrop" id="plSheet" hidden>
+    <div class="pl-sheet" role="dialog" aria-modal="true" aria-labelledby="plTitle">
+      <div class="pl-head">
+        <span class="pl-title" id="plTitle">Prompts</span>
+        <input class="pl-search" id="plSearch" type="search" placeholder="Search: feeling, idea, worry…" autocomplete="off" aria-label="Search prompts" />
+        <button class="theme-sheet-close" id="plClose" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="pl-body">
+        <div class="pl-cats" id="plCats"></div>
+        <div class="pl-list" id="plList"></div>
+      </div>
+      <div class="pl-foot">
+        <span class="pl-sel" id="plSel"></span>
+        <button class="wr-pbtn" id="plSurprise" type="button">↻ Surprise me</button>
+        <button class="pl-go" id="plGo" type="button">Write with this</button>
+      </div>
+    </div>
   </div>
 
   <!-- THEME PICKER -->
@@ -3846,13 +3983,13 @@ function guestGetJournalForDate(date) {
 }
 
 // Returns the entry straight away (the Firestore write finishes in the background)
-function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr() }) {
+function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null }) {
   if (!text) return;
   const now = Date.now();
   const tags = parseTags(text);
   const entry = { text, type, sessionId, date, tags, resolved: false,
     startedAt: startedAt ?? null, endedAt: endedAt ?? null,
-    isTodo, todoCompleted };
+    isTodo, todoCompleted, ...(prompt ? { prompt, promptCat } : {}) };
   if (!isGuest && (!uid || !db)) return;
   // Shown straight away; a Firestore entry gets its id (needed to edit or delete it) once the write lands
   const local = { ...entry, id: isGuest ? 'g' + now : '', ts: now };
@@ -4137,6 +4274,7 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   return `<div class="jr-entry${link ? ' link' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>
     ${left}
     <div class="jr-body">
+      ${e.prompt ? `<div class="jr-prompt">${escHtml(e.prompt)}</div>` : ''}
       <div class="jr-text${done ? ' done' : ''}">${jrRichText(e.text, q)}</div>
       <div class="jr-meta">${meta}</div>
     </div>
@@ -4213,7 +4351,7 @@ function jrMatches(e) {
   if (f[0] === '#' && !(e.tags || []).includes(f.slice(1))) return false;
   if (jrQuery) {
     const q = jrQuery.toLowerCase(), tq = q.replace(/^#/, '');
-    if (!(e.text || '').toLowerCase().includes(q) && !(e.tags || []).some(t => t.includes(tq))) return false;
+    if (!(e.text || '').toLowerCase().includes(q) && !(e.prompt || '').toLowerCase().includes(q) && !(e.tags || []).some(t => t.includes(tq))) return false;
   }
   return true;
 }
@@ -4678,10 +4816,127 @@ async function makeRich(host, text, { placeholder = '', onChange } = {}) {
     get: () => fromCrepe(c.getMarkdown()),
     set: t => c.editor.action(M.replaceAll(toCrepe(t))),
     focus: () => { const v = view(); v.focus(); v.dispatch(v.state.tr.setSelection(M.Selection.atEnd(v.state.doc))); },
+    // Dictation: words go in at the caret (replacing a selection); textBefore is the caret's block up to the caret
+    insertText: s => { const v = view(); v.dispatch(v.state.tr.insertText(s).scrollIntoView()); },
+    textBefore: () => { const $f = view().state.selection.$from; return $f.parent.textBetween(0, $f.parentOffset, undefined, ' '); },
+    // An empty paragraph after the last block, with the caret in it (so writing starts under a heading, not in it)
+    endPara: () => {
+      const v = view(), s = v.state;
+      const tr = s.tr.insert(s.doc.content.size, s.schema.nodes.paragraph.create());
+      v.dispatch(tr.setSelection(M.Selection.atEnd(tr.doc)).scrollIntoView());
+      v.focus();
+    },
     menuOpen: () => crepeMenuWasOpen,
     destroy: () => c.destroy(),
   };
 }
+
+// ─── Prompts: questions to start writing (invitation beside the clock, strip in the box, library sheet) ─────
+const PROMPTS = {
+  'Check-in': ['How am I feeling, in one word?', 'What feeling has been in the background all day?', 'Where is my attention right now?', 'What do I need right now?',
+    'What is my body telling me?', 'How is my energy, and what drained or filled it?', 'What am I avoiding right now?',
+    'Is my mind in the past, the present or the future?', 'What’s taking up the most room in my head today?',
+    'If my mood were weather, what would it be?', 'If a friend watched my day, what would they notice?'],
+  'Thoughts and worries': ['What’s on my mind that I haven’t said out loud?', 'What am I worried about right now?',
+    'What story am I telling myself right now? Is it true?', 'What would I tell a friend in my place?', 'What can I let go of today?',
+    'What part of what’s worrying me can I control?', 'What’s one small step I could take on what’s worrying me?',
+    'Will what’s worrying me matter in a week? A year?'],
+  'Gratitude': ['What made me smile today?', 'What’s one small thing I’d miss if it were gone?', 'Who made my day a little easier?', 'What went better than I expected?'],
+  'Kindness': ['What did I do well today, even if it was small?', 'Where was I too hard on myself?', 'What would rest look like for me today?'],
+  'People': ['Who have I been thinking about?', 'Who do I want to reach out to?', 'What conversation is still on my mind?', 'Which people give me energy, and which take it?'],
+  'Values': ['What mattered most to me today?', 'Did I act like the person I want to be?', 'What am I doing out of habit rather than choice?', 'What do I want more of in my life? Less of?'],
+  'Curiosity': ['What did I learn or notice today?', 'What am I curious about lately?', 'What surprised me this week?'],
+  'Ideas': ['What idea popped up today, however half-formed?', 'What’s bugging me that nobody has fixed?', 'What do I keep noticing lately?',
+    'What would I make if no one would ever see it?', 'Something I’m stuck on: what would it look like if it were easy?',
+    'What could I combine that isn’t usually combined?', 'What do I believe that most people don’t?',
+    'Pick an idea: what’s the smallest version I could try this week?', 'Pick an idea I’ve had lately: what else does it connect to?'],
+  'Thinking': ['Something I keep going back and forth on: what do I actually think?',
+    'A decision I’m weighing: what am I assuming, and which of those might be wrong?',
+    'A problem I’m working on: what do I know for sure, and what could I build from just that?',
+    'Something I’m working towards: what would guarantee it fails? Am I doing any of it?',
+    'A choice I’m about to make: and then what happens? And after that?', 'A view I hold strongly: what’s the best case for the opposite?',
+    'A question I keep asking myself: what’s the real question underneath it?', 'Something I’m sure about: what would change my mind?'],
+  'Writing': ['Freewrite for 10 minutes without stopping.', 'Something I’m trying to explain: say the main point in one sentence, then in one word.',
+    'Explain something I’m working on to a 12-year-old. Where do I get stuck?', 'Take the last thing I wrote: rewrite it in plain words, as if to a friend.',
+    'Describe something I saw today using only concrete details.', 'Write the opening line of an essay I’d want to read.',
+    'A decision I’m unsure about: one paragraph for, one against.'],
+  'Looking ahead': ['What am I looking forward to?', 'What would make tomorrow a good day?', 'What’s one thing I want to remember about today?',
+    'Imagine it’s a year from now and things went as well as they realistically could. What does it look like?'],
+};
+// Heavy questions (dwelling on a worry) and the ones that turn it around: once a heavy one is answered,
+// ↻ offers a turning question instead of another worry (rumination research: give the writing a way out)
+const PR_HEAVY = new Set(['What’s on my mind that I haven’t said out loud?', 'What am I worried about right now?',
+  'What story am I telling myself right now? Is it true?']);
+const PR_TURN = new Set(['What would I tell a friend in my place?', 'What can I let go of today?', 'What part of what’s worrying me can I control?',
+  'What’s one small step I could take on what’s worrying me?', 'Will what’s worrying me matter in a week? A year?']);
+const PR_FREEWRITE = 'Freewrite for 10 minutes without stopping.';
+const PR_ALL = Object.entries(PROMPTS).flatMap(([c, qs]) => qs.map(q => ({ c, q })));
+// Questions added after the first one live in the text as heading lines ("### What made me smile today?")
+const prInline = text => text.split('\n')
+  .map((l, i) => ({ i, p: PR_ALL.find(p => p.q === l.match(/^#{1,6}\s+(.+?)\s*$/)?.[1]) }))
+  .filter(x => x.p);
+const PR_SEEN_KEY = 'dwt_prompt_seen', PR_FAV_KEY = 'dwt_prompt_favs', PR_HIDE_KEY = 'dwt_prompt_invite_hidden';
+const prLoad = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
+const prStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked: not kept */ } };
+const prMarkSeen = q => prStore(PR_SEEN_KEY, prLoad(PR_SEEN_KEY).filter(x => x !== q).concat(q).slice(-40));
+// The moment picks which categories to ask from: a running timer, then the time of day. Gratitude wears off when
+// it's asked too often, so evenings ask it twice a week (Wednesday, Sunday); daytime pools also offer Freewrite.
+function prMoment() {
+  if (timerState !== 'idle') return { label: 'While you focus', cats: ['Check-in'] };
+  const d = new Date(), h = d.getHours();
+  if (h < 12) return { label: 'This morning', cats: ['Looking ahead', 'Ideas', 'Check-in'], free: true };
+  if (h >= 17) return [0, 3].includes(d.getDay())
+    ? { label: 'This evening', cats: ['Gratitude'] }
+    : { label: 'This evening', cats: ['Kindness', 'People', 'Looking ahead', 'Thoughts and worries'] };
+  return { label: 'This afternoon', cats: ['Check-in', 'Curiosity', 'Thinking', 'Values'], free: true };
+}
+// A random question from the pool, skipping ones shown lately and any in `not` (the one on screen, ones in the note)
+function prPickFrom(pool, not = []) {
+  const skip = [].concat(not), whole = pool;
+  pool = pool.filter(p => !skip.includes(p.q));
+  if (!pool.length) pool = whole;   // all of them already used: repeat rather than offer nothing
+  const seen = prLoad(PR_SEEN_KEY);
+  const fresh = pool.filter(p => !seen.includes(p.q));
+  const from = fresh.length ? fresh : pool;
+  const p = from[Math.floor(Math.random() * from.length)];
+  prMarkSeen(p.q);
+  return p;
+}
+const PR_FREE_ITEM = { c: 'Writing', q: PR_FREEWRITE };
+// From categories; free: Freewrite joins the pool twice, so it comes up a little more often
+const prPick = (cats, not, free) => prPickFrom(PR_ALL.filter(p => cats.includes(p.c))
+  .concat(free && !cats.includes('Writing') ? [PR_FREE_ITEM, PR_FREE_ITEM] : []), not);
+const prPickMoment = not => { const m = prMoment(); return prPick(m.cats, not, m.free); };
+const PR_BULB_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12.5h4M6.5 14.5h3M8 1.5a4.5 4.5 0 0 0-2.5 8.2V11h5V9.7A4.5 4.5 0 0 0 8 1.5z"/></svg>';
+
+const WR_MIC_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>';
+// The browser's speech recognition (Chrome, Edge, Safari; not Firefox). Read when used, not at load.
+const wrSpeech = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+// Dictation languages (the picker in the listening bar); the choice is kept on this device
+const WR_LANGS = [['en-IN', 'English (India)'], ['hi-IN', 'हिन्दी Hindi'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)']];
+const WR_LANG_KEY = 'dwt_dictation_lang';
+const wrLang = () => { let l = null; try { l = localStorage.getItem(WR_LANG_KEY); } catch { /* ignore */ } return WR_LANGS.some(([c]) => c === l) ? l : 'en-IN'; };
+const wrSetLang = l => { try { localStorage.setItem(WR_LANG_KEY, l); } catch { /* not kept */ } };
+// On-device recognition (Chrome 139+): whether a language's pack is 'available' (installed), 'downloadable',
+// 'downloading' or 'unavailable', and installing it. The current names take options; early builds used
+// availableOnDevice / installOnDevice with the language alone.
+async function wrLocal(lang) {
+  const SR = wrSpeech();
+  try {
+    if (SR?.available) return await SR.available({ langs: [lang], processLocally: true });
+    if (SR?.availableOnDevice) return await SR.availableOnDevice(lang);
+  } catch { /* no on-device recognition */ }
+  return 'unavailable';
+}
+async function wrInstall(lang) {
+  const SR = wrSpeech();
+  try {
+    if (SR?.install) return !!(await SR.install({ langs: [lang], processLocally: true }));
+    if (SR?.installOnDevice) return !!(await SR.installOnDevice(lang));
+  } catch { /* download failed */ }
+  return false;
+}
+const wrNoLocal = new Set();   // languages the device refused this visit: they use the cloud
 
 const writers = [];
 const WR_PH = { quick: 'Capture a thought…', idea: 'What’s the idea?', pre: 'What will you focus on next?', post: 'How did that session go?', todo: 'What needs doing?' };
@@ -4706,6 +4961,8 @@ function makeWriter(root, { resting = false } = {}) {
   // The open box ("Quick capture"): header, type pills, the text, a meta row (session / time range), footer
   const head = Object.assign(document.createElement('div'), { className: 'wr-head' });
   head.innerHTML = `<i class="wr-dot"></i><span class="wr-title">Quick capture</span><span class="wr-sub"></span>
+    <button type="button" class="wr-head-btn wr-mic-btn" title="Dictate" aria-label="Dictate" aria-pressed="false">${WR_MIC_SVG}</button>
+    <button type="button" class="wr-head-btn wr-prompt-btn" title="Prompt" aria-label="Prompt" aria-pressed="false">${PR_BULB_SVG}</button>
     <button type="button" class="wr-head-btn wr-paper-btn" title="Writing paper" aria-label="Writing paper" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="13" cy="13" r="1.3"/></svg></button>
     <div class="wr-paper-menu" role="group" aria-label="Writing paper" hidden><div class="wr-paper-label">Writing paper</div><div class="wr-paper-body"></div></div>
     <button type="button" class="wr-head-btn wr-full-btn" title="Full screen" aria-label="Full screen">⤢</button>
@@ -4720,6 +4977,194 @@ function makeWriter(root, { resting = false } = {}) {
     b.innerHTML = `<i class="wr-dot"></i>${JR_KIND[b.dataset.type][0]}`;
   });
   root.prepend(head, types);
+  // The question being answered sits between the pills and the text, and stays while you write
+  const pStrip = Object.assign(document.createElement('div'), { className: 'wr-prompt', hidden: true });
+  pStrip.innerHTML = `<div class="wr-pq"><span class="wr-pcat"></span><span class="wr-ptext"></span></div>
+    <button type="button" class="wr-pbtn" data-p="browse">Browse</button>
+    <button type="button" class="wr-pbtn" data-p="next" title="Another question" aria-label="Another question">↻</button>
+    <button type="button" class="wr-pbtn" data-p="x" title="Remove question" aria-label="Remove question">${WR_X_SVG(12)}</button>`;
+  ta.before(pStrip);
+  const promptBtn = head.querySelector('.wr-prompt-btn');
+  w.prompt = null;
+  w.ph = () => {
+    const ph = w.prompt ? 'Start writing…' : WR_PH[w.type];
+    root.style.setProperty('--wr-ph', JSON.stringify(ph));
+    if (root.classList.contains('open')) ta.placeholder = ph;
+  };
+  w.applyPrompt = p => {
+    w.prompt = p || null;
+    pStrip.hidden = !w.prompt;
+    if (w.prompt) {
+      pStrip.querySelector('.wr-pcat').textContent = w.prompt.c;
+      pStrip.querySelector('.wr-ptext').textContent = w.prompt.q;
+    }
+    promptBtn.setAttribute('aria-pressed', !!w.prompt);
+    w.ph();
+  };
+  // An Ideas question turns a plain note into an Idea; other types are left as picked
+  w.setPrompt = p => {
+    w.applyPrompt(p);
+    if (p && p.c === 'Ideas' && w.type === 'quick') { w.setType('idea'); w.ideaFromPrompt = true; }
+    share();
+  };
+  // The question being answered now: the last one added in the text, else the one in the strip
+  w.latestPrompt = () => { if (w.rich) ta.value = w.rich.get(); return prInline(ta.value).at(-1)?.p || w.prompt; };
+  // Picking a question: an unanswered latest question is swapped; once something is written under it,
+  // the new question is added below the writing as a heading, and the caret goes under it
+  // Whether anything is written under the latest question
+  const latestAnswered = () => {
+    if (w.rich) ta.value = w.rich.get();
+    const lines = ta.value.split('\n'), last = prInline(ta.value).at(-1);
+    return !!(last ? lines.slice(last.i + 1) : lines).join('').trim();
+  };
+  // Every question already in the note, so ↻ doesn't offer one again
+  const noteQs = () => [w.prompt?.q, ...prInline(ta.value).map(x => x.p.q)].filter(Boolean);
+  w.pickPrompt = p => {
+    const answered = latestAnswered();
+    const text = ta.value, lines = text.split('\n'), last = prInline(text).at(-1);
+    if (!w.prompt || (!last && !text.trim())) { w.setPrompt(p); return; }
+    let next;
+    if (last && !answered) next = lines.slice(0, last.i).concat(`### ${p.q}`).join('\n');
+    else next = `${text.replace(/\s+$/, '')}\n### ${p.q}`;
+    ta.value = w.rich ? next : `${next}\n`;
+    w.sync(); share();
+    if (w.rich) w.rich.endPara();
+    else { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  };
+  promptBtn.addEventListener('click', () => { w.setPrompt(w.prompt ? null : prPickMoment()); w.focus(); });
+  pStrip.addEventListener('click', e => {
+    const act = e.target.closest('[data-p]')?.dataset.p;
+    if (act === 'browse') plOpen(w, e.target.closest('button'));
+    else if (act === 'next') {
+      // After an answered worry, a question that turns it around; otherwise another from the same category
+      const lp = w.latestPrompt();
+      const turn = PR_TURN.has(lp.q) || (PR_HEAVY.has(lp.q) && latestAnswered());
+      w.pickPrompt(turn ? prPickFrom(PR_ALL.filter(p => PR_TURN.has(p.q)), noteQs()) : prPick([lp.c], noteQs()));
+      w.focus();
+    }
+    else if (act === 'x') { w.setPrompt(null); w.focus(); }
+  });
+  // Dictation: the mic button listens and puts finished phrases in at the caret; words still being heard show
+  // greyed in a bar under the text. It keeps listening through pauses until the button, closing or saving stops it.
+  const micBtn = head.querySelector('.wr-mic-btn');
+  const dictBar = Object.assign(document.createElement('div'), { className: 'wr-dict', hidden: true });
+  dictBar.innerHTML = `<i class="wr-dict-dot"></i><span class="wr-dict-state">Listening…</span>
+    <select class="wr-dict-lang" aria-label="Dictation language">${WR_LANGS.map(([c, l]) => `<option value="${c}">${l}</option>`).join('')}</select>
+    <span class="wr-dict-mode"></span><em aria-live="polite"></em>`;
+  ta.after(dictBar);
+  const langSel = dictBar.querySelector('select'), heardEl = dictBar.querySelector('em');
+  const stateEl = dictBar.querySelector('.wr-dict-state'), modeEl = dictBar.querySelector('.wr-dict-mode');
+  let rec = null, dictOn = false, netTries = 0, retryIn = 0;
+  const dictShow = heard => { dictBar.hidden = !dictOn; heardEl.textContent = heard || ''; };
+  // On device or in the cloud: "On device" when the language pack is installed; a download button when it can be;
+  // nothing when the browser has no on-device recognition for it (or it failed this session)
+  const setMode = st => {
+    modeEl.dataset.st = st;
+    modeEl.innerHTML = st === 'available' ? '<span class="wr-dict-tag" title="Your voice stays on this device">On device</span>'
+      : st === 'downloadable' ? '<button type="button" class="wr-dict-dl" title="Download this language to dictate on this device: private, and works offline">Offline · ~60 MB</button>'
+      : st === 'downloading' ? '<span class="wr-dict-tag">Downloading…</span>' : '';
+  };
+  const prepare = async () => {
+    const lang = langSel.value;
+    const st = wrNoLocal.has(lang) ? 'unavailable' : await wrLocal(lang);
+    if (lang !== langSel.value) return;
+    if ('processLocally' in rec) rec.processLocally = st === 'available';
+    setMode(st);
+  };
+  const begin = async () => {
+    await prepare();
+    if (!dictOn) return;
+    try { rec.start(); } catch { /* already listening */ }
+  };
+  modeEl.addEventListener('pointerdown', e => e.preventDefault());   // keeps the caret in the text
+  modeEl.addEventListener('click', async e => {
+    if (!e.target.closest('.wr-dict-dl')) return;
+    const lang = langSel.value;
+    setMode('downloading');
+    const ok = await wrInstall(lang);
+    if (lang !== langSel.value) return;
+    if (!ok) { setMode('downloadable'); showToast('🎤', 'Download didn’t finish', 'Dictation keeps using the cloud for now'); return; }
+    gaEvent('dictation_install', { lang });
+    if (dictOn) { try { rec.stop(); } catch { /* restarts in onend */ } }   // restarts on the device
+    else prepare();
+  });
+  // Switching language mid-note: the phrase in progress lands, then listening restarts in the new language
+  // (the editor keeps its caret while the picker has focus, so words still go where they were going)
+  langSel.addEventListener('change', () => {
+    wrSetLang(langSel.value);
+    if (!rec) return;
+    rec.lang = langSel.value;
+    if (dictOn) { try { rec.stop(); } catch { /* restarts in onend */ } }
+  });
+  // A space before the words unless the caret follows a space; a capital at the start of a line or after . ! ?
+  const dictInsert = raw => {
+    let s = raw.trim();
+    if (!s) return;
+    const before = w.rich ? w.rich.textBefore() : ta.value.slice(0, ta.selectionStart).split('\n').pop();
+    const prev = before.replace(/\s+$/, '');
+    if (!prev || /[.!?]$/.test(prev)) s = s[0].toUpperCase() + s.slice(1);
+    if (before && !/\s$/.test(before)) s = ` ${s}`;
+    if (w.rich) w.rich.insertText(s);
+    else { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+  };
+  // stop() lets the last phrase arrive (the mic button); abort() drops it (closing or saving the box)
+  w.stopDictation = (drop = true) => {
+    if (!dictOn) return;
+    dictOn = false;
+    try { if (drop) rec?.abort(); else rec?.stop(); } catch { /* not running */ }
+    micBtn.setAttribute('aria-pressed', 'false');
+    micBtn.title = 'Dictate';
+    dictShow('');
+  };
+  const startDictation = () => {
+    const SR = wrSpeech();
+    if (!SR) return;
+    if (!rec) {
+      rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = e => {
+        netTries = 0;
+        stateEl.textContent = 'Listening…';
+        let heard = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) dictInsert(e.results[i][0].transcript);
+          else heard += e.results[i][0].transcript;
+        }
+        if (dictOn) dictShow(heard);
+      };
+      rec.onerror = e => {
+        if (e.error === 'no-speech' || e.error === 'aborted') return;   // silence: keep listening
+        // Chrome's cloud recognition drops out now and then: try again twice (after 1.5 s, then 3 s) before giving up
+        if (e.error === 'network' && dictOn && netTries < 2) { netTries++; retryIn = netTries * 1500; stateEl.textContent = 'Reconnecting…'; return; }
+        // On-device recognition refused the language: use the cloud for it for the rest of this visit
+        if (e.error === 'language-not-supported' && rec.processLocally && dictOn) { wrNoLocal.add(rec.lang); return; }
+        w.stopDictation();
+        if (e.error === 'language-not-supported') showToast('🎤', 'Language not available', 'This browser can’t dictate in that language');
+        else if (e.error === 'not-allowed' || e.error === 'service-not-allowed') showToast('🎤', 'Microphone blocked', 'Allow the microphone for this site in the browser’s settings');
+        else showToast('🎤', 'Dictation stopped', e.error === 'network' ? 'Couldn’t reach the speech service. Check the connection' : 'Try the mic button again');
+      };
+      // Browsers stop after a pause (or an error): start again while the mic is on, after the retry wait if there is one
+      rec.onend = () => {
+        if (!dictOn) return;
+        const wait = retryIn;
+        retryIn = 0;
+        setTimeout(() => { if (dictOn) begin().catch(() => w.stopDictation()); }, wait);
+      };
+    }
+    rec.lang = langSel.value = wrLang();
+    dictOn = true;
+    netTries = 0;
+    stateEl.textContent = 'Listening…';
+    micBtn.setAttribute('aria-pressed', 'true');
+    micBtn.title = 'Stop dictating';
+    dictShow('');
+    begin();
+    gaEvent('dictation_start', { lang: rec.lang });
+  };
+  micBtn.hidden = !wrSpeech();
+  micBtn.addEventListener('pointerdown', e => e.preventDefault());   // keeps the caret where it is in the text
+  micBtn.addEventListener('click', () => { if (dictOn) w.stopDictation(false); else startDictation(); });
   const meta = Object.assign(document.createElement('div'), { className: 'wr-meta' });
   range.insertAdjacentHTML('beforeend', `<button type="button" class="wr-range-x" aria-label="Remove time range">${WR_X_SVG(12)}</button>`);
   rangeBtn.type = 'button';
@@ -4805,13 +5250,13 @@ function makeWriter(root, { resting = false } = {}) {
     });
     const [label, color] = JR_KIND[w.type];
     root.style.setProperty('--wr-tc', color);
-    root.style.setProperty('--wr-ph', JSON.stringify(WR_PH[w.type]));
     root.classList.toggle('is-todo', w.type === 'todo');
-    if (root.classList.contains('open')) ta.placeholder = WR_PH[w.type];
+    w.ph();
     saveLbl.textContent = `Save ${label.toLowerCase()}`;
   };
   // Tab / Shift+Tab steps through the types while the box is open
   const stepType = back => {
+    w.ideaFromPrompt = false;
     const ks = Object.keys(JR_KIND);
     w.setType(ks[(ks.indexOf(w.type) + (back ? ks.length - 1 : 1)) % ks.length]);
     share();
@@ -4844,17 +5289,17 @@ function makeWriter(root, { resting = false } = {}) {
   // Typing in one box carries over to the other, so a note started beside the clock is there in the Journal tab
   const share = () => {
     try {
-      if (ta.value.trim()) localStorage.setItem(JR_DRAFT_KEY, JSON.stringify({ text: ta.value, type: w.type }));
+      if (ta.value.trim() || w.prompt) localStorage.setItem(JR_DRAFT_KEY, JSON.stringify({ text: ta.value, type: w.type, prompt: w.prompt }));
       else localStorage.removeItem(JR_DRAFT_KEY);
     } catch { /* storage full or blocked: the draft just isn't kept */ }
-    writers.forEach(o => { if (o !== w) { o.ta.value = ta.value; o.setType(w.type); o.sync(); } });
+    writers.forEach(o => { if (o !== w) { o.ta.value = ta.value; o.setType(w.type); o.applyPrompt(w.prompt); o.sync(); } });
   };
   w.open = type => {
     if (type) { w.setType(type); share(); }
     if (resting) {
       root.classList.add('open');
       backdrop.hidden = false;
-      ta.placeholder = WR_PH[w.type];
+      w.ph();
       w.ctx();
     }
     w.sync();
@@ -4875,6 +5320,7 @@ function makeWriter(root, { resting = false } = {}) {
     if (!rich) { host.remove(); enhancing = null; return false; }
     w.rich = rich;
     root.classList.add('rich');
+    if (prInline(ta.value).at(-1)?.i === ta.value.replace(/\s+$/, '').split('\n').length - 1) rich.endPara();   // ends on an added question: write under it
     w.alignPaper();
     host.addEventListener('keydown', e => {
       if (jrIsSaveKey(e)) { e.preventDefault(); e.stopPropagation(); w.save(); return; }
@@ -4890,6 +5336,7 @@ function makeWriter(root, { resting = false } = {}) {
     return true;
   })());
   w.close = () => {
+    w.stopDictation();
     w.setPaperMenu(false);
     if (w.isFull()) w.setFull(false);
     if (!resting || !root.classList.contains('open')) return;
@@ -4898,8 +5345,17 @@ function makeWriter(root, { resting = false } = {}) {
     ta.placeholder = restingPh;
     if (root.contains(document.activeElement)) document.activeElement.blur();
     ta.style.height = '';
+    // A question with nothing written goes with the box: opening it again by hand starts without one
+    // (and an Idea type that the question chose goes back to Note)
+    if (w.prompt && !(w.rich ? w.rich.get() : ta.value).trim()) {
+      w.applyPrompt(null);
+      if (w.ideaFromPrompt && w.type === 'idea') w.setType('quick');
+      share();
+    }
+    w.ideaFromPrompt = false;
   };
   w.save = async () => {
+    w.stopDictation();
     if (w.rich) ta.value = w.rich.get();
     const text = ta.value.trim();
     if (!text) return;
@@ -4908,25 +5364,28 @@ function makeWriter(root, { resting = false } = {}) {
     let startedAt = rangeOn ? timeInputToMs(from.value) : null;
     let endedAt = rangeOn ? timeInputToMs(to.value) : null;
     if (startedAt && endedAt && startedAt > endedAt) [startedAt, endedAt] = [endedAt, startedAt];
-    const type = w.type;
-    writers.forEach(o => { o.ta.value = ''; o.setType('quick'); o.setRange(false); o.sync(); });
+    const type = w.type, prompt = w.prompt;
+    writers.forEach(o => { o.ta.value = ''; o.setType('quick'); o.applyPrompt(null); o.setRange(false); o.sync(); });
     try { localStorage.removeItem(JR_DRAFT_KEY); } catch { /* ignore */ }
     if (resting) w.close();
     else { if (w.isFull()) w.setFull(false); w.focus(); }
-    const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt });
+    const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c });
     if (!saved) return;
+    if (prompt) gaEvent('prompt_answered', { category: prompt.c, count: 1 + prInline(text).length });
+    // The invitation moves on once its question is answered (in the strip or added in the text)
+    if (prInvite.p && (prompt?.q === prInvite.p.q || prInline(text).some(x => x.p.q === prInvite.p.q))) renderInvite(true);
     // Undo takes the entry back out and puts the text back in the box
     showUndo(`Saved ${JR_KIND[type][0].toLowerCase()}`, () => {
       saved.cancelled = true;
       dropJournalEntry(saved.id || '\0');
       if (saved.id) removeJournalEntryFromStore(saved.id);
-      writers.forEach(o => { o.ta.value = text; o.setType(type); o.sync(); });
+      writers.forEach(o => { o.ta.value = text; o.setType(type); o.applyPrompt(prompt); o.sync(); });
       share();
       w.open();
     });
   };
 
-  root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.setType(b.dataset.type); share(); w.focus(); }));
+  root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.ideaFromPrompt = false; w.setType(b.dataset.type); share(); w.focus(); }));
   rangeBtn.addEventListener('click', () => w.setRange(range.hidden));
   saveBtn.addEventListener('click', w.save);
   saveBtn.title = `Save (${JR_SAVE_KEYS})`;
@@ -4947,13 +5406,112 @@ function makeWriter(root, { resting = false } = {}) {
   try { d = JSON.parse(localStorage.getItem(JR_DRAFT_KEY) || 'null'); } catch { /* ignore */ }
   if (d?.text) ta.value = d.text;
   w.setType(d?.text ? d.type : 'quick');
+  w.applyPrompt(d?.text && d?.prompt?.q ? d.prompt : null);   // only with something written under it
   w.ctx(); w.sync();
   writers.push(w);
   return w;
 }
-const wrRefreshCtx = () => writers.forEach(w => w.ctx());
+const wrRefreshCtx = () => { writers.forEach(w => w.ctx()); renderInvite(); };
 const tpWriter = makeWriter($('tpWriter'), { resting: true });
 const jrWriter = makeWriter($('jrComposer'), { resting: true });
+
+// Invitation beside the clock: one question for the moment; a new one when the moment changes or it's answered
+const prInvite = { key: '', p: null };
+function renderInvite(force) {
+  let hidden = false;
+  try { hidden = localStorage.getItem(PR_HIDE_KEY) === todayStr(); } catch { /* ignore */ }
+  $('tpInvite').hidden = hidden;
+  if (hidden) return;
+  const m = prMoment();
+  if (force || !prInvite.p || prInvite.key !== m.label) { prInvite.key = m.label; prInvite.p = prPick(m.cats, prInvite.p?.q, m.free); }
+  $('tpInvLabel').textContent = `${m.label} · ${prInvite.p.c}`;
+  $('tpInvQ').textContent = prInvite.p.q;
+}
+$('tpInvAnswer').addEventListener('click', () => { tpWriter.pickPrompt(prInvite.p); tpWriter.open(); });
+$('tpInvNext').addEventListener('click', () => renderInvite(true));
+$('tpInvBrowse').addEventListener('click', e => plOpen(tpWriter, e.currentTarget, prInvite.p));
+$('tpInvHide').addEventListener('click', () => {
+  try { localStorage.setItem(PR_HIDE_KEY, todayStr()); } catch { /* ignore */ }
+  renderInvite();
+  showUndo('Prompt hidden for today', () => {
+    try { localStorage.removeItem(PR_HIDE_KEY); } catch { /* ignore */ }
+    renderInvite();
+  });
+});
+renderInvite();
+
+// Prompt library: categories (plus Favourites), search across all, pick one and write with it
+const pl = { cat: '', sel: null, q: '', w: null, back: null };
+function plOpen(w, back, start) {
+  pl.w = w; pl.back = back || null; pl.q = ''; $('plSearch').value = '';
+  pl.sel = start || w.latestPrompt() || null;
+  pl.cat = pl.sel ? pl.sel.c : prMoment().cats[0];
+  $('plSheet').hidden = false;
+  plRender();
+  $('plSearch').focus();
+  gaEvent('prompt_library_open');
+}
+function plClose() {
+  $('plSheet').hidden = true;
+  pl.back?.focus();
+}
+function plUse() {
+  if (!pl.sel) return;
+  const w = pl.w || tpWriter;
+  $('plSheet').hidden = true;
+  prMarkSeen(pl.sel.q);
+  w.pickPrompt(pl.sel);
+  w.open();
+}
+function plRender() {
+  const favs = prLoad(PR_FAV_KEY);
+  const q = pl.q.toLowerCase();
+  $('plCats').innerHTML = ['Favourites', ...Object.keys(PROMPTS)].map(c => {
+    const on = !q && c === pl.cat;
+    return `<button type="button" class="pl-cat${on ? ' on' : ''}" data-cat="${escHtml(c)}" aria-pressed="${on}"><span>${escHtml(c)}</span><small>${c === 'Favourites' ? favs.length : PROMPTS[c].length}</small></button>`;
+  }).join('');
+  const list = q ? PR_ALL.filter(p => p.q.toLowerCase().includes(q) || p.c.toLowerCase().includes(q))
+    : pl.cat === 'Favourites' ? PR_ALL.filter(p => favs.includes(p.q)) : PR_ALL.filter(p => p.c === pl.cat);
+  const showCat = !!q || pl.cat === 'Favourites';
+  $('plList').innerHTML = `<div class="pl-h">${escHtml(q ? `${list.length} matching “${pl.q}”` : pl.cat)}</div>`
+    + (list.length ? list.map(p => {
+      const i = PR_ALL.indexOf(p), on = pl.sel?.q === p.q, fav = favs.includes(p.q);
+      return `<div class="pl-row${on ? ' on' : ''}">
+        <button type="button" class="pl-q" data-pick="${i}" aria-pressed="${on}">${showCat ? `<small>${escHtml(p.c)}</small>` : ''}${escHtml(p.q)}</button>
+        <button type="button" class="pl-fav${fav ? ' on' : ''}" data-fav="${i}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from favourites' : 'Add to favourites'}">${fav ? '★' : '☆'}</button>
+      </div>`;
+    }).join('')
+    : `<div class="pl-empty">${q ? 'No prompts match. Try another word.' : 'Star a question to keep it here.'}</div>`);
+  $('plSel').textContent = pl.sel ? `Selected: ${pl.sel.q}` : 'Pick a question';
+  $('plGo').disabled = !pl.sel;
+}
+$('plSheet').addEventListener('click', e => {
+  if (e.target.id === 'plSheet') { plClose(); return; }
+  const cat = e.target.closest('[data-cat]');
+  if (cat) { pl.cat = cat.dataset.cat; pl.q = ''; $('plSearch').value = ''; plRender(); $('plCats').querySelector('.on')?.focus(); return; }
+  const fav = e.target.closest('[data-fav]');
+  if (fav) {
+    const fq = PR_ALL[+fav.dataset.fav].q, favs = prLoad(PR_FAV_KEY);
+    prStore(PR_FAV_KEY, favs.includes(fq) ? favs.filter(x => x !== fq) : favs.concat(fq));
+    plRender();
+    $('plList').querySelector(`[data-fav="${fav.dataset.fav}"]`)?.focus();
+    return;
+  }
+  const pick = e.target.closest('[data-pick]');
+  if (pick) { pl.sel = PR_ALL[+pick.dataset.pick]; plRender(); $('plList').querySelector(`[data-pick="${pick.dataset.pick}"]`)?.focus(); }
+});
+$('plSheet').addEventListener('dblclick', e => { if (e.target.closest('[data-pick]')) plUse(); });
+$('plSearch').addEventListener('input', e => { pl.q = e.target.value.trim(); plRender(); });
+$('plClose').addEventListener('click', plClose);
+$('plGo').addEventListener('click', plUse);
+$('plSurprise').addEventListener('click', () => {
+  pl.sel = prPick(Object.keys(PROMPTS), pl.sel?.q);
+  pl.cat = pl.sel.c; pl.q = ''; $('plSearch').value = '';
+  plRender();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('plSheet').hidden) { e.preventDefault(); e.stopPropagation(); plClose(); }
+});
 
 function jrEntryClick(e, inList) {
   const row = e.target.closest('.jr-entry');
@@ -5093,7 +5651,7 @@ document.addEventListener('keydown', e => {
   if ((k !== 'n' && k !== 'j' && k !== 'f') || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const active = document.activeElement;
   if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
-  if (!$('themeSheet').hidden) return;
+  if (!$('themeSheet').hidden || !$('plSheet').hidden) return;
   const w = $('panel-journal').classList.contains('active') && !$('jrComposer').hidden ? jrWriter
     : $('panel-timer').classList.contains('active') && !document.body.classList.contains('focus-mode') ? tpWriter : null;
   if (!w) return;
@@ -5103,7 +5661,7 @@ document.addEventListener('keydown', e => {
 });
 // Clicking elsewhere folds the box back to one line; the text stays as a draft
 document.addEventListener('pointerdown', e => {
-  if (e.target.closest('#tpAddTodo, #undoToast')) return;
+  if (e.target.closest('#tpAddTodo, #undoToast, #plSheet')) return;
   [tpWriter, jrWriter].forEach(w => { if (!w.root.contains(e.target)) w.close(); });
 });
 
