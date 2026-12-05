@@ -1715,6 +1715,7 @@
     .wr-pcat, .tp-inv-label { font-family: var(--f-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--blue); }
     .wr-ptext { font-family: var(--f-head); font-size: 18px; font-weight: 600; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
     .tp-invite { gap: 8px; padding: 12px 8px 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--blue) 10%, var(--card)); }
+    .tp-invite[hidden] { display: none; }
     .tp-inv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -6px; }
     .tp-inv-q { font-family: var(--f-head); font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--text); padding-right: 6px; }
     .tp-inv-row { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
@@ -2799,14 +2800,18 @@
         <span>Follow system light / dark<small id="themeFollowHint"></small></span>
         <input type="checkbox" id="themeFollow">
       </label>
-      <div class="theme-group-label" style="margin-top:18px">Focus mode</div>
+      <div class="theme-group-label" style="margin-top:18px">Focus mode · synced to your account</div>
       <label class="theme-follow">
         <span>Hide numbers<small>While a session runs in focus mode, show only the ring and the line at the top.</small></span>
         <input type="checkbox" id="fmHideNum">
       </label>
       <label class="theme-follow">
-        <span>Enter focus mode on START<small>Synced to your account on every device.</small></span>
+        <span>Enter focus mode on START<small>Starting a session takes you straight into it.</small></span>
         <input type="checkbox" id="fmAuto">
+      </label>
+      <label class="theme-follow">
+        <span>Full screen<small>Focus mode also hides the browser's tabs and bar. Off: it stays inside this tab, so other tabs are a click away.</small></span>
+        <input type="checkbox" id="fmFull">
       </label>
     </div>
   </div>
@@ -4924,7 +4929,7 @@ const PR_ALL = Object.entries(PROMPTS).flatMap(([c, qs]) => qs.map(q => ({ c, q 
 const prInline = text => text.split('\n')
   .map((l, i) => ({ i, p: PR_ALL.find(p => p.q === l.match(/^#{1,6}\s+(.+?)\s*$/)?.[1]) }))
   .filter(x => x.p);
-const PR_SEEN_KEY = 'dwt_prompt_seen', PR_FAV_KEY = 'dwt_prompt_favs', PR_HIDE_KEY = 'dwt_prompt_invite_hidden';
+const PR_SEEN_KEY = 'dwt_prompt_seen', PR_FAV_KEY = 'dwt_prompt_favs', PR_SHOW_KEY = 'dwt_prompt_invite_on';
 const prLoad = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
 const prStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked: not kept */ } };
 const prMarkSeen = q => prStore(PR_SEEN_KEY, prLoad(PR_SEEN_KEY).filter(x => x !== q).concat(q).slice(-40));
@@ -5502,11 +5507,12 @@ const jrWriter = makeWriter($('jrComposer'), { resting: true });
 
 // Invitation beside the clock: one question for the moment; a new one when the moment changes or it's answered
 const prInvite = { key: '', p: null };
+// Hidden by default: it shows only once turned on (localStorage[dwt_prompt_invite_on] = '1')
 function renderInvite(force) {
-  let hidden = false;
-  try { hidden = localStorage.getItem(PR_HIDE_KEY) === todayStr(); } catch { /* ignore */ }
-  $('tpInvite').hidden = hidden;
-  if (hidden) return;
+  let on = false;
+  try { on = localStorage.getItem(PR_SHOW_KEY) === '1'; } catch { /* ignore */ }
+  $('tpInvite').hidden = !on;
+  if (!on) return;
   const m = prMoment();
   if (force || !prInvite.p || prInvite.key !== m.label) { prInvite.key = m.label; prInvite.p = prPick(m.cats, prInvite.p?.q, m.free); }
   $('tpInvLabel').textContent = `${m.label} · ${prInvite.p.c}`;
@@ -5516,10 +5522,10 @@ $('tpInvAnswer').addEventListener('click', () => { tpWriter.pickPrompt(prInvite.
 $('tpInvNext').addEventListener('click', () => renderInvite(true));
 $('tpInvBrowse').addEventListener('click', e => plOpen(tpWriter, e.currentTarget, prInvite.p));
 $('tpInvHide').addEventListener('click', () => {
-  try { localStorage.setItem(PR_HIDE_KEY, todayStr()); } catch { /* ignore */ }
+  try { localStorage.removeItem(PR_SHOW_KEY); } catch { /* ignore */ }
   renderInvite();
-  showUndo('Prompt hidden for today', () => {
-    try { localStorage.removeItem(PR_HIDE_KEY); } catch { /* ignore */ }
+  showUndo('Prompt hidden', () => {
+    try { localStorage.setItem(PR_SHOW_KEY, '1'); } catch { /* ignore */ }
     renderInvite();
   });
 });
@@ -6321,8 +6327,8 @@ function unlockAlerts() {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
   } catch { }
-  // Asking drops the browser out of full screen (and so out of focus mode), so focus mode asks on the way out instead
-  if (document.body.classList.contains('focus-mode') || fmPrefs.autoEnter) return;
+  // Asking drops the browser out of full screen (and so out of focus mode), so with Full screen on, focus mode asks on the way out instead
+  if (fmPrefs.fullScreen && (document.body.classList.contains('focus-mode') || fmPrefs.autoEnter)) return;
   askNotifyPermission();
 }
 function askNotifyPermission() {
@@ -7732,7 +7738,7 @@ applyTheme(resolvedThemeId());
 // ─── Focus mode ──────────────────────────────────────────────────────────────
 // On/off is remembered per device (a reload comes back into it); the options sync through the account (meta/prefs.focus).
 // `var` on purpose: renderButtons() can run before this block during start-up, and fmRender() waits for fmReady.
-var fmReady = false, fmPrefs = { hideNumbers: false, autoEnter: false };
+var fmReady = false, fmPrefs = { hideNumbers: false, autoEnter: false, fullScreen: false };
 var fmOwnsFs = false, fmInterval = null, fmRestTimer = null, fmPausedAt = null, fmLock = null, fmLockBusy = false;
 const FM_ON_KEY = 'dwt_focus_on', FM_PREFS_KEY = 'dwt_focus_prefs';
 try { fmPrefs = { ...fmPrefs, ...JSON.parse(localStorage.getItem(FM_PREFS_KEY) || '{}') }; } catch { }
@@ -7748,7 +7754,7 @@ function fmSet(on, { gesture = true } = {}) {
   clearInterval(fmInterval);
   if (on) {
     [tpWriter, jrWriter].forEach(w => w.close());
-    if (gesture && document.fullscreenEnabled && !document.fullscreenElement)
+    if (gesture && fmPrefs.fullScreen && document.fullscreenEnabled && !document.fullscreenElement)
       document.documentElement.requestFullscreen().then(() => { fmOwnsFs = true; }).catch(() => { });
     fmInterval = setInterval(fmTick, 1000);
   } else {
@@ -7880,6 +7886,7 @@ function fmApplyPrefs() {
   document.body.classList.toggle('fm-hide-num', !!fmPrefs.hideNumbers);
   $('fmHideNum').checked = !!fmPrefs.hideNumbers;
   $('fmAuto').checked = !!fmPrefs.autoEnter;
+  $('fmFull').checked = !!fmPrefs.fullScreen;
 }
 function setFocusPrefs(patch, { sync = true } = {}) {
   fmPrefs = { ...fmPrefs, ...patch };
@@ -7893,11 +7900,12 @@ async function pullFocusPrefs() {
   try {
     const remote = (await getDoc(doc(db, 'users', uid, 'meta', 'prefs'))).data()?.focus;
     if (!remote) setFocusPrefs({});
-    else setFocusPrefs({ hideNumbers: !!remote.hideNumbers, autoEnter: !!remote.autoEnter }, { sync: false });
+    else setFocusPrefs({ hideNumbers: !!remote.hideNumbers, autoEnter: !!remote.autoEnter, fullScreen: !!remote.fullScreen }, { sync: false });
   } catch { }
 }
 $('fmHideNum').addEventListener('change', e => setFocusPrefs({ hideNumbers: e.target.checked }));
 $('fmAuto').addEventListener('change', e => setFocusPrefs({ autoEnter: e.target.checked }));
+$('fmFull').addEventListener('change', e => setFocusPrefs({ fullScreen: e.target.checked }));
 
 fmReady = true;
 fmApplyPrefs();
