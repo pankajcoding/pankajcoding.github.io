@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch Face Playground</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ui-bg:#0b0c10; --ui-panel:#14151c; --ui-line:#262833; --ui-text:#e8eaf0; --ui-muted:#8a90a0; --ui-accent:#4285F4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ui-bg); color:var(--ui-text); font:13px/1.4 -apple-system, system-ui, sans-serif; }
+  .app { display:grid; grid-template-columns: 320px 1fr; min-height:100vh; }
+  aside { background:var(--ui-panel); border-right:1px solid var(--ui-line); padding:16px; overflow-y:auto; max-height:100vh; position:sticky; top:0; }
+  main { padding:20px; display:flex; flex-direction:column; gap:16px; min-width:0; }
+  h1 { font-size:15px; margin:0 0 4px; }
+  .sub { color:var(--ui-muted); font-size:12px; margin-bottom:14px; }
+  fieldset { border:1px solid var(--ui-line); border-radius:10px; padding:10px 12px 4px; margin:0 0 12px; }
+  legend { color:var(--ui-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; padding:0 4px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .row label { flex:1; }
+  .row .val { font-family:ui-monospace, monospace; color:var(--ui-muted); min-width:38px; text-align:right; font-size:12px; }
+  input[type=range] { width:120px; accent-color:var(--ui-accent); }
+  select { background:var(--ui-bg); color:var(--ui-text); border:1px solid var(--ui-line); border-radius:6px; padding:4px 6px; font-size:12px; max-width:150px; }
+  input[type=checkbox] { accent-color:var(--ui-accent); width:16px; height:16px; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .presets button, .swatches button { background:var(--ui-bg); color:var(--ui-text); border:1px solid var(--ui-line); border-radius:999px; padding:5px 10px; cursor:pointer; font-size:12px; }
+  .presets button:hover { border-color:var(--ui-muted); }
+  .presets button.on { border-color:var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent); }
+  .swatches { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .swatches button { width:26px; height:26px; padding:0; border-radius:50%; }
+  .swatches button.on { box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 4px var(--ui-text); }
+  .stage { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+  .face { border-radius:16px; padding:28px 16px; display:flex; flex-direction:column; align-items:center; gap:10px; border:1px solid var(--ui-line); }
+  .face .tag { font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:.55; align-self:flex-start; }
+  .ring-wrap { position:relative; display:flex; align-items:center; justify-content:center; }
+  .ring-wrap svg { width:270px; height:270px; overflow:visible; transform:rotate(-90deg); }
+  .ring-center { position:absolute; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .scrub { background:var(--ui-panel); border:1px solid var(--ui-line); border-radius:12px; padding:12px 14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .scrub input[type=range] { width:220px; }
+  .scrub button { background:var(--ui-accent); color:#fff; border:0; border-radius:8px; padding:6px 12px; cursor:pointer; font-weight:600; }
+  .prompt { background:var(--ui-panel); border:1px solid var(--ui-line); border-radius:12px; padding:14px; }
+  .prompt pre { white-space:pre-wrap; font:12.5px/1.55 ui-monospace, monospace; margin:0 0 10px; color:var(--ui-text); }
+  .prompt button { background:var(--ui-accent); color:#fff; border:0; border-radius:8px; padding:7px 14px; cursor:pointer; font-weight:600; }
+  @media (max-width: 760px) { .app { grid-template-columns: 1fr; } aside { position:static; max-height:none; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Watch face playground</h1>
+    <div class="sub">Starts as the tracker's current clock. Change things, then copy the prompt.</div>
+    <div class="presets" id="presets"></div>
+
+    <fieldset><legend>Ring</legend>
+      <div class="row"><label>Thickness</label><input type="range" id="stroke" min="2" max="22" step="1"><span class="val" id="stroke_v"></span></div>
+      <div class="row"><label>Rounded ends</label><input type="checkbox" id="round"></div>
+      <div class="row"><label>Track visible</label><input type="checkbox" id="track"></div>
+      <div class="row"><label>Glow</label><input type="range" id="glow" min="0" max="1" step="0.05"><span class="val" id="glow_v"></span></div>
+      <div class="row"><label>Tip dot</label><input type="range" id="tip" min="0" max="10" step="0.5"><span class="val" id="tip_v"></span></div>
+    </fieldset>
+
+    <fieldset><legend>Ticks</legend>
+      <div class="row"><label>Style</label><select id="ticks">
+        <option value="minute">60 lines (every 5th long)</option>
+        <option value="hour">12 lines only</option>
+        <option value="dots">60 dots</option>
+        <option value="numbers">12 lines + numbers</option>
+        <option value="none">None</option>
+      </select></div>
+      <div class="row"><label>Length</label><input type="range" id="tickLen" min="0.5" max="2" step="0.1"><span class="val" id="tickLen_v"></span></div>
+      <div class="row"><label>Contrast</label><input type="range" id="tickContrast" min="0.4" max="2.5" step="0.1"><span class="val" id="tickContrast_v"></span></div>
+    </fieldset>
+
+    <fieldset><legend>Dial</legend>
+      <div class="row"><label>Background</label><select id="dial">
+        <option value="radial">Soft radial glow</option>
+        <option value="flat">Flat disc</option>
+        <option value="none">None (page colour)</option>
+      </select></div>
+    </fieldset>
+
+    <fieldset><legend>Digits</legend>
+      <div class="row"><label>Font</label><select id="font">
+        <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+        <option value="'DM Sans', sans-serif">DM Sans</option>
+        <option value="'Syne', sans-serif">Syne</option>
+        <option value="ui-monospace, 'SF Mono', Menlo, monospace">System mono</option>
+        <option value="Georgia, 'Times New Roman', serif">Serif (Georgia)</option>
+      </select></div>
+      <div class="row"><label>Size</label><input type="range" id="size" min="28" max="68" step="1"><span class="val" id="size_v"></span></div>
+      <div class="row"><label>Weight</label><input type="range" id="weight" min="300" max="800" step="100"><span class="val" id="weight_v"></span></div>
+      <div class="row"><label>Letter spacing</label><input type="range" id="spacing" min="-4" max="4" step="0.5"><span class="val" id="spacing_v"></span></div>
+      <div class="row"><label>Tabular figures</label><input type="checkbox" id="tabular"></div>
+      <div class="row"><label>State label (FOCUS)</label><input type="checkbox" id="label"></div>
+    </fieldset>
+
+    <fieldset><legend>Colour</legend>
+      <div class="swatches" id="swatches"></div>
+    </fieldset>
+  </aside>
+
+  <main>
+    <div class="scrub">
+      <label>Time left <input type="range" id="progress" min="0" max="100" step="1"></label>
+      <span class="val" id="progress_v" style="font-family:ui-monospace,monospace"></span>
+      <label>Length <select id="mins"><option>15</option><option>25</option><option>30</option><option>45</option><option>50</option></select> min</label>
+      <button id="play">▶ Run</button>
+    </div>
+    <div class="stage">
+      <div class="face" id="faceDark"></div>
+      <div class="face" id="faceLight"></div>
+    </div>
+    <div class="prompt">
+      <pre id="prompt"></pre>
+      <button id="copy">Copy prompt</button>
+    </div>
+  </main>
+</div>
+
+<script>
+const ACCENTS = [
+  { name: 'blue',            c: ['#4285F4'] },
+  { name: 'ember orange',    c: ['#ff8a3d'] },
+  { name: 'mint green',      c: ['#34c77b'] },
+  { name: 'violet',          c: ['#8b7cf6'] },
+  { name: 'lime',            c: ['#a3d01a'] },
+  { name: 'teal',            c: ['#14b8a6'] },
+  { name: 'pink',            c: ['#ec4899'] },
+  { name: 'teal→violet gradient', c: ['#5eead4', '#a78bfa'] },
+];
+const THEMES = {
+  dark:  { bg:'#0f1117', dialInner:'#1e2030', track:'#1e2030', tickMajor:'#3a3d55', tickMinor:'#252736', text:'#ffffff', muted:'#9fa6b6' },
+  light: { bg:'#f0f2f8', dialInner:'#e8eaf5', track:'#e2e6f5', tickMajor:'#c0c5d8', tickMinor:'#dde1ee', text:'#1a1b2e', muted:'#8892a4' },
+};
+const DEFAULTS = {
+  stroke:10, round:true, track:true, glow:0.25, tip:5.5,
+  ticks:'minute', tickLen:1, tickContrast:1, dial:'radial',
+  font:"'JetBrains Mono', monospace", size:40, weight:500, spacing:-1, tabular:false, label:true,
+  accent:0, progress:70, mins:'30',
+};
+const PRESETS = {
+  'Current': {},
+  'Minimal': { stroke:4, glow:0, tip:0, ticks:'none', dial:'none', font:"'DM Sans', sans-serif", size:56, weight:300, spacing:-2, tabular:true, label:false },
+  'Bold': { stroke:18, glow:0.4, tip:0, round:true, ticks:'hour', tickLen:1.4, tickContrast:1.6, size:52, weight:700, spacing:-2 },
+  'Classic watch': { stroke:3, round:false, glow:0, tip:4, ticks:'numbers', tickLen:1.3, tickContrast:2, dial:'flat', font:"Georgia, 'Times New Roman', serif", size:38, weight:400, spacing:0, accent:1 },
+  'Soft glow': { stroke:12, glow:0.8, tip:7, ticks:'dots', tickContrast:1.4, size:44, weight:400, accent:7 },
+};
+const state = { ...DEFAULTS };
+const $ = id => document.getElementById(id);
+const R = 112, CX = 130, CY = 130, CIRC = 2 * Math.PI * R;
+
+// blend a tick colour toward the theme's text colour (contrast > 1) or the background (< 1)
+function mix(a, b, t) {
+  const p = h => [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function tickColor(base, th) {
+  const k = state.tickContrast;
+  return k >= 1 ? mix(base, th.muted, Math.min(1, (k - 1) / 1.5)) : mix(base, th.bg, 1 - k);
+}
+
+function face(themeKey) {
+  const th = THEMES[themeKey], s = state, acc = ACCENTS[s.accent].c;
+  const grad = acc.length > 1, stroke = grad ? `url(#g_${themeKey})` : acc[0];
+  const total = +s.mins * 60, left = Math.round(total * s.progress / 100);
+  const frac = s.progress / 100, off = CIRC * (1 - frac);
+  const ang = frac * 2 * Math.PI, tx = CX + R * Math.cos(ang), ty = CY + R * Math.sin(ang);
+  const cap = s.round ? 'round' : 'butt';
+  const major = tickColor(th.tickMajor, th), minor = tickColor(th.tickMinor, th);
+  let ticks = '';
+  const L = s.tickLen;
+  for (let i = 0; i < 60; i++) {
+    const isMajor = i % 5 === 0;
+    const a = (i / 60) * 2 * Math.PI - Math.PI / 2 + Math.PI / 2; // svg is rotated -90°, so 0 = top
+    const cos = Math.cos(a), sin = Math.sin(a);
+    if (s.ticks === 'none') break;
+    if ((s.ticks === 'hour' || s.ticks === 'numbers') && !isMajor) continue;
+    const outer = R - s.stroke / 2 - 2;
+    if (s.ticks === 'dots') {
+      const r = isMajor ? 1.8 * L : 1 * L;
+      ticks += `<circle cx="${CX + (outer - 3) * cos}" cy="${CY + (outer - 3) * sin}" r="${r}" fill="${isMajor ? major : minor}"/>`;
+      continue;
+    }
+    const len = (isMajor ? 11 : 5) * L;
+    ticks += `<line x1="${CX + outer * cos}" y1="${CY + outer * sin}" x2="${CX + (outer - len) * cos}" y2="${CY + (outer - len) * sin}" stroke="${isMajor ? major : minor}" stroke-width="${isMajor ? 2 : 1}" stroke-linecap="round"/>`;
+    if (s.ticks === 'numbers' && i % 15 === 0) {
+      const n = i === 0 ? 60 : i, nr = outer - len - 10;
+      // counter-rotate text so it stays upright inside the -90° svg
+      ticks += `<text x="${CX + nr * cos}" y="${CY + nr * sin}" transform="rotate(90 ${CX + nr * cos} ${CY + nr * sin})" text-anchor="middle" dominant-baseline="central" font-family="${s.font.replace(/"/g, "'")}" font-size="11" fill="${th.muted}">${n}</text>`;
+    }
+  }
+  const dial = s.dial === 'none' ? '' :
+    `<circle cx="${CX}" cy="${CY}" r="128" fill="${s.dial === 'radial' ? `url(#d_${themeKey})` : th.dialInner}"/>`;
+  const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+  return `
+    <div class="tag" style="color:${th.text}">${themeKey}</div>
+    <div class="ring-wrap">
+      <svg viewBox="0 0 260 260">
+        <defs>
+          <filter id="f_${themeKey}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <linearGradient id="g_${themeKey}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${acc[0]}"/><stop offset="1" stop-color="${acc[1] || acc[0]}"/></linearGradient>
+          <radialGradient id="d_${themeKey}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${th.dialInner}"/><stop offset="100%" stop-color="${th.bg}"/></radialGradient>
+        </defs>
+        ${dial}
+        ${ticks}
+        ${s.track ? `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${th.track}" stroke-width="${s.stroke}"/>` : ''}
+        ${s.glow > 0 ? `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${stroke}" stroke-width="${s.stroke}" stroke-linecap="${cap}" opacity="${s.glow}" filter="url(#f_${themeKey})" stroke-dasharray="${CIRC}" stroke-dashoffset="${off}"/>` : ''}
+        <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${stroke}" stroke-width="${s.stroke}" stroke-linecap="${cap}" stroke-dasharray="${CIRC}" stroke-dashoffset="${off}"/>
+        ${s.tip > 0 && frac > 0 ? `<circle cx="${tx}" cy="${ty}" r="${s.tip}" fill="${acc[acc.length - 1]}" style="filter:drop-shadow(0 0 4px ${acc[acc.length - 1]})"/>` : ''}
+      </svg>
+      <div class="ring-center">
+        <div style="font-family:${s.font};font-size:${s.size}px;font-weight:${s.weight};letter-spacing:${s.spacing}px;color:${th.text};line-height:1;font-variant-numeric:${s.tabular ? 'tabular-nums' : 'normal'};text-shadow:0 0 30px ${acc[0]}26">${mm}:${ss}</div>
+        ${s.label ? `<div style="font:10px 'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;color:${th.muted}">focus</div>` : ''}
+      </div>
+    </div>`;
+}
+
+function renderPreview() {
+  for (const k of ['dark', 'light']) {
+    const el = $(k === 'dark' ? 'faceDark' : 'faceLight');
+    el.style.background = THEMES[k].bg;
+    el.innerHTML = face(k);
+  }
+  const total = +state.mins * 60, left = Math.round(total * state.progress / 100);
+  $('progress_v').textContent = `${Math.floor(left / 60)}m ${String(left % 60).padStart(2, '0')}s`;
+}
+
+const FONT_NAMES = { "'JetBrains Mono', monospace":'JetBrains Mono', "'DM Sans', sans-serif":'DM Sans', "'Syne', sans-serif":'Syne', "ui-monospace, 'SF Mono', Menlo, monospace":'the system monospace font', "Georgia, 'Times New Roman', serif":'Georgia (serif)' };
+const TICK_NAMES = { minute:'60 tick lines with every 5th longer', hour:'only 12 hour-style tick lines', dots:'60 small dots (every 5th larger) instead of lines', numbers:'12 tick lines plus small 15/30/45/60 numerals', none:'no tick marks' };
+
+function updatePrompt() {
+  const s = state, d = DEFAULTS, ring = [], ticks = [], digits = [];
+  if (s.stroke !== d.stroke) ring.push(`${s.stroke > d.stroke ? 'a thicker' : 'a thinner'} ring stroke (stroke-width ${s.stroke}, was 10) on .ring-bg, .ring-glow and .ring-progress`);
+  if (s.round !== d.round) ring.push('flat (butt) line caps instead of rounded ends');
+  if (s.track !== d.track) ring.push('no visible track behind the progress arc (hide .ring-bg)');
+  if (s.glow !== d.glow) ring.push(s.glow === 0 ? 'no glow layer (hide .ring-glow)' : `${s.glow > d.glow ? 'a stronger' : 'a softer'} glow (.ring-glow opacity ${s.glow}, was 0.25)`);
+  if (s.tip !== d.tip) ring.push(s.tip === 0 ? 'no tip dot at the end of the arc (hide .ring-tip)' : `a ${s.tip > d.tip ? 'larger' : 'smaller'} tip dot (r ${s.tip}, was 5.5)`);
+  if (s.ticks !== d.ticks) ticks.push(TICK_NAMES[s.ticks]);
+  if (s.ticks !== 'none') {
+    if (s.tickLen !== d.tickLen) ticks.push(`ticks ${s.tickLen > 1 ? 'longer' : 'shorter'} (${s.tickLen}× the current length)`);
+    if (s.tickContrast !== d.tickContrast) ticks.push(`ticks ${s.tickContrast > 1 ? 'more visible' : 'fainter'} (blend --tick-major/--tick-minor ${s.tickContrast > 1 ? 'toward the muted text colour' : 'toward the page background'}, about ${s.tickContrast}× contrast)`);
+  }
+  if (s.dial !== d.dial) ring.push(s.dial === 'flat' ? 'a flat dial disc (fill --dial-inner) instead of the radial gradient' : 'no dial background disc');
+  if (s.font !== d.font) digits.push(`${FONT_NAMES[s.font]} instead of JetBrains Mono`);
+  if (s.size !== d.size) digits.push(`${s.size}px (was 40px)`);
+  if (s.weight !== d.weight) digits.push(`weight ${s.weight} (was 500)`);
+  if (s.spacing !== d.spacing) digits.push(`letter-spacing ${s.spacing}px (was -1px)`);
+  if (s.tabular !== d.tabular) digits.push('tabular figures (font-variant-numeric: tabular-nums) so digits don\'t jitter');
+  if (s.label !== d.label) digits.push('hide the state label under the time (.timer-state-label)');
+  const parts = [];
+  if (ring.length) parts.push(`Ring: ${ring.join('; ')}.`);
+  if (ticks.length) parts.push(`Ticks (buildTicks): ${ticks.join('; ')}.`);
+  if (digits.length) parts.push(`Time digits (.timer-display): ${digits.join('; ')}.`);
+  if (s.accent !== d.accent) parts.push(`Preview colour was ${ACCENTS[s.accent].name}; the tracker's accent comes from the theme picker, so only change the default theme's --blue / --ring-grad-a/b if you want this colour by default.`);
+  $('prompt').textContent = parts.length
+    ? `Update the timer watch face in tracker/index.html (keep it working in every theme, light and dark):\n\n${parts.join('\n')}\n\nThen update tracker/FEATURES.md.`
+    : 'No changes yet — this is the current watch face. Move a control or pick a preset.';
+}
+
+function updateAll() { syncControls(); renderPreview(); updatePrompt(); }
+
+const NUM = ['stroke','glow','tip','tickLen','tickContrast','size','weight','spacing','progress'];
+const BOOL = ['round','track','tabular','label'];
+const SEL = ['ticks','dial','font','mins'];
+function syncControls() {
+  NUM.forEach(k => { $(k).value = state[k]; const v = $(k + '_v'); if (v) v.textContent = state[k]; });
+  BOOL.forEach(k => $(k).checked = state[k]);
+  SEL.forEach(k => $(k).value = state[k]);
+  document.querySelectorAll('#swatches button').forEach((b, i) => b.classList.toggle('on', i === state.accent));
+  document.querySelectorAll('#presets button').forEach(b => {
+    const p = { ...DEFAULTS, ...PRESETS[b.textContent] };
+    b.classList.toggle('on', Object.keys(DEFAULTS).every(k => k === 'progress' || k === 'mins' || p[k] === state[k]));
+  });
+}
+NUM.forEach(k => $(k).addEventListener('input', e => { state[k] = +e.target.value; updateAll(); }));
+BOOL.forEach(k => $(k).addEventListener('change', e => { state[k] = e.target.checked; updateAll(); }));
+SEL.forEach(k => $(k).addEventListener('change', e => { state[k] = e.target.value; updateAll(); }));
+
+ACCENTS.forEach((a, i) => {
+  const b = document.createElement('button');
+  b.title = a.name;
+  b.style.background = a.c.length > 1 ? `linear-gradient(135deg, ${a.c[0]}, ${a.c[1]})` : a.c[0];
+  b.onclick = () => { state.accent = i; updateAll(); };
+  $('swatches').appendChild(b);
+});
+Object.keys(PRESETS).forEach(name => {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => { Object.assign(state, DEFAULTS, PRESETS[name], { progress: state.progress, mins: state.mins }); updateAll(); };
+  $('presets').appendChild(b);
+});
+
+let timer = null;
+$('play').onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ Run'; return; }
+  if (state.progress <= 0) state.progress = 100;
+  $('play').textContent = '❚❚ Pause';
+  timer = setInterval(() => {
+    state.progress = Math.max(0, state.progress - 0.5);
+    if (state.progress === 0) $('play').click();
+    syncControls(); renderPreview();
+  }, 60);
+};
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('prompt').textContent); $('copy').textContent = 'Copied!'; }
+  catch { $('copy').textContent = 'Copy failed — select the text'; }
+  setTimeout(() => $('copy').textContent = 'Copy prompt', 1400);
+};
+
+updateAll();
+</script>
+</body>
+</html>

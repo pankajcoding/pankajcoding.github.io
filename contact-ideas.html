@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact bubble · scratch pad</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #1C1917; --paper: #F5EFE3; --card: #FFFDF8; --muted: #B8AE9F; --line: #3A332C; --red: #E8604F; --sand: #EADCC4; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--ink); color: var(--paper); line-height: 1.6; }
+  button { font: inherit; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 8px; }
+
+  /* scratch-pad controls */
+  .pad { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 10px 24px;
+    background: var(--paper); color: var(--ink); font-size: 14px; border-bottom: 1.5px solid var(--ink); }
+  .pad strong { font-family: 'Syne', sans-serif; }
+  .pad label { display: flex; align-items: center; gap: 10px; }
+  .pad input[type=range] { width: 260px; accent-color: #C42B2B; }
+  .pad output { font-family: 'JetBrains Mono', monospace; min-width: 90px; }
+  .pad button { border: 1.5px solid var(--ink); background: var(--card); padding: 6px 14px; border-radius: 999px; }
+  .pad button.on { background: var(--ink); color: var(--paper); }
+
+  /* the footer, as on artboard E */
+  footer { position: relative; overflow: hidden; min-height: calc(100vh - 54px); }
+  .orbit { position: absolute; left: 50%; border-radius: 50%; pointer-events: none; }
+  .o1 { top: 40px; width: 1000px; height: 1000px; margin-left: -500px; border: 1px solid #3A332C; }
+  .o2 { top: 180px; width: 700px; height: 700px; margin-left: -350px; border: 1px solid #4A2A26; }
+  .in { position: relative; max-width: 960px; margin: 0 auto; padding: 96px 32px 56px; display: flex; flex-direction: column; align-items: center; gap: 26px; text-align: center; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .06em; color: #F28B7E; }
+
+  .hello { display: flex; align-items: flex-end; gap: 16px; text-align: left; }
+  .me { width: 104px; height: 104px; border-radius: 52px; overflow: hidden; background: var(--sand); flex: 0 0 auto; border: 0; padding: 0;
+    display: flex; align-items: flex-start; justify-content: center; transform-origin: 50% 100%; }
+  .me img { width: 104px; margin-top: 6px; }
+  .me.wave { animation: wave 1s ease-in-out; }
+  @keyframes wave { 0%,100% { transform: rotate(0); } 15% { transform: rotate(-10deg); } 35% { transform: rotate(8deg); } 55% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
+  .say { position: relative; margin-bottom: 52px; }
+  .bubble { position: relative; max-width: 360px; min-height: 52px; padding: 12px 16px; background: var(--card); color: var(--ink);
+    border-radius: 18px 18px 18px 4px; font-size: 16px; line-height: 1.45; box-shadow: 4px 4px 0 var(--red); }
+  .bubble b { font-family: 'Syne', sans-serif; font-weight: 800; }
+  .typing { display: inline-flex; gap: 5px; padding: 6px 0; }
+  .typing i { width: 8px; height: 8px; border-radius: 4px; background: var(--ink); animation: hop .9s ease-in-out infinite; }
+  .typing i:nth-child(2) { animation-delay: .12s; } .typing i:nth-child(3) { animation-delay: .24s; background: #C42B2B; }
+  @keyframes hop { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+  .clock { position: absolute; left: 16px; top: calc(100% + 10px); white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+  .clock .colon { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .clock em { font-style: normal; color: #8F8270; }
+
+  h2 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(44px, 6.4vw, 84px); letter-spacing: -.04em; line-height: .98; }
+  h2 span { color: var(--red); }
+  .lede { max-width: 520px; font-size: 18px; color: #D6CEC2; }
+
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .chips p { width: 100%; font-size: 14px; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1.5px solid #4A433A; background: #221E1A; color: var(--paper); font-weight: 600; font-size: 15px; transition: border-color .2s, transform .2s; }
+  .chip:hover { border-color: var(--red); transform: translateY(-2px); }
+  .chip i { width: 8px; height: 8px; border-radius: 4px; background: var(--red); }
+
+  .links { align-self: stretch; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; text-align: left; }
+  .link { border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; background: #221E1A; display: flex; flex-direction: column; gap: 4px; }
+  .link b { font-family: 'Syne', sans-serif; font-size: 19px; }
+  .link span { color: var(--muted); font-size: 15px; }
+  .copy { margin-top: 6px; align-self: flex-start; border: 0; background: none; color: #F28B7E; font-weight: 700; font-size: 14px; padding: 0; }
+  .foot { margin-top: 24px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+
+  .pool { max-width: 960px; margin: 0 auto; padding: 0 32px 80px; color: #D6CEC2; font-size: 14px; }
+  .pool h3 { font-family: 'Syne', sans-serif; color: var(--paper); font-size: 18px; margin: 24px 0 8px; }
+  .pool li { margin: 4px 0 4px 18px; }
+  .pool code { font-family: 'JetBrains Mono', monospace; color: #F28B7E; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="pad" role="toolbar" aria-label="Preview controls">
+  <strong>Contact bubble · scratch pad</strong>
+  <button id="live" class="on" aria-pressed="true">Real Bengaluru time</button>
+  <label>Preview time <input id="slider" type="range" min="0" max="1439" step="15" value="960"><output id="sliderOut">4:00 PM</output></label>
+  <button id="shuffle">New combination</button>
+</div>
+
+<footer>
+  <div class="orbit o1" aria-hidden="true"></div>
+  <div class="orbit o2" aria-hidden="true"></div>
+  <div class="in">
+    <p class="eyebrow">04 · CONTACT</p>
+
+    <div class="hello">
+      <button class="me" id="me" aria-label="Say something else"><img src="images/avatar.webp" alt=""></button>
+      <div class="say"><div class="bubble" id="bubble" aria-live="polite"></div><p class="clock" id="clockWrap" hidden></p></div>
+    </div>
+
+    <h2>Let's work<br><span>together.</span></h2>
+    <p class="lede">Have a slow application, a data-heavy dashboard or an idea worth building? Let's connect.</p>
+
+    <div class="chips">
+      <p>What brings you here?</p>
+      <a class="chip" href="mailto:pankajgoogl@gmail.com?subject=Slow%20application%3A%20"><i></i>Slow application</a>
+      <a class="chip" href="mailto:pankajgoogl@gmail.com?subject=Hiring%3A%20"><i></i>Hiring</a>
+      <a class="chip" href="mailto:pankajgoogl@gmail.com?subject=Let%27s%20build%3A%20"><i></i>Build something together</a>
+    </div>
+
+    <div class="links">
+      <div class="link"><b>Email</b><span>pankajgoogl@gmail.com</span><button class="copy" id="copy">Copy address</button></div>
+      <a class="link" href="https://linkedin.com/in/pankaj-kumar-linked/" target="_blank" rel="noopener"><b>LinkedIn</b><span>Connect with me ↗</span></a>
+      <a class="link" href="https://github.com/pankajcoding" target="_blank" rel="noopener"><b>GitHub</b><span>@pankajcoding ↗</span></a>
+    </div>
+    <p class="foot">© 2026 Pankaj Kumar · made in Bengaluru</p>
+  </div>
+</footer>
+
+<section class="pool">
+  <h3>How the bubble picks a line</h3>
+  <ul>
+    <li>Opener, picked at random: <code>Oh hey!</code> <code>Oh hi!</code> <code>Hey there!</code> <code>Oh, hello!</code></li>
+    <li>Then, 2 times in 3, the line for the current Bengaluru time; otherwise a random humour line.</li>
+    <li>Click the avatar for another combination. It never changes on its own.</li>
+    <li>Under the bubble: the live Bengaluru clock, plus how far ahead or behind the visitor is.</li>
+  </ul>
+</section>
+
+<script>
+  const OPENERS = ['Oh hey!', 'Oh hi!', 'Hey there!', 'Oh, hello!'];
+  // Bengaluru time of day → line. {time} becomes the current IST time.
+  const BY_TIME = [
+    { from: 0,  to: 6,  lines: ["It's {time} in Bengaluru. I'm asleep (or debugging). I'll reply when I'm human again."] },
+    { from: 6,  to: 9,  lines: ["Early here. Coffee's still brewing."] },
+    { from: 9,  to: 12, lines: ["Morning in Bengaluru. Brain fully booted, so send me a hard problem."] },
+    { from: 12, to: 14, lines: ["Lunch o'clock here. Leave a message after the biryani."] },
+    { from: 14, to: 18, lines: ["Afternoon here. I'm probably staring at a query plan. Interrupt me."] },
+    { from: 18, to: 21, lines: ["Evening shift: basketball or side projects. Both can be interrupted."] },
+    { from: 21, to: 24, lines: ["Late here, so it's tinkering-shelf time. Say hi anyway."] }
+  ];
+  const HUMOUR = [
+    "You scrolled all the way down. That's commitment.",
+    "Made it past the projects? Respect.",
+    "You found the bottom of the page. Want a prize? Email me.",
+    "This is the part where we talk.",
+    "I was just tidying the shelf.",
+    "Got a slow application? I promise not to judge your bundle size. Much."
+  ];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  const bubble = document.getElementById('bubble'), me = document.getElementById('me');
+  const clockWrap = document.getElementById('clockWrap'), slider = document.getElementById('slider'), sliderOut = document.getElementById('sliderOut');
+  const liveBtn = document.getElementById('live');
+  let live = true, typingTimer = null, lastLine = '';
+
+  // minutes since midnight in Bengaluru (IST = UTC+5:30), real or from the slider
+  function istMinutes() {
+    if (!live) return +slider.value;
+    const now = new Date();
+    return (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
+  }
+  const fmt = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return `${(h % 12) || 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`; };
+
+  function offsetText() {
+    const diff = (330 - (-new Date().getTimezoneOffset())) / 60;   // hours Bengaluru is ahead of the visitor
+    if (diff === 0) return 'same time zone as you';
+    const n = Math.abs(diff), h = Number.isInteger(n) ? n : `${Math.floor(n)}½`;
+    return diff > 0 ? `${h} h ahead of you` : `${h} h behind you`;
+  }
+  function renderClock() {
+    const t = fmt(istMinutes()).split(':');
+    clockWrap.innerHTML = `BENGALURU · ${t[0]}<span class="colon">:</span>${t[1]} · IST <em>· ${offsetText()}</em>`;
+    clockWrap.hidden = false;
+  }
+
+  function compose() {
+    const m = istMinutes(), h = Math.floor(m / 60);
+    let line;
+    do {
+      line = Math.random() < 2 / 3
+        ? pick(BY_TIME.find(b => h >= b.from && h < b.to).lines).replace('{time}', fmt(m))
+        : pick(HUMOUR);
+    } while (line === lastLine && HUMOUR.length > 1);
+    lastLine = line;
+    return { opener: pick(OPENERS), line };
+  }
+
+  function say({ opener, line }) {
+    clearTimeout(typingTimer);
+    bubble.innerHTML = '<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>';
+    me.classList.remove('wave'); void me.offsetWidth; me.classList.add('wave');
+    typingTimer = setTimeout(() => { bubble.innerHTML = `<b>${opener}</b> ${line}`; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750);
+  }
+
+  // first message when the footer scrolls into view
+  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { say(compose()); io.disconnect(); } }, { threshold: .4 }).observe(me);
+  me.addEventListener('click', () => say(compose()));
+  document.getElementById('shuffle').addEventListener('click', () => say(compose()));
+
+  // preview controls
+  slider.addEventListener('input', () => { live = false; liveBtn.classList.remove('on'); liveBtn.setAttribute('aria-pressed', 'false'); sliderOut.textContent = fmt(+slider.value); renderClock(); say(compose()); });
+  liveBtn.addEventListener('click', () => { live = true; liveBtn.classList.add('on'); liveBtn.setAttribute('aria-pressed', 'true'); renderClock(); say(compose()); });
+  sliderOut.textContent = fmt(+slider.value);
+  renderClock(); setInterval(renderClock, 15000);
+
+  // copy email
+  document.getElementById('copy').addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText('pankajgoogl@gmail.com'); } catch (err) {}
+    e.target.textContent = 'Copied ✓';
+    say({ opener: 'Copied!', line: 'It’s in your clipboard. Your move.' });
+    setTimeout(() => { e.target.textContent = 'Copy address'; }, 2000);
+  });
+</script>
+</body>
+</html>

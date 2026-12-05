@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 800px 500px at 50% 60%, rgba(66, 133, 244, 0.18) 0%, transparent 70%),
+        linear-gradient(145deg, #05050f 0%, #130d2e 35%, #0c1a3a 65%, #050510 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* subtle noise texture */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    .container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* glow ring behind frame */
+    .glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 1020px;
+      height: 580px;
+      border-radius: 18px;
+      background: transparent;
+      box-shadow: 0 0 80px 20px rgba(66, 133, 244, 0.22);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .browser-frame {
+      position: relative;
+      z-index: 1;
+      width: 1020px;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.07),
+        0 30px 80px rgba(0, 0, 0, 0.75),
+        0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .browser-bar {
+      background: #1e1e1e;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.red    { background: #ff5f57; }
+    .dot.yellow { background: #febc2e; }
+    .dot.green  { background: #28c840; }
+
+    .url-bar {
+      margin: 0 auto;
+      background: #2c2c2c;
+      border-radius: 7px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 6px;
+      font-size: 12px;
+      color: #999;
+      font-family: 'DM Sans', sans-serif;
+      width: 240px;
+      letter-spacing: 0.01em;
+    }
+
+    .lock { font-size: 10px; opacity: 0.7; }
+
+    .screenshot-wrap {
+      overflow: hidden;
+      height: 510px;
+      background: #fff;
+    }
+
+    .screenshot-wrap img {
+      width: 1020px;
+      display: block;
+      /* Crop from top, hide nav dots at bottom */
+      object-fit: cover;
+      object-position: top center;
+      height: 570px;
+    }
+
+    .label {
+      position: relative;
+      z-index: 1;
+      color: rgba(255, 255, 255, 0.35);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: lowercase;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="glow"></div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <div class="dots">
+          <div class="dot red"></div>
+          <div class="dot yellow"></div>
+          <div class="dot green"></div>
+        </div>
+        <div class="url-bar">
+          <span class="lock">🔒</span>
+          pankajcoding.github.io
+        </div>
+      </div>
+      <div class="screenshot-wrap">
+        <img src="screenshot.png" />
+      </div>
+    </div>
+    <div class="label">pankajcoding.github.io</div>
+  </div>
+</body>
+</html>

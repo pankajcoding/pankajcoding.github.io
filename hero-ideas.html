@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hero ideas · scratch pad</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #F5EFE3; --card: #FFFDF8; --ink: #1C1917; --body: #44403A; --muted: #6B645A;
+    --line: #CFC3AE; --grid: #EADFCC; --disc: #EADCC4; --accent: #C42B2B; --good: #17703F;
+  }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--paper); color: var(--ink); line-height: 1.6; }
+  button { font: inherit; cursor: pointer; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* scratch-pad switcher */
+  .pad-bar { position: sticky; top: 0; z-index: 50; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 10px 24px; background: var(--ink); color: var(--paper); font-size: 14px; }
+  .pad-bar strong { font-family: 'Syne', sans-serif; margin-right: 12px; }
+  .pad-bar button { border: 1px solid #4A433A; background: transparent; color: #D6CEC2; padding: 6px 14px; border-radius: 999px; }
+  .pad-bar button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+
+  /* hero shell (same as the shipped hero) */
+  .hero { min-height: calc(100vh - 50px);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .hero-in { max-width: 1200px; margin: 0 auto; padding: 56px 32px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+  .left { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+  h1 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(2rem, 6.5vw, 4.5rem); line-height: 1; letter-spacing: -.035em; max-width: 560px; }
+  .red { color: var(--accent); }
+  .tag { font-family: 'Syne', sans-serif; font-weight: 700; font-size: clamp(24px, 2.6vw, 32px); line-height: 1.15; letter-spacing: -.015em; max-width: 540px; }
+  .facts { border-top: 1px solid var(--line); max-width: 540px; font-size: 15px; }
+  .facts div { display: flex; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { flex: 0 0 72px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+  .facts dd { display: flex; align-items: center; gap: 10px; }
+  .facts img { width: 16px; height: 16px; object-fit: contain; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { padding: 15px 24px; border-radius: 14px; font-weight: 600; text-decoration: none; border: 1.5px solid var(--ink); color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .note { max-width: 1200px; margin: 0 auto; padding: 0 32px 40px; font-size: 14px; color: var(--muted); }
+  .note b { color: var(--ink); }
+
+  .idea { display: none; }
+  .idea.on { display: block; }
+
+  /* shared portrait */
+  .portrait { position: relative; width: 460px; max-width: 100%; height: 540px; margin: 0 auto; }
+  .portrait .disc { position: absolute; left: 36px; right: 36px; bottom: 0; aspect-ratio: 1; border-radius: 50%; background: var(--disc); }
+  .portrait .ring { position: absolute; left: 12px; right: 60px; bottom: 24px; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--accent); }
+  .portrait .me { position: absolute; left: 50%; bottom: 0; transform: translateX(-46%); width: 340px; }
+  .bubble { position: absolute; z-index: 3; background: var(--card); border: 1.5px solid var(--ink); border-radius: 18px 18px 18px 4px;
+    box-shadow: 4px 4px 0 var(--ink); padding: 14px 16px; font-size: 15px; line-height: 1.4; display: flex; flex-direction: column; gap: 10px; }
+  .bubble button { align-self: flex-start; border: 0; background: var(--accent); color: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+  .bubble button.ghost { background: transparent; color: var(--accent); padding: 0; }
+
+  /* ===== IDEA 1 · click to dig ===== */
+  .dig { position: relative; width: 470px; max-width: 100%; height: 600px; margin: 0 auto; }
+  .dig .me { position: absolute; left: 62px; top: 14px; width: 150px; transition: transform .25s; }
+  .dig.drilling .me { animation: shake .12s linear 4; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+  .dig .bubble { left: 210px; top: 30px; width: 245px; }
+  .surface { position: absolute; left: 0; right: 0; top: 238px; height: 4px; background: var(--ink); border-radius: 2px; }
+  .strata { position: absolute; left: 0; right: 0; top: 242px; bottom: 0; display: flex; flex-direction: column; border-radius: 0 0 22px 22px; overflow: hidden; border: 1.5px solid var(--ink); border-top: 0; }
+  .layer { flex: 1; display: grid; grid-template-columns: 140px 1fr; align-items: center; text-align: left; border: 0; border-top: 1px dashed rgba(28,25,23,.25);
+    padding: 0 16px 0 0; position: relative; color: var(--ink); transition: box-shadow .3s; }
+  .layer:first-child { border-top: 0; }
+  .layer .lbl { padding-left: 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .05em; line-height: 1.4; }
+  .layer .lbl b { display: block; font-size: 13px; letter-spacing: 0; }
+  .layer .find { font-size: 14px; line-height: 1.35; padding-left: 26px; opacity: .3; transition: opacity .4s; }
+  .layer.seen .find { opacity: 1; }
+  .layer.here { box-shadow: inset 4px 0 0 var(--accent); }
+  .layer:nth-child(1) { background: #EFE4D0; }
+  .layer:nth-child(2) { background: #E2D3B9; }
+  .layer:nth-child(3) { background: #CDBB9C; }
+  .layer:nth-child(4) { background: #574C40; color: #F5EFE3; }
+  .layer:nth-child(4) .find .ok { color: #8FE0B0; font-weight: 700; }
+  .drill { position: absolute; left: 136px; top: 214px; width: 4px; height: 0; background: var(--accent); border-radius: 2px; transition: height .7s cubic-bezier(.5,0,.3,1); z-index: 2; }
+  .drill::after { content: ''; position: absolute; left: -6px; bottom: -10px; border: 8px solid transparent; border-top: 12px solid var(--accent); border-bottom: 0; }
+  .depth { position: absolute; right: 0; top: 206px; font-size: 12px; color: var(--muted); }
+
+  /* ===== IDEA 2 · break it ===== */
+  .breakable { transition: filter .3s; }
+  .breakable.slow { filter: blur(1.4px) grayscale(.5); }
+  .breakable.slow .left > * { animation: jank .35s steps(2) infinite; }
+  .breakable.slow .left > *:nth-child(2n) { animation-delay: .17s; }
+  @keyframes jank { 0% { transform: translate(0,0); } 50% { transform: translate(-3px, 2px); } }
+  .loadbar { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: transparent; }
+  .loadbar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .timer { position: absolute; right: 0; top: -6px; z-index: 4; padding: 8px 14px; border-radius: 12px; background: var(--ink); color: var(--paper); font-size: 15px; }
+  .timer.good { background: var(--good); }
+  .break-wrap .bubble { left: -8px; top: 30px; width: 250px; }
+
+  /* ===== IDEA 3 · question trail ===== */
+  .trail .q { position: absolute; z-index: 3; width: 220px; min-height: 92px; padding: 14px 16px; text-align: left; border-radius: 16px;
+    border: 1.5px solid var(--ink); background: var(--card); box-shadow: 4px 4px 0 var(--ink); color: var(--ink); transition: transform .2s, background .3s; }
+  .trail .q:hover { transform: translate(-2px,-2px); }
+  .trail .q .k { display: block; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); margin-bottom: 4px; }
+  .trail .q .a { display: none; font-size: 14px; color: var(--body); }
+  .trail .q.open { background: #FFF6F2; }
+  .trail .q.open .a { display: block; }
+  .trail .q.open .qq { display: none; }
+  .trail .q .qq { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.25; }
+  .trail .q.next::before { content: ''; position: absolute; right: -6px; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); animation: ping 1.2s infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(196,43,43,.5); } 100% { box-shadow: 0 0 0 12px rgba(196,43,43,0); } }
+  .q1 { left: -40px; top: 10px; }
+  .q2 { right: -40px; top: 170px; }
+  .q3 { left: -50px; top: 330px; }
+
+  @media (max-width: 960px) {
+    .hero-in { grid-template-columns: 1fr; }
+    .q1 { left: 0; } .q2 { right: 0; } .q3 { left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="pad-bar" role="toolbar" aria-label="Hero ideas">
+  <strong>Hero ideas · scratch pad</strong>
+  <button data-idea="dig" aria-pressed="true">1 · Click to dig</button>
+  <button data-idea="break" aria-pressed="false">2 · Break it</button>
+  <button data-idea="trail" aria-pressed="false">3 · Question trail</button>
+</div>
+
+<!-- ============ IDEA 1 · CLICK TO DIG ============ -->
+<section class="idea on" id="idea-dig">
+  <div class="hero"><div class="hero-in">
+    <div class="left">
+      <p class="eyebrow">Curious problem solver · Google Cloud · Bengaluru</p>
+      <h1>Pankaj Kumar<span class="red">.</span></h1>
+      <p class="tag">I dig until slow pages get <span class="red">fast.</span></p>
+      <dl class="facts">
+        <div><dt>NOW</dt><dd><img src="images/google-g.svg" alt="">Google · Assured Workloads, since Jun 2026</dd></div>
+        <div><dt>BEFORE</dt><dd><img src="images/Mastercard-logo.svg.png" alt="">Mastercard · frontend architecture, 2020–2026</dd></div>
+        <div><dt>TRAINED</dt><dd><img src="images/iitkgp.webp" alt="">IIT Kharagpur · CS Dual Degree</dd></div>
+      </dl>
+      <div class="ctas"><a class="btn primary" href="resume.html">Download résumé</a><a class="btn" href="mailto:pankajgoogl@gmail.com">Email me</a></div>
+    </div>
+
+    <div class="dig" id="dig">
+      <img class="me" src="images/avatar.webp" alt="Illustrated avatar of Pankaj">
+      <div class="bubble" aria-live="polite">
+        <span id="digSay">A page takes <b>29 seconds</b> to load. Let's find out why.</span>
+        <button id="digBtn">Dig ↓</button>
+      </div>
+      <span class="depth mono" id="digDepth">depth 0 / 4</span>
+      <div class="surface"></div>
+      <div class="drill" id="drill"></div>
+      <div class="strata">
+        <button class="layer" data-d="1"><span class="lbl">LAYER 1<b>UI · Angular</b></span><span class="find">Not a rendering problem. The page just sits waiting for data.</span></button>
+        <button class="layer" data-d="2"><span class="lbl">LAYER 2<b>API · GraphQL</b></span><span class="find">Added per-region latency metrics: <b>93%</b> of slow requests wait on something upstream.</span></button>
+        <button class="layer" data-d="3"><span class="lbl">LAYER 3<b>Service · Java</b></span><span class="find"><b>31</b> chart queries fired one by one, so I merged them into <b>1</b> range query.</span></button>
+        <button class="layer" data-d="4"><span class="lbl">LAYER 4<b>Database · Spanner</b></span><span class="find"><span class="ok">Found it ✓</span> Rewrote the core aggregation: 25.6s → 1.1s median, <b>23× faster</b>.</span></button>
+      </div>
+    </div>
+  </div></div>
+  <p class="note"><b>Idea 1:</b> the avatar stands on the "ground" and the page's layers sit underneath. Each click drills one layer deeper and shows what was found there. Clicking a layer jumps straight to it.</p>
+</section>
+
+<!-- ============ IDEA 2 · BREAK IT ============ -->
+<section class="idea" id="idea-break">
+  <div class="hero breakable" id="breakable" style="position:relative">
+    <div class="loadbar"><i id="loadbar"></i></div>
+    <div class="hero-in">
+      <div class="left">
+        <p class="eyebrow">Curious problem solver · Google Cloud · Bengaluru</p>
+        <h1>Pankaj Kumar<span class="red">.</span></h1>
+        <p class="tag">I chase the <span class="red">why</span> behind slow.</p>
+        <dl class="facts">
+          <div><dt>NOW</dt><dd><img src="images/google-g.svg" alt="">Google · Assured Workloads, since Jun 2026</dd></div>
+          <div><dt>BEFORE</dt><dd><img src="images/Mastercard-logo.svg.png" alt="">Mastercard · frontend architecture, 2020–2026</dd></div>
+          <div><dt>TRAINED</dt><dd><img src="images/iitkgp.webp" alt="">IIT Kharagpur · CS Dual Degree</dd></div>
+        </dl>
+        <div class="ctas"><a class="btn primary" href="resume.html">Download résumé</a><a class="btn" href="mailto:pankajgoogl@gmail.com">Email me</a></div>
+      </div>
+      <div class="portrait break-wrap">
+        <span class="disc"></span><span class="ring"></span>
+        <img class="me" src="images/avatar.webp" alt="Illustrated avatar of Pankaj">
+        <span class="timer mono" id="timer" hidden>0.0s</span>
+        <div class="bubble" aria-live="polite">
+          <span id="breakSay">Want to see what a 29-second page feels like?</span>
+          <button id="breakBtn">Make this page slow</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>Idea 2:</b> the visitor breaks the page. It goes janky while a timer climbs to 29s (sped up), then Pankaj "fixes" it and the timer settles on 4s. It's a three-second version of the real story.</p>
+</section>
+
+<!-- ============ IDEA 3 · QUESTION TRAIL ============ -->
+<section class="idea" id="idea-trail">
+  <div class="hero"><div class="hero-in">
+    <div class="left">
+      <p class="eyebrow">Software engineer · Google Cloud · Bengaluru</p>
+      <h1>Pankaj Kumar<span class="red">.</span></h1>
+      <p class="tag">Curious problem solver. I follow slow pages down the stack until they're <span class="red">fast.</span></p>
+      <dl class="facts">
+        <div><dt>NOW</dt><dd><img src="images/google-g.svg" alt="">Google · Assured Workloads, since Jun 2026</dd></div>
+        <div><dt>BEFORE</dt><dd><img src="images/Mastercard-logo.svg.png" alt="">Mastercard · frontend architecture, 2020–2026</dd></div>
+        <div><dt>TRAINED</dt><dd><img src="images/iitkgp.webp" alt="">IIT Kharagpur · CS Dual Degree</dd></div>
+      </dl>
+      <div class="ctas"><a class="btn primary" href="resume.html">Download résumé</a><a class="btn" href="mailto:pankajgoogl@gmail.com">Email me</a></div>
+    </div>
+    <div class="portrait trail">
+      <span class="disc"></span><span class="ring"></span>
+      <img class="me" src="images/avatar.webp" alt="Illustrated avatar of Pankaj">
+      <button class="q q1 next" aria-expanded="false"><span class="k">QUESTION 1</span><span class="qq">Why does it take 29 seconds?</span><span class="a"><b>93%</b> of slow requests were waiting on one upstream dependency.</span></button>
+      <button class="q q2" aria-expanded="false"><span class="k">QUESTION 2</span><span class="qq">Which query is the slow one?</span><span class="a">The core Spanner aggregation. Rewritten: <b>23× faster</b> median.</span></button>
+      <button class="q q3" aria-expanded="false"><span class="k">QUESTION 3</span><span class="qq">What if 31 queries were 1?</span><span class="a">One range query, <b>98% less</b> database work. Page: <b>29s → 4s</b>.</span></button>
+    </div>
+  </div></div>
+  <p class="note"><b>Idea 3:</b> three questions Pankaj asked on the real problem float around him. Clicking one flips it to its answer, and a red dot nudges you to the next one.</p>
+</section>
+
+<script>
+  // switcher
+  document.querySelectorAll('.pad-bar button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.pad-bar button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.querySelectorAll('.idea').forEach(s => s.classList.toggle('on', s.id === 'idea-' + b.dataset.idea));
+  }));
+
+  // ---- idea 1: dig ----
+  (() => {
+    const dig = document.getElementById('dig'), drill = document.getElementById('drill');
+    const say = document.getElementById('digSay'), btn = document.getElementById('digBtn'), depthEl = document.getElementById('digDepth');
+    const layers = [...dig.querySelectorAll('.layer')];
+    const lines = [
+      'A page takes <b>29 seconds</b> to load. Let\'s find out why.',
+      'Hmm, the UI is fine. It\'s waiting on data…',
+      'Most requests are stuck upstream. Deeper.',
+      '31 queries, one after another? Deeper.',
+      '<b>Found it.</b> The page now loads in <b>4s</b>, down from 29s.'
+    ];
+    let depth = 0;
+    function go(d) {
+      depth = d;
+      dig.classList.remove('drilling'); void dig.offsetWidth; if (d) dig.classList.add('drilling');
+      const target = d ? layers[d - 1] : null;
+      drill.style.height = target ? (target.offsetTop + target.offsetHeight / 2 + 28 - 0) + 'px' : '0px';
+      layers.forEach((l, i) => { l.classList.toggle('seen', i < d); l.classList.toggle('here', i === d - 1); });
+      say.innerHTML = lines[d];
+      btn.textContent = d === 4 ? 'Back to the surface ↺' : 'Dig ↓';
+      depthEl.textContent = 'depth ' + d + ' / 4';
+    }
+    btn.addEventListener('click', () => go(depth === 4 ? 0 : depth + 1));
+    layers.forEach(l => l.addEventListener('click', () => go(+l.dataset.d)));
+  })();
+
+  // ---- idea 2: break it ----
+  (() => {
+    const wrap = document.getElementById('breakable'), bar = document.getElementById('loadbar');
+    const timer = document.getElementById('timer'), say = document.getElementById('breakSay'), btn = document.getElementById('breakBtn');
+    let running = false;
+    function animate(from, to, ms, onTick) {
+      return new Promise(res => {
+        const t0 = performance.now();
+        (function step(t) { const p = Math.min(1, (t - t0) / ms); onTick(from + (to - from) * p, p); p < 1 ? requestAnimationFrame(step) : res(); })(t0);
+      });
+    }
+    btn.addEventListener('click', async () => {
+      if (running) return; running = true;
+      btn.hidden = true; timer.hidden = false; timer.classList.remove('good');
+      wrap.classList.add('slow'); say.textContent = 'Loading… (sped up 12×)';
+      await animate(0, 29, 2400, (v, p) => { timer.textContent = v.toFixed(1) + 's'; bar.style.width = (p * 100) + '%'; });
+      say.innerHTML = 'Hold on, let me look… <span class="mono">Angular → GraphQL → Java → Spanner</span>';
+      await new Promise(r => setTimeout(r, 1300));
+      wrap.classList.remove('slow'); bar.style.width = '0';
+      await animate(29, 4, 700, v => { timer.textContent = v.toFixed(1) + 's'; });
+      timer.classList.add('good'); timer.textContent = '6.0s ✓';
+      say.innerHTML = '<b>Fixed.</b> It was the Spanner query. 29s → 4s.';
+      btn.textContent = 'Break it again ↺'; btn.hidden = false; running = false;
+    });
+  })();
+
+  // ---- idea 3: question trail ----
+  (() => {
+    const qs = [...document.querySelectorAll('.trail .q')];
+    qs.forEach((q, i) => q.addEventListener('click', () => {
+      const open = !q.classList.contains('open');
+      q.classList.toggle('open', open); q.setAttribute('aria-expanded', open);
+      qs.forEach(x => x.classList.remove('next'));
+      const nxt = qs.find(x => !x.classList.contains('open'));
+      if (nxt) nxt.classList.add('next');
+    }));
+  })();
+</script>
+</body>
+</html>

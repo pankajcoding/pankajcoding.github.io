@@ -53,6 +53,17 @@
       --red: #EA4335;
       --c-idea: color-mix(in srgb, var(--blue) 55%, var(--red));
       --c-todo: var(--muted);
+      --c-insight: #14B8A6;
+      --c-learn: #D4915D;
+      --c-learn-hi: #F0D2B8;     /* Learning book's lines: a light tone of its colour */
+      --c-learn-hi-on-text: #8A5A35;
+      --c-spark: #FDE68A;        /* the Insight icon's spark: warm light on dark */
+      --c-spark-on-text: #D97706; /* the spark on a pill filled with the text colour */
+      --c-idea-hi: #E2D0EA;      /* the Idea flask's bubbles: a light tone of the Idea colour */
+      --c-idea-hi-on-text: #5E3F6E;
+      --c-question: #F97316;
+      --c-win: #84CC16;
+      --c-grat: #EC4899;
       --text: #ffffff;
       --muted: #9fa6b6;
       --ring-size: 270px;
@@ -74,6 +85,12 @@
     [data-theme="light"] {
       --bg: #f0f2f8;
       --card: #ffffff;
+      --c-spark: #E8A317;
+      --c-spark-on-text: #FDE68A;
+      --c-idea-hi: #5E3F6E;
+      --c-learn-hi: #8A5A35;
+      --c-learn-hi-on-text: #F0D2B8;
+      --c-idea-hi-on-text: #E2D0EA;
       --border: #dde1ee;
       --text: #1a1b2e;
       --muted: #8892a4;
@@ -502,61 +519,57 @@
       font-size: 13px;
     }
 
-    /* Stats panel */
-    .stats-section {
-      margin-bottom: 28px;
-    }
-
-    .stat-cards {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 18px 16px;
-      position: relative;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.2), 0 3px 8px rgba(0,0,0,0.1);
-    }
-
-    .stat-label {
-      font-size: 10px;
-      color: var(--muted);
-      font-family: var(--f-head);
-      font-weight: 700;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-
-    .stat-value {
-      font-family: var(--f-mono);
-      font-size: 28px;
-      font-weight: 600;
-      color: var(--text);
-      line-height: 1;
-      letter-spacing: -0.5px;
-    }
-
-    .stat-sub {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 8px;
-      letter-spacing: 0.3px;
-    }
-
-    .stat-card--accent {
-      background: linear-gradient(135deg, color-mix(in srgb, var(--blue) 14%, var(--card)) 0%, color-mix(in srgb, var(--blue) 5%, var(--bg)) 100%);
-      border-color: color-mix(in srgb, var(--blue) 30%, transparent);
-      box-shadow: 0 2px 16px color-mix(in srgb, var(--blue) 15%, transparent);
-    }
-    .stat-card--accent .stat-value { color: var(--blue); }
-    .stat-card--accent .stat-label,
-    .stat-card--accent .stat-sub { color: var(--muted); }
+    /* Stats: one period drives the page; a headline, then a card per question */
+    .st-hero { margin-bottom: 28px; }
+    .st-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .st-period { font-size: 13px; color: var(--muted); }
+    .st-range { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; }
+    .st-range .chart-range-btn { font-family: var(--f-body); font-size: 12px; font-weight: 500; letter-spacing: 0; padding: 5px 10px; }
+    .st-headline { display: flex; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; }
+    .st-big { font-family: var(--f-head); font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+    .st-delta { font-size: 13px; color: var(--muted); }
+    .st-delta b, .st-read b, .st-a b { color: var(--text); font-weight: 600; }
+    .st-read { font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 58ch; margin: 12px 0 18px; }
+    .st-figs { display: flex; gap: 10px 32px; flex-wrap: wrap; margin-bottom: 20px; }
+    .st-figs:empty { display: none; }
+    .st-figs div { display: grid; gap: 3px; }
+    .st-figs b { font-family: var(--f-mono); font-size: 18px; font-weight: 500; }
+    .st-figs span { font-size: 11.5px; color: var(--muted); }
+    .st-grid { display: grid; gap: 14px; }
+    @media (min-width: 800px) { .st-grid { grid-template-columns: 1fr 1fr; } .st-wide { grid-column: 1 / -1; } }
+    .st-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; min-width: 0; }
+    .st-card[hidden], .st-card [hidden] { display: none; }
+    .st-q { font-family: var(--f-head); font-size: 16px; font-weight: 700; color: var(--text); }
+    .st-a { font-size: 13.5px; line-height: 1.5; color: var(--muted); margin: 5px 0 16px; max-width: 64ch; }
+    .st-a:empty { display: none; }
+    .st-sub { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
+    .st-more { margin-top: 18px; }
+    .st-rows { display: grid; gap: 11px; }
+    .st-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; font-size: 13px; }
+    .st-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st-row-val { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); text-align: right; white-space: pre; }
+    .st-row-track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 6%, transparent); overflow: hidden; }
+    .st-row-fill { height: 100%; border-radius: 3px; background: var(--chart-below); }
+    .st-jcols { display: grid; gap: 20px; }
+    @media (min-width: 800px) { .st-jcols { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 28px; } }
+    .st-seg { display: flex; gap: 2px; height: 12px; border-radius: 4px; overflow: hidden; margin-bottom: 10px; }
+    .st-seg i { display: block; min-width: 3px; }
+    .st-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }
+    .st-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+    .st-legend em, .st-tag em { font-style: normal; font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin-left: 2px; }
+    .st-sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+    .st-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .st-tag { background: none; border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px; cursor: pointer;
+      font-family: var(--f-body); font-size: 12.5px; color: var(--text); }
+    .st-tag:hover, .st-quote:hover { border-color: var(--muted); }
+    .st-quotes-h { margin-top: 22px; }
+    .st-quotes { display: grid; gap: 10px; }
+    @media (min-width: 800px) { .st-quotes { grid-template-columns: 1fr 1fr; } }
+    .st-quote { display: grid; gap: 8px; align-content: start; text-align: left; cursor: pointer; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; font-family: var(--f-body); }
+    .st-quote-text { font-size: 14.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .st-quote-meta { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+    .st-tag:focus-visible, .st-quote:focus-visible, .st-range .chart-range-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
     /* Bar chart */
     .chart-title {
@@ -1044,8 +1057,7 @@
     .theme-acc-opt.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
     .theme-acc-sw { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
     /* Cards: a background-image over their own --card colour, so their solid fill and borders are unchanged */
-    [data-gradient] :is(.session-card, .stat-card:not(.stat-card--accent), .month-card, .focus-card,
-      .history-session-card, .insight-card, .patterns-unlock) {
+    [data-gradient] :is(.session-card, .month-card, .st-card) {
       background-image: linear-gradient(160deg, color-mix(in oklab, var(--blue) var(--card-wash), transparent), transparent 55%);
     }
     @media (min-width: 800px) {
@@ -1056,8 +1068,7 @@
     }
     @media (prefers-contrast: more), (forced-colors: active) {
       [data-gradient] body::before, [data-gradient] body::after { display: none; }
-      [data-gradient] :is(.session-card, .stat-card, .month-card, .focus-card, .history-session-card, .insight-card,
-        .patterns-unlock, .journal-section, .jr-pane):not(.stat-card--accent) { background-image: none; }
+      [data-gradient] :is(.session-card, .month-card, .st-card, .journal-section, .jr-pane) { background-image: none; }
     }
 
     .pip-btn {
@@ -1194,9 +1205,6 @@
     .cc .cc-pill rect { fill: var(--text); }
     .cc .cc-pill text { fill: var(--bg); }
     .cc .cc-hit { fill: transparent; }
-    .chart-kpis { display: flex; gap: 22px; margin-bottom: 14px; flex-wrap: wrap; }
-    .chart-kpis .v { font-size: 18px; font-weight: 500; color: var(--text); }
-    .chart-kpis .l { font-size: 11px; color: var(--muted); margin-top: 1px; }
     .chart-tip {
       position: fixed; z-index: 1000; pointer-events: none; opacity: 0; transition: opacity .1s;
       background: var(--chart-tip); border: 1px solid var(--border); border-radius: 8px;
@@ -1216,48 +1224,6 @@
     .month-card-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .month-card-sum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .month-card-range { display: inline-flex; gap: 2px; flex-shrink: 0; }
-
-    /* Enhanced stats */
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .kpi-row .stat-card { padding: 18px 16px 14px; }
-    .kpi-row .stat-value { font-size: 26px; }
-
-    .focus-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 18px 16px;
-      display: flex;
-      gap: 20px;
-      align-items: flex-start;
-      margin-bottom: 24px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.2), 0 3px 8px rgba(0,0,0,0.1);
-    }
-    .focus-card-score { flex-shrink: 0; min-width: 80px; }
-    .focus-big-num {
-      font-family: var(--f-mono);
-      font-size: 28px; font-weight: 500;
-      color: var(--text); line-height: 1;
-    }
-    .focus-star-strip { display: flex; gap: 3px; margin-top: 6px; }
-    .fstar {
-      width: 11px; height: 11px;
-      background: var(--border);
-      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    }
-    .fstar.on { background: var(--blue); }
-    .focus-card-trend { flex: 1; min-width: 0; }
-    .focus-dots-row { display: flex; gap: 4px; align-items: flex-end; margin-top: 8px; height: 32px; }
-    .fdot {
-      flex: 1; border-radius: 3px 3px 0 0; cursor: default;
-      transition: opacity 0.2s;
-    }
-    .fdot:hover { opacity: 0.75; }
 
     /* Distraction breakdown */
     .dist-list { display: flex; flex-direction: column; gap: 9px; }
@@ -1529,6 +1495,7 @@
     }
     /* Resting: one line; the rest shows once it's opened */
     .wr-rest:not(.open) .wr-more { display: none; }
+    .wr-edit:not(.open) { display: none; }
     .wr-rest:not(.open) .wr-text { padding-right: 28px; }
     @media (pointer: fine) { .wr-rest:not(.open) .wr-key { display: block; } }
     .wr-tools { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
@@ -1542,15 +1509,50 @@
     /* Open box ("Quick capture"): header, type pills, text, a meta row (session / time range), footer with SAVE */
     .wr-head, .wr-types, .wr-meta, .wr-foot { display: flex; align-items: center; min-width: 0; }
     .wr-rest:not(.open) .wr-head, .wr-rest:not(.open) .wr-types { display: none; }
-    .wr-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--tc); }
+    /* Type icons: one set on a 16px grid, 1.6 stroke, round ends; drawn in the type's colour */
+    .jr-ic { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .jr-type .jr-ic, .jr-chip .jr-ic { color: var(--tc); }
+    /* Insight: solid dots joined by a line, ending in a spark lit in a warm colour (the moment it clicks) */
+    .jr-ic .jr-ic-dot { fill: currentColor; stroke: none; }
+    .jr-ic .jr-ic-spark { fill: var(--c-spark); stroke: var(--c-spark); stroke-width: 0.8; }
+    .wr:not(.full) .wr-types .jr-type.active .jr-ic-spark { fill: var(--c-spark-on-text); stroke: var(--c-spark-on-text); }
+    /* Idea: a flask in three tones: the outline, a tinted liquid, and bubbles in a light tone (something to try) */
+    .jr-ic .jr-ic-tint { fill: currentColor; fill-opacity: 0.28; stroke: none; }
+    .jr-ic .jr-ic-hi { fill: var(--c-idea-hi); stroke: none; }
+    /* Three tones: the type colour for the line, a tint of it inside (.jr-ic-tint), and an accent on the part that
+       carries the meaning (.jr-ic-hl stroked, .jr-ic-hf filled): lighter on dark, darker on light, swapped on a pill
+       filled with the text colour. Idea, Insight and Learning set their own accents below. */
+    .jr-ic { --ic-hi: color-mix(in srgb, currentColor 40%, #fff); }
+    [data-theme="light"] .jr-ic, .wr:not(.full) .wr-types .jr-type.active .jr-ic { --ic-hi: color-mix(in srgb, currentColor 62%, #000); }
+    [data-theme="light"] .wr:not(.full) .wr-types .jr-type.active .jr-ic { --ic-hi: color-mix(in srgb, currentColor 40%, #fff); }
+    .jr-ic .jr-ic-hl { stroke: var(--ic-hi); }
+    .jr-ic .jr-ic-hf { fill: var(--ic-hi); stroke: none; }
+    /* Learning: an open book, pages tinted, the lines of text in a light tone */
+    .jr-ic .jr-ic-lines { stroke: var(--c-learn-hi); }
+    .wr:not(.full) .wr-types .jr-type.active .jr-ic-lines { stroke: var(--c-learn-hi-on-text); }
+    .wr:not(.full) .wr-types .jr-type.active .jr-ic-hi { fill: var(--c-idea-hi-on-text); }
     .wr-head { gap: 10px; padding: 16px 16px 12px 20px; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
-    .wr-head > .wr-dot { width: 8px; height: 8px; background: var(--wr-tc, var(--blue)); }
+    .wr-hic { display: flex; color: var(--wr-tc, var(--blue)); }
+    .wr-hic .jr-ic { width: 18px; height: 18px; }
     .wr-title { font-family: var(--f-head); font-size: 17px; font-weight: 600; color: var(--text); white-space: nowrap; }
     .wr-sub { flex: 1; min-width: 0; font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wr-head-btn {
-      width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 8px; cursor: pointer;
-      background: none; color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 9px; cursor: pointer;
+      background: none; color: var(--muted); font-size: 17px; display: inline-flex; align-items: center; justify-content: center;
     }
+    .wr-head-btn svg { width: 18px; height: 18px; }
+    /* Tooltips: a short label under the button on hover or keyboard focus, after a brief pause; right-aligned, since the
+       buttons sit at the right edge of the box */
+    .wr-head-btn[data-tip] { position: relative; }
+    .wr-head-btn[data-tip]::after {
+      content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; pointer-events: none;
+      padding: 5px 9px; border-radius: 7px; white-space: nowrap; font: 500 12px/1.3 var(--f-body); color: var(--card);
+      background: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,0.25); opacity: 0; transform: translateY(-2px);
+      transition: opacity .12s, transform .12s;
+    }
+    .wr-head-btn[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; transform: none; transition-delay: .35s; }
+    .wr-head-btn[aria-expanded="true"]::after { display: none; }   /* the paper menu is open: it's the label */
+    @media (hover: none) { .wr-head-btn[data-tip]::after { display: none; } }   /* the header's action icons, a size up from the 16px they're drawn at */
     .wr-head-btn:hover, .wr-head-btn:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
     .wr-types { gap: 6px; padding: 14px 20px 0; flex-wrap: wrap; }
     .wr-types .jr-type {
@@ -1563,6 +1565,7 @@
     .wr-meta .wr-ctx:not(:empty), .wr-meta .wr-range, .wr-meta .wr-range-btn {
       display: inline-flex; align-items: center; gap: 6px; height: 30px; border-radius: 8px; box-sizing: border-box; font-size: 13px;
     }
+    .wr-meta .wr-range-btn { display: none; }   /* the time range is hidden for now */
     .wr-meta .wr-ctx:not(:empty) { padding: 0 10px; font-family: var(--f-body); font-weight: 500; color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, var(--card)); }
     .wr-meta .wr-range { padding: 0 4px 0 10px; border: 1px solid var(--border); background: var(--card); font-family: var(--f-mono); font-size: 12px; }
     .wr-meta .wr-range input { flex: none; width: 84px; border: 0; padding: 0; background: none; font: inherit; color: var(--text); }
@@ -1789,6 +1792,11 @@
     .journal-entry-badge.idea      { background: color-mix(in srgb, var(--c-idea) 15%, transparent); color: var(--c-idea); }
     .journal-entry-badge.pre       { background: color-mix(in srgb, var(--green) 15%, transparent);  color: var(--green); }
     .journal-entry-badge.post      { background: rgba(251,188,5,0.15);  color: var(--yellow); }
+    .journal-entry-badge.learning { background: color-mix(in srgb, var(--c-learn) 15%, transparent); color: var(--c-learn); }
+    .journal-entry-badge.insight { background: color-mix(in srgb, var(--c-insight) 15%, transparent); color: var(--c-insight); }
+    .journal-entry-badge.question { background: color-mix(in srgb, var(--c-question) 15%, transparent); color: var(--c-question); }
+    .journal-entry-badge.win { background: color-mix(in srgb, var(--c-win) 15%, transparent); color: var(--c-win); }
+    .journal-entry-badge.gratitude { background: color-mix(in srgb, var(--c-grat) 15%, transparent); color: var(--c-grat); }
     .journal-entry-badge.pomodoro  { background: rgba(234,67,53,0.12);  color: var(--red); }
     .journal-entry-badge.stopwatch { background: color-mix(in srgb, var(--green) 12%, transparent);  color: var(--green); }
     .journal-entry-text {
@@ -1914,6 +1922,8 @@
       padding: 3px 9px; color: var(--muted); font-family: var(--f-body); font-size: 11px;
     }
     .jr-type.active { color: var(--text); border-color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); }
+    .jr-comp-row .jr-type { display: inline-flex; align-items: center; gap: 4px; }
+    .jr-comp-row .jr-type .jr-ic { width: 12px; height: 12px; }
     .jr-hint { margin-left: auto; font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
     .jr-hint.warn { color: var(--yellow); }
     .jr-save { padding: 6px 12px; font-size: 11px; }
@@ -1925,6 +1935,7 @@
     }
     .jr-entry:last-child { border-bottom: 0; }
     .jr-entry.link { cursor: pointer; }
+    .jr-entry.opens, #jrTimeline .jr-entry.opens .jr-text { cursor: pointer; }   /* a click opens the note in the editor */
     .jr-entry.link:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
     .jr-entry.flash { background: color-mix(in srgb, var(--blue) 18%, transparent); }
     .jr-entry .journal-entry-check { margin-top: 2px; }
@@ -2149,7 +2160,8 @@
     #jrTimeline .jr-text { cursor: text; }
     .jr-tag { color: var(--blue); }
     .jr-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
-    .jr-kind { color: var(--tc); }
+    .jr-kind { color: var(--tc); display: inline-flex; align-items: center; gap: 4px; }
+    .jr-kind .jr-ic { width: 12px; height: 12px; }
     .jr-entry:hover .jr-del, .jr-del:focus-visible { opacity: 1; }
     @media (hover: none) { .jr-del { opacity: 0.6; } }
     .jr-edit {
@@ -2179,6 +2191,8 @@
       font-family: var(--f-body); font-size: 12px;
     }
     .jr-chip.active { color: var(--text); border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, var(--card)); }
+    .jr-chip { display: inline-flex; align-items: center; gap: 5px; }
+    .jr-chip .jr-ic { width: 13px; height: 13px; }
     .jr-chip .n { font-family: var(--f-mono); font-size: 10.5px; margin-left: 4px; opacity: 0.8; }
     .jr-note { font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
     .jr-day-h {
@@ -2209,8 +2223,8 @@
 
     /* ─── Revisit trigger card ──────────────────────────────────────────── */
     /* Focus mode */
-    .focus-mode .app-header,
-    .focus-mode .tab-bar,
+    .focus-mode .app > .header,
+    .focus-mode .app > .tabs,
     .focus-mode .revisit-card,
     .focus-mode .daily-target-bar,
     .focus-mode .mode-toggle,
@@ -2221,25 +2235,98 @@
     .focus-mode .bulk-bar,
     .focus-mode .month-card,
     .focus-mode .journal-section { display: none !important; }
-    .focus-mode .app { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .focus-mode .app { display: flex; align-items: center; justify-content: center; min-height: 100vh; max-width: none; }
     .focus-mode #panel-timer { display: flex; align-items: center; justify-content: center; }
     .focus-mode .timer-main { display: flex; flex-direction: column; align-items: center; }
+    /* the label stays editable only while idle; running or paused it shows as the title above the ring */
+    .focus-mode[data-timer="idle"] .label-wrap { display: block !important; width: min(420px, 86vw); margin-bottom: 18px; }
+    .focus-mode[data-timer="idle"] .label-input { text-align: center; }
+    /* idle: Pomodoro / Stopwatch can be switched without leaving focus mode */
+    .focus-mode[data-timer="idle"] .mode-toggle { display: flex !important; width: min(300px, 80vw); margin-bottom: 12px; }
+    /* idle Pomodoro: the duration pills stay so the length can be picked (the inline style hides them in Stopwatch) */
+    .focus-mode[data-timer="idle"] .pomodoro-controls:not([style*="none"]) { display: flex !important; justify-content: center; margin-bottom: 4px; }
+    .focus-mode .duration-pills { justify-content: center; max-width: min(460px, 90vw); }
+    .focus-mode .pomo-counter { display: none; }
+    .focus-mode { --ring-size: clamp(220px, min(46vh, 80vw), 460px); }
+    .focus-mode .timer-display { font-size: calc(var(--ring-size) * 0.17); }
+    .focus-mode[data-mode="stopwatch"] .timer-display { font-size: calc(var(--ring-size) * 0.12); }   /* hh:mm:ss is longer */
+    .focus-mode #pipBtn { display: none; }
+    .fm-only, .fm-park { display: none; }
+    .focus-mode .fm-only { display: block; }
+    .fm-task {
+      font-family: var(--f-head); font-weight: 700; font-size: clamp(18px, 2.6vw, 28px); color: var(--text);
+      text-align: center; max-width: min(760px, 88vw); line-height: 1.3; overflow-wrap: anywhere;
+    }
+    .focus-mode[data-timer="idle"] .fm-task { display: none; }
+    .fm-sub { font-family: var(--f-mono); font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+    .focus-mode[data-timer="idle"] .fm-sub { display: none; }
+    .focus-mode[data-timer="paused"] .fm-sub { color: var(--yellow); }
+    /* Hide numbers: ring and hairline only while running */
+    .focus-mode.fm-hide-num[data-timer="running"] :is(.timer-display, .fm-sub) { display: none; }
+    .fm-bar {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 200;
+      background: var(--blue); transform-origin: left; transform: scaleX(var(--fm-p, 0)); transition: transform 0.9s linear;
+    }
+    .focus-mode[data-timer="idle"] .fm-bar { display: none; }
+    .focus-mode[data-timer="paused"] .fm-bar { background: var(--yellow); }
+    .fm-keys { display: none; gap: 20px; flex-wrap: wrap; justify-content: center; margin-top: -14px; }
+    .focus-mode .fm-keys { display: flex; }
+    .fm-key {
+      background: none; border: none; padding: 4px 2px; cursor: pointer;
+      font-family: var(--f-mono); font-size: 12px; color: var(--muted);
+    }
+    .fm-key:hover { color: var(--text); }
+    .fm-key kbd { font: inherit; color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; margin-right: 4px; }
+    .fm-park-btn {
+      display: none; width: min(420px, 86vw); min-height: 48px; padding: 0 16px; margin-top: 4px; text-align: left;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      color: var(--muted); font-family: var(--f-body); font-size: 15px; cursor: pointer;
+    }
+    @media (pointer: coarse) {
+      .focus-mode .fm-keys { display: none; }
+      .focus-mode .fm-park-btn { display: block; }
+    }
+    .focus-mode[data-timer="idle"] :is(.fm-keys, .fm-park-btn) { display: none; }
+    .focus-mode.fm-parking :is(.fm-keys, .fm-park-btn) { visibility: hidden; }
+    .focus-mode .fm-park:not([hidden]) {
+      display: flex; flex-direction: column; gap: 8px;
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 210;
+      width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+    .fm-park input {
+      background: none; border: none; outline: none; color: var(--text);
+      font-family: var(--f-body); font-size: 16px; padding: 2px 0;
+    }
+    .fm-park input::placeholder { color: var(--muted); }
+    .fm-park-meta { display: flex; justify-content: space-between; gap: 12px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+    @media (pointer: coarse) { .fm-park-meta span:last-child { display: none; } }
+    /* Controls fade after a few quiet seconds while the timer runs; any move, key or tap brings them back */
+    .focus-mode :is(.btn-row, .fm-keys, .fm-park-btn, .focus-exit-btn) { transition: opacity 0.6s ease; }
+    .focus-mode.fm-rest :is(.btn-row, .fm-keys, .fm-park-btn, .focus-exit-btn) { opacity: 0; pointer-events: none; }
+    .focus-mode.fm-rest, .focus-mode.fm-rest * { cursor: none !important; }
     .focus-exit-btn {
-      position: fixed; top: 20px; right: 20px;
-      background: none; border: 1px solid var(--border); border-radius: 8px;
-      color: var(--muted); font-family: var(--f-head); font-size: 11px;
-      font-weight: 700; letter-spacing: 0.8px; padding: 6px 12px;
-      cursor: pointer; transition: color 0.15s, border-color 0.15s;
-      display: none; z-index: 200;
+      position: fixed; top: 18px; right: 18px; width: 44px; height: 44px;
+      background: none; border: 1px solid var(--border); border-radius: 22px;
+      color: var(--muted); cursor: pointer; transition: color 0.15s, border-color 0.15s;
+      display: none; z-index: 200; align-items: center; justify-content: center;
     }
+    .focus-exit-btn svg { width: 16px; height: 16px; }
     .focus-exit-btn:hover { color: var(--text); border-color: var(--text); }
-    .focus-mode .focus-exit-btn { display: block; }
-    .focus-btn {
-      background: none; border: none; cursor: pointer;
-      color: var(--muted); font-size: 15px; padding: 2px 6px;
-      border-radius: 4px; transition: color 0.2s; line-height: 1;
+    .focus-mode .focus-exit-btn { display: flex; }
+    /* START + FOCUS: separate buttons, one joined pill */
+    .btn-pair { display: flex; gap: 2px; }
+    .btn-pair .btn-primary { border-radius: 10px 0 0 10px; }
+    .btn-focus {
+      display: flex; align-items: center; gap: 7px; padding: 12px 18px 12px 15px; border-radius: 0 10px 10px 0;
+      background: color-mix(in srgb, var(--blue) 68%, var(--bg)); color: var(--on-accent);
     }
-    .focus-btn:hover { color: var(--text); }
+    .btn-focus:hover { background: color-mix(in srgb, var(--blue) 80%, var(--bg)); }
+    .btn-focus svg, .btn-focus-icon svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .btn-focus-icon { display: flex; align-items: center; justify-content: center; padding: 12px 13px; }
+    .focus-mode :is(.btn-focus, .btn-focus-icon) { display: none; }
+    .focus-mode .btn-pair .btn-primary { border-radius: 10px; }
 
     .daily-target-bar { margin-bottom: 14px; }
     .daily-target-track {
@@ -2283,48 +2370,9 @@
       font-size: 13px; color: var(--text);
     }
     .recovery-card-text { flex: 1; line-height: 1.4; }
-    .focus-mode .recovery-card { display: none !important; }
+    /* focus mode survives reloads, so the crash-recovery and lost-session banners stay visible in it */
+    .focus-mode .recovery-card { width: min(440px, 90vw); box-sizing: border-box; }
 
-    /* Patterns section */
-    .history-section { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border); }
-    .history-nav { display: flex; align-items: center; gap: 6px; margin: 12px 0 16px; }
-    .history-sessions { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-    .history-session-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 14px; display: flex; align-items: center; gap: 10px;
-    }
-    .history-session-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .history-session-label { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .history-session-meta { display: flex; align-items: center; gap: 8px; }
-    .history-journal { display: flex; flex-direction: column; }
-    .history-subhead { font-family: var(--f-head); font-size: 10px; font-weight: 700;
-      letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-
-    .patterns-section { margin-top: 32px; }
-    .heatmap-wrap { margin-bottom: 24px; overflow-x: auto; }
-    .heatmap-grid { display: inline-flex; flex-direction: column; gap: 3px; min-width: 100%; }
-    .heatmap-header-row { display: flex; gap: 3px; padding-left: 32px; }
-    .heatmap-hour-lbl { width: 18px; font-family: var(--f-mono); font-size: 8px; color: var(--muted); text-align: center; flex-shrink: 0; }
-    .heatmap-grid-row { display: flex; align-items: center; gap: 3px; }
-    .heatmap-day-lbl { width: 28px; font-family: var(--f-mono); font-size: 9px; color: var(--muted); text-align: right; padding-right: 4px; flex-shrink: 0; }
-    .heatmap-cell { width: 18px; height: 18px; border-radius: 3px; cursor: default; transition: transform 0.15s; flex-shrink: 0; }
-    .heatmap-cell:hover { transform: scale(1.4); position: relative; z-index: 1; }
-    .heatmap-legend { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-family: var(--f-mono); font-size: 9px; color: var(--muted); flex-wrap: wrap; }
-    .heatmap-legend-swatch { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
-    .insight-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
-    .insight-card { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--blue); border-radius: 10px; padding: 12px 14px; }
-    .insight-card.accent-green { border-left-color: var(--green); }
-    .insight-card.accent-yellow { border-left-color: var(--yellow); }
-    .insight-card.accent-red { border-left-color: var(--red); }
-    .insight-card-label { font-family: var(--f-head); font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
-    .insight-card-text { font-size: 13px; color: var(--text); line-height: 1.4; }
-    .dist-impact-list { display: flex; flex-direction: column; gap: 8px; }
-    .dist-impact-row { display: grid; grid-template-columns: 88px 1fr 46px; align-items: center; gap: 8px; }
-    .dist-impact-name { font-size: 12px; color: var(--text); font-family: var(--f-body); }
-    .dist-impact-track { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
-    .dist-impact-fill { height: 100%; border-radius: 4px; transition: width 0.7s ease; }
-    .dist-impact-delta { font-family: var(--f-mono); font-size: 11px; text-align: right; }
-    .patterns-unlock { text-align: center; padding: 24px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; color: var(--muted); }
 
     /* ─── Milestone toast ───────────────────────────────────────────────────── */
     .milestone-toast {
@@ -2571,6 +2619,8 @@
       <div class="pomo-counter">🍅 <span id="pomoCount">0</span> today</div>
     </div>
 
+    <div class="fm-task fm-only" id="fmTask"></div>
+
     <div class="ring-container">
       <svg class="ring-svg" id="ringSvg" viewBox="0 0 260 260">
         <defs>
@@ -2600,8 +2650,8 @@
       <div class="ring-center">
         <div class="timer-display" id="timerDisplay">00:00:00</div>
         <div class="timer-state-label" id="timerStateLabel">idle</div>
+        <div class="fm-sub fm-only" id="fmSub"></div>
         <button class="pip-btn" id="pipBtn" title="Float timer">⧉</button>
-        <button class="focus-btn" id="focusBtn" title="Focus mode">⊙</button>
       </div>
     </div>
 
@@ -2612,6 +2662,12 @@
     <div class="btn-row" id="btnRow">
       <button class="btn btn-primary" id="btnStart">START</button>
     </div>
+    <div class="fm-keys" id="fmKeys">
+      <button class="fm-key" id="fmKeyPark"><kbd>N</kbd>park a thought</button>
+      <button class="fm-key" id="fmKeyPause"><kbd>Space</kbd>pause</button>
+      <button class="fm-key" id="fmKeyExit"><kbd>Esc</kbd>leave focus</button>
+    </div>
+    <button class="fm-park-btn" id="fmParkBtn">Park a thought…</button>
 
     <!-- TODAY'S SESSIONS -->
     <div class="section-header">
@@ -2670,10 +2726,12 @@
         <span class="wr-key" aria-hidden="true">N</span>
         <div class="wr-more">
           <div class="jr-comp-row">
-            <button class="jr-type active" data-type="quick" style="--tc:var(--blue)">Note</button>
-            <button class="jr-type" data-type="idea" style="--tc:var(--c-idea)">💡 Idea</button>
-            <button class="jr-type" data-type="pre" style="--tc:var(--green)">Intention</button>
-            <button class="jr-type" data-type="post" style="--tc:var(--yellow)">Reflection</button>
+                        <button class="jr-type" data-type="idea" style="--tc:var(--c-idea)">Idea</button>
+              <button class="jr-type" data-type="insight" style="--tc:var(--c-insight)">Insight</button>
+              <button class="jr-type" data-type="learning" style="--tc:var(--c-learn)">Learning</button>
+              <button class="jr-type" data-type="question" style="--tc:var(--c-question)">Question</button>
+              <button class="jr-type" data-type="win" style="--tc:var(--c-win)">Win</button>
+              <button class="jr-type" data-type="gratitude" style="--tc:var(--c-grat)">Gratitude</button>
             <button class="jr-type" data-type="todo" style="--tc:var(--c-todo)">To-do</button>
           </div>
           <div class="wr-range" hidden>
@@ -2741,6 +2799,15 @@
         <span>Follow system light / dark<small id="themeFollowHint"></small></span>
         <input type="checkbox" id="themeFollow">
       </label>
+      <div class="theme-group-label" style="margin-top:18px">Focus mode</div>
+      <label class="theme-follow">
+        <span>Hide numbers<small>While a session runs in focus mode, show only the ring and the line at the top.</small></span>
+        <input type="checkbox" id="fmHideNum">
+      </label>
+      <label class="theme-follow">
+        <span>Enter focus mode on START<small>Synced to your account on every device.</small></span>
+        <input type="checkbox" id="fmAuto">
+      </label>
     </div>
   </div>
 
@@ -2752,132 +2819,61 @@
       <button class="sd-reopen" id="sdStatsPeek">Show them anyway</button>
     </div>
 
-    <!-- 7-day activity chart -->
-    <div class="stats-section" style="margin-bottom:40px">
-      <div class="chart-title" style="display:flex;align-items:center;justify-content:space-between">
-        <div style="display:flex;align-items:center;gap:6px">
-          <svg viewBox="0 0 14 12" width="13" height="11" aria-hidden="true">
-            <rect x="0"    y="8"   width="2.8" height="4"    rx="0.6" fill="#EA4335"/>
-            <rect x="3.7"  y="5.5" width="2.8" height="6.5"  rx="0.6" fill="#FBBC05"/>
-            <rect x="7.4"  y="3"   width="2.8" height="9"    rx="0.6" fill="#34A853"/>
-            <rect x="11.1" y="0.5" width="2.9" height="11.5" rx="0.6" fill="#4285F4"/>
-          </svg>
-          <span id="chartRangeLabel">Last 30 days</span>
-        </div>
-        <div style="display:flex;gap:2px">
-          <button class="chart-range-btn" data-days="7">7d</button>
-          <button class="chart-range-btn" data-days="15">15d</button>
-          <button class="chart-range-btn active" data-days="30">30d</button>
+    <!-- Headline: how much, against the goal and the period before -->
+    <section class="st-hero">
+      <div class="st-top">
+        <span class="st-period" id="chartRangeLabel">Last 30 days</span>
+        <div class="st-range" role="group" aria-label="Period">
+          <button class="chart-range-btn" data-days="7">Week</button>
+          <button class="chart-range-btn active" data-days="30">30 days</button>
+          <button class="chart-range-btn" data-days="90">90 days</button>
         </div>
       </div>
-      <div class="chart-kpis" id="chartKpis"></div>
-      <div class="cc" id="barChart">
-        <div class="empty-state">Loading…</div>
+      <div class="st-headline">
+        <div class="st-big" id="stTotal">—</div>
+        <div class="st-delta" id="stDelta"></div>
       </div>
-    </div>
+      <p class="st-read" id="stRead"></p>
+      <div class="st-figs" id="stFigs"></div>
+      <div class="cc" id="barChart"><div class="empty-state">Loading…</div></div>
+    </section>
 
-    <!-- Focus card (shown only when focus data exists) -->
-    <div class="focus-card" id="focusCard" style="display:none">
-      <div class="focus-card-score">
-        <div class="stat-label">Avg focus</div>
-        <div class="focus-big-num" id="focusAvgNum">—</div>
-        <div class="focus-star-strip" id="focusStarStrip"></div>
-      </div>
-      <div class="focus-card-trend">
-        <div class="stat-label" style="margin-bottom:6px">Last 10 sessions</div>
-        <div class="focus-dots-row" id="focusDotsRow"></div>
-      </div>
+    <!-- One card per question, each answered in a sentence above its chart -->
+    <div class="st-grid">
+      <section class="st-card" id="stRhythm">
+        <h3 class="st-q">When do you focus best?</h3>
+        <p class="st-a" id="stRhythmA"></p>
+        <div class="st-sub">Focus by hour of day</div>
+        <div class="cc" id="stHours"></div>
+        <div class="st-more" id="stDowWrap">
+          <div class="st-sub">Average per weekday</div>
+          <div class="cc" id="stDow"></div>
+        </div>
+      </section>
+      <section class="st-card" id="stTasks">
+        <h3 class="st-q">Where did the time go?</h3>
+        <p class="st-a" id="stTasksA"></p>
+        <div class="st-rows" id="stTasksList"></div>
+      </section>
+      <section class="st-card st-wide" id="stJournal">
+        <h3 class="st-q">What did you capture?</h3>
+        <p class="st-a" id="stJournalA"></p>
+        <div id="stJournalBody"></div>
+      </section>
+      <section class="st-card" id="stQuality">
+        <h3 class="st-q">How good was the focus?</h3>
+        <p class="st-a" id="stQualityA"></p>
+        <div id="stLenWrap">
+          <div class="st-sub">Average rating by session length (minutes)</div>
+          <div class="cc" id="stLen"></div>
+        </div>
+      </section>
+      <section class="st-card" id="stDistr">
+        <h3 class="st-q">What pulled you away?</h3>
+        <p class="st-a" id="stDistrA"></p>
+        <div class="st-rows" id="stDistrList"></div>
+      </section>
     </div>
-
-    <!-- Target streak -->
-    <div class="kpi-row" style="margin-bottom:24px">
-      <div class="stat-card stat-card--accent" style="flex:2">
-        <div class="stat-label">Target streak</div>
-        <div class="stat-value" id="statTargetStreak">—</div>
-        <div class="stat-sub" id="statTargetStreakSub">days hitting 3.5h</div>
-      </div>
-      <div class="stat-card" style="flex:1">
-        <div class="stat-label">Best streak</div>
-        <div class="stat-value" id="statBestStreak">—</div>
-        <div class="stat-sub">days</div>
-      </div>
-    </div>
-
-    <!-- Avg deep work row -->
-    <div class="kpi-row" style="margin-bottom:24px">
-      <div class="stat-card">
-        <div class="stat-label">Avg / day</div>
-        <div class="stat-value" id="statAvg4">—</div>
-        <div class="stat-sub">last 4 days</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Avg / day</div>
-        <div class="stat-value" id="statAvg7">—</div>
-        <div class="stat-sub">last 7 days</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Avg / day</div>
-        <div class="stat-value" id="statAvg30">—</div>
-        <div class="stat-sub">last 30 days</div>
-      </div>
-    </div>
-
-    <!-- Sessions / avg session / best day -->
-    <div class="kpi-row" style="margin-bottom:24px">
-      <div class="stat-card">
-        <div class="stat-label">Avg session</div>
-        <div class="stat-value" id="statAvgLen">—</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Sessions</div>
-        <div class="stat-value" id="statTotalCount">—</div>
-        <div class="stat-sub">all time</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Best day</div>
-        <div class="stat-value" id="statBestDay">—</div>
-      </div>
-    </div>
-
-    <!-- Top tasks (shown when ≥3 unique labeled sessions exist) -->
-    <div class="stats-section" id="topTasksSection" style="display:none">
-      <div class="chart-title">Top tasks</div>
-      <div class="dist-list" id="topTasksList"></div>
-    </div>
-
-    <!-- Distraction breakdown (shown only when data exists) -->
-    <div class="stats-section" id="distrSection" style="display:none">
-      <div class="chart-title">Top distractions</div>
-      <div class="dist-list" id="distrList"></div>
-    </div>
-
-    <!-- History section -->
-    <div class="history-section">
-      <div class="chart-title">History</div>
-      <div class="history-nav">
-        <button class="journal-nav-btn" id="histNavPrev" title="Previous day">‹</button>
-        <span class="journal-nav-label" id="histNavLabel">Yesterday</span>
-        <button class="journal-nav-btn" id="histNavNext" title="Next day" disabled>›</button>
-      </div>
-      <div id="historyContent"><div class="journal-empty">Loading…</div></div>
-    </div>
-
-    <!-- Patterns section -->
-    <div class="patterns-section" id="patternsSection" style="display:none">
-      <div class="chart-title">
-        <svg viewBox="0 0 14 12" width="13" height="11" aria-hidden="true">
-          <rect x="0"    y="8"   width="2.8" height="4"    rx="0.6" fill="#EA4335"/>
-          <rect x="3.7"  y="5.5" width="2.8" height="6.5"  rx="0.6" fill="#FBBC05"/>
-          <rect x="7.4"  y="3"   width="2.8" height="9"    rx="0.6" fill="#34A853"/>
-          <rect x="11.1" y="0.5" width="2.9" height="11.5" rx="0.6" fill="#4285F4"/>
-        </svg>
-        Patterns
-      </div>
-      <div id="heatmapWrap"></div>
-      <div id="insightList"></div>
-      <div id="distImpactList"></div>
-    </div>
-
   </div>
 
   <!-- JOURNAL PANEL -->
@@ -2900,10 +2896,12 @@
           <span class="wr-key" aria-hidden="true">N</span>
           <div class="wr-more">
             <div class="jr-comp-row">
-              <button class="jr-type active" data-type="quick" style="--tc:var(--blue)">Note</button>
-              <button class="jr-type" data-type="idea" style="--tc:var(--c-idea)">💡 Idea</button>
-              <button class="jr-type" data-type="pre" style="--tc:var(--green)">Intention</button>
-              <button class="jr-type" data-type="post" style="--tc:var(--yellow)">Reflection</button>
+                            <button class="jr-type" data-type="idea" style="--tc:var(--c-idea)">Idea</button>
+              <button class="jr-type" data-type="insight" style="--tc:var(--c-insight)">Insight</button>
+              <button class="jr-type" data-type="learning" style="--tc:var(--c-learn)">Learning</button>
+              <button class="jr-type" data-type="question" style="--tc:var(--c-question)">Question</button>
+              <button class="jr-type" data-type="win" style="--tc:var(--c-win)">Win</button>
+              <button class="jr-type" data-type="gratitude" style="--tc:var(--c-grat)">Gratitude</button>
               <button class="jr-type" data-type="todo" style="--tc:var(--c-todo)">To-do</button>
             </div>
             <div class="wr-range" hidden>
@@ -3184,7 +3182,12 @@
 </div>
 
 <div class="undo-toast" id="undoToast" role="status" hidden><span id="undoText"></span><button id="undoBtn">UNDO</button></div>
-<button class="focus-exit-btn" id="focusExitBtn">EXIT FOCUS</button>
+<button class="focus-exit-btn" id="focusExitBtn" aria-label="Leave focus mode" title="Leave focus mode (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+<div class="fm-bar fm-only" id="fmBar" aria-hidden="true"></div>
+<form class="fm-park" id="fmPark" hidden autocomplete="off">
+  <input id="fmParkInput" type="text" maxlength="500" placeholder="Park a thought…" aria-label="Park a thought">
+  <div class="fm-park-meta"><span>Saved to today's journal as a note</span><span>Enter save · Esc back</span></div>
+</form>
 
 <!-- LOGIN OVERLAY -->
 <div class="login-overlay" id="loginOverlay" style="display:none">
@@ -3380,7 +3383,7 @@ import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
          signInWithPopup, GoogleAuthProvider,
          onAuthStateChanged, browserLocalPersistence, setPersistence }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, runTransaction,
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, runTransaction,
          query, where, orderBy, onSnapshot, getDocs, Timestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
@@ -3597,7 +3600,7 @@ let jrAll = null;          // every note entry, newest first; loaded when the Jo
 let jrLoadedAt = 0;
 let jrSel = todayStr();    // day shown in the Day pane
 let jrQuery = '';
-let jrFilter = 'all';      // 'all' | 'todo' | 'quick' | 'pre' | 'post' | '#tag'
+let jrFilter = 'all';      // 'all' | 'todo' | 'ideas' | an entry type (quick, insight, pre, …) | '#tag'
 const jrSessionCache = {}; // date -> sessions, for the 🍅 dividers on past days
 
 // Shutdown ritual (see "Shutdown ritual" section below)
@@ -3717,7 +3720,9 @@ async function initFirebase(cfg) {
   try {
     const app = initializeApp(cfg);
     auth = getAuth(app);
-    db   = getFirestore(app);
+    // Offline cache: a session finished offline is kept on disk and sent once back online
+    try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+    catch { db = getFirestore(app); }
 
     await setPersistence(auth, browserLocalPersistence);
 
@@ -3741,6 +3746,7 @@ async function initFirebase(cfg) {
         checkCrashRecovery();
         subscribeActiveTimer();
         pullThemePrefs();
+        pullFocusPrefs();
       } else {
         uid = null; isGuest = false;
         statusDot.style.background = 'var(--muted)';
@@ -3804,10 +3810,11 @@ function guestGetToday() {
   return guestGetAll().filter(s => s.date === todayStr())
     .sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
 }
-function guestSaveSession(durationSecs, label, startedAt, endedAt, type = 'stopwatch', reflection = null) {
-  const sessions = guestGetAll();
+function guestSaveSession(durationSecs, label, startedAt, endedAt, type = 'stopwatch', reflection = null, sid = null, ifAbsent = false) {
+  if (sid && ifAbsent && guestGetAll().some(s => s.id === sid)) return;
+  const sessions = guestGetAll().filter(s => !sid || s.id !== sid);   // same sid = same session: replace, never duplicate
   const entry = {
-    id: guestNewId(), date: dateStr(new Date(startedAt)), label: label || '',
+    id: sid || guestNewId(), date: dateStr(new Date(startedAt)), label: label || '',
     duration: durationSecs,
     startedAt: startedAt instanceof Date ? startedAt.getTime() : startedAt,
     endedAt:   endedAt instanceof Date   ? endedAt.getTime()   : endedAt,
@@ -3837,24 +3844,20 @@ async function migrateGuestSessions(uid) {
   if (!sessions.length && !guestJournal.length) return;
   const sessionCol = collection(db, 'users', uid, 'sessions');
   const journalCol = collection(db, 'users', uid, 'journal');
+  const ms = t => Timestamp.fromMillis(typeof t === 'number' ? t : t * 1000);
+  // Every field is copied (reflection, voided, to-do state…), and each record keeps its guest id as its doc id,
+  // so a migration that is interrupted and run again overwrites instead of adding duplicates
   await Promise.all([
-    ...sessions.map(s => {
-      const data = {
-        date: s.date, label: s.label || '', duration: s.duration,
-        startedAt: Timestamp.fromMillis(typeof s.startedAt === 'number' ? s.startedAt : s.startedAt * 1000),
-        endedAt:   Timestamp.fromMillis(typeof s.endedAt   === 'number' ? s.endedAt   : s.endedAt   * 1000),
-        type: s.type || 'stopwatch',
-        ...(s.focusRating  !== undefined && { focusRating:  s.focusRating  }),
-        ...(s.distractions !== undefined && { distractions: s.distractions }),
-        ...(s.note         !== undefined && { note:         s.note         }),
-      };
-      return addDoc(sessionCol, data);
+    ...sessions.map(({ id, ...s }) => {
+      const data = { ...s, label: s.label || '', type: s.type || 'stopwatch', startedAt: ms(s.startedAt), endedAt: ms(s.endedAt) };
+      return id ? setDoc(doc(sessionCol, id), data) : addDoc(sessionCol, data);
     }),
-    ...guestJournal.map(e => addDoc(journalCol, {
-      text: e.text, type: e.type, sessionId: e.sessionId || null,
-      date: e.date, tags: e.tags || parseTags(e.text || ''), resolved: e.resolved ?? false,
-      timestamp: Timestamp.fromMillis(e.ts || Date.now()),
-    })),
+    ...guestJournal.map(({ id, ts, ...e }) => {
+      const data = { ...e, sessionId: e.sessionId || null, tags: e.tags || parseTags(e.text || ''), resolved: e.resolved ?? false,
+        timestamp: Timestamp.fromMillis(ts || Date.now()),
+        startedAt: e.startedAt ? ms(e.startedAt) : null, endedAt: e.endedAt ? ms(e.endedAt) : null };
+      return id ? setDoc(doc(journalCol, id), data) : addDoc(journalCol, data);
+    }),
   ]);
   if (sessions.length) localStorage.removeItem(GUEST_KEY);
   if (guestJournal.length) localStorage.removeItem(GUEST_JOURNAL_KEY);
@@ -3862,7 +3865,12 @@ async function migrateGuestSessions(uid) {
 }
 
 // ─── Firestore subscriptions ───────────────────────────────────────────────
+// The list follows today's date: an open tab re-subscribes once the date changes (checked every 30 s)
+let todaySubDate = null;
+setInterval(() => { if (todaySubDate && todaySubDate !== todayStr()) subscribeToday(); }, 30000);
+
 function subscribeToday() {
+  todaySubDate = todayStr();
   if (isGuest) { todaySessions = guestGetToday(); renderSessions(); loadJournalEntries(); return; }
   if (!uid || !db) return;
   if (todayUnsubscribe) todayUnsubscribe();
@@ -3883,18 +3891,20 @@ function subscribeToday() {
 }
 
 // ─── Session save / delete ────────────────────────────────────────────────
-// sid = the live-sync session id; used as the doc id so the same session saved twice (two tabs, a recovery) stays one record
-async function saveSession(durationSecs, label, startedAt, endedAt, type = 'stopwatch', reflection = null, sid = null) {
+// sid = the live-sync session id; used as the doc id so the same session saved twice (two tabs, a recovery) stays one record.
+// ifAbsent: a backup copy (crash recovery, a session another device replaced) never overwrites a record already saved
+// with its reflection. Resolves true once saved, false if it failed.
+async function saveSession(durationSecs, label, startedAt, endedAt, type = 'stopwatch', reflection = null, sid = null, ifAbsent = false) {
   const isFirstToday = todaySessions.length === 0 && !reflection?.voided;   // a parked session isn't a start to celebrate
   gaEvent('session_complete', { duration_secs: durationSecs, session_type: type });
   if (isGuest) {
-    guestSaveSession(durationSecs, label, startedAt, endedAt, type, reflection);
+    guestSaveSession(durationSecs, label, startedAt, endedAt, type, reflection, sid, ifAbsent);
     todaySessions = guestGetToday();
     renderSessions();
     if (isFirstToday) setTimeout(() => showToast('🎯', 'First session!', "Let's get into flow"), 600);
-    return;
+    return true;
   }
-  if (!uid || !db) return;
+  if (!uid || !db) return false;
   const data = {
     date:      dateStr(startedAt),
     label:     label || '',
@@ -3906,10 +3916,17 @@ async function saveSession(durationSecs, label, startedAt, endedAt, type = 'stop
   if (reflection) Object.assign(data, reflection);
   try {
     const col = collection(db, 'users', uid, 'sessions');
-    await (sid ? setDoc(doc(col, sid), data) : addDoc(col, data));
+    if (!sid) await addDoc(col, data);
+    else if (!ifAbsent) await setDoc(doc(col, sid), data);
+    else {
+      try { if ((await getDoc(doc(col, sid))).exists()) return true; } catch { }   // can't tell (offline): merge keeps any reflection
+      await setDoc(doc(col, sid), data, { merge: true });
+    }
     if (isFirstToday) setTimeout(() => showToast('🎯', 'First session!', "Let's get into flow"), 600);
+    return true;
   } catch (err) {
-    showError('Save failed: ' + err.message);
+    showError('Save failed: ' + err.message + ' — it will be offered again when you reopen the tracker');
+    return false;
   }
 }
 
@@ -4179,28 +4196,48 @@ async function toggleTodoComplete(id, completed) {
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), { todoCompleted: completed }); } catch { /* ignore */ }
 }
 
-async function editJournalEntry(id, text, type) {
+async function editJournalEntry(id, text, type, prompt) {
   const tags = parseTags(text);
   const isTodo = type === 'todo';
-  jrLists().forEach(list => list.forEach(e => { if (e.id === id) Object.assign(e, { text, tags, type, isTodo }); }));
+  const patch = { text, tags, type, isTodo, ...(prompt !== undefined ? { prompt: prompt?.q || null, promptCat: prompt?.c || null } : {}) };
+  jrLists().forEach(list => list.forEach(e => { if (e.id === id) Object.assign(e, patch); }));
   const e = jrFind(id);   // an older note turned into a to-do joins the carried-over list
   if (e && isTodo && !e.todoCompleted && e.date < todayStr() && !carryTodos.some(c => c.id === id))
     carryTodos = [...carryTodos, e].sort((a, b) => a.ts - b.ts);
   renderJournalEntries(); renderJournalTab();
   if (isGuest) {
-    const all = guestGetJournal().map(x => x.id === id ? { ...x, text, tags, type, isTodo } : x);
+    const all = guestGetJournal().map(x => x.id === id ? { ...x, ...patch } : x);
     localStorage.setItem(GUEST_JOURNAL_KEY, JSON.stringify(all));
     return;
   }
   if (!uid || !db) return;
-  try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text, tags, type, isTodo }); }
+  try { await updateDoc(doc(db, 'users', uid, 'journal', id), patch); }
   catch { showError("Couldn't save the edit — try again"); }
 }
 
 // ─── Journal tab ─────────────────────────────────────────────────────────────
 // Day pane (week strip, writing box, timeline with 🍅 dividers) and List & search pane.
 // Phones swipe between them; wide screens show both side by side (CSS).
-const JR_KIND = { quick: ['Note', 'var(--blue)'], idea: ['Idea', 'var(--c-idea)'], pre: ['Intention', 'var(--green)'], post: ['Reflection', 'var(--yellow)'], todo: ['To-do', 'var(--c-todo)'] };
+const JR_KIND = { quick: ['Note', 'var(--blue)'], idea: ['Idea', 'var(--c-idea)'], insight: ['Insight', 'var(--c-insight)'], learning: ['Learning', 'var(--c-learn)'], question: ['Question', 'var(--c-question)'],
+  pre: ['Intention', 'var(--green)'], post: ['Reflection', 'var(--yellow)'], win: ['Win', 'var(--c-win)'], gratitude: ['Gratitude', 'var(--c-grat)'], todo: ['To-do', 'var(--c-todo)'] };
+// One icon per type. No bulb: the bulb is the writing box's question button.
+// Note: a page · Idea: a flask (something to try) · Insight: dots joined into a warm spark (connecting the dots, then it clicks) · Question: a question mark in a circle ·
+// Learning: an open book · Intention: a target · Reflection: a clock turning back · Win: a trophy · Gratitude: a heart · To-do: a ticked box
+const JR_ICON = {
+  quick: '<rect class="jr-ic-tint" x="3" y="1.8" width="10" height="12.4" rx="2"/><rect x="3" y="1.8" width="10" height="12.4" rx="2"/><path class="jr-ic-hl" d="M5.6 5.6h4.8M5.6 8.2h4.8M5.6 10.8h2.8"/>',
+  idea: '<path class="jr-ic-tint" d="M4.4 10.2h7.2l1.1 2.4a1 1 0 0 1-.9 1.4H4.2a1 1 0 0 1-.9-1.4z"/><path d="M6 1.8h4M6.6 1.8v4L3.3 12.6A1 1 0 0 0 4.2 14h7.6a1 1 0 0 0 .9-1.4L9.4 5.8v-4"/><circle class="jr-ic-hi" cx="6.9" cy="12" r=".8"/><circle class="jr-ic-hi" cx="9.3" cy="11.5" r=".65"/><circle class="jr-ic-hi" cx="8.3" cy="8.5" r=".55"/>',
+  insight: '<path d="M3 12.8 6.4 7.8 9.8 9.6" stroke-width="1.4"/><circle class="jr-ic-dot" cx="3" cy="12.8" r="1.5"/><circle class="jr-ic-dot" cx="6.4" cy="7.8" r="1.5"/><circle class="jr-ic-dot" cx="9.8" cy="9.6" r="1.5"/><path class="jr-ic-spark" d="M12.4 1.6 13.3 3.5 15.2 4.4 13.3 5.3 12.4 7.2 11.5 5.3 9.6 4.4 11.5 3.5z"/>',
+  question: '<circle class="jr-ic-tint" cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="6.2"/><path class="jr-ic-hl" d="M6.2 6.4a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.3v.2M8 11.6v.1"/>',
+  learning: '<path class="jr-ic-tint" d="M8 4.2C6.6 3.2 4.8 2.8 2.4 3v9.4c2.4-.2 4.2.2 5.6 1.2zM8 4.2c1.4-1 3.2-1.4 5.6-1.2v9.4c-2.4-.2-4.2.2-5.6 1.2z"/><path d="M8 4.2C6.6 3.2 4.8 2.8 2.4 3v9.4c2.4-.2 4.2.2 5.6 1.2 1.4-1 3.2-1.4 5.6-1.2V3c-2.4-.2-4.2.2-5.6 1.2zM8 4.2v9.4"/><path class="jr-ic-lines" d="M4.3 6h1.9M4.3 8.4h1.9M9.8 6h1.9M9.8 8.4h1.9"/>',
+  pre: '<circle class="jr-ic-tint" cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="3.2"/><circle class="jr-ic-hf" cx="8" cy="8" r="1.3"/>',
+  post: '<circle class="jr-ic-tint" cx="8.2" cy="8.6" r="5.2"/><path d="M2.6 8.5a5.5 5.5 0 1 0 1.8-4.6"/><path d="M2.4 2.2v3h3"/><path class="jr-ic-hl" d="M8 5.6v2.8l1.9 1.3"/>',
+  win: '<path class="jr-ic-tint" d="M5 2.5h6V6a3 3 0 0 1-6 0z"/><path d="M5 2.5h6V6a3 3 0 0 1-6 0z"/><path d="M5 3.8H2.8v.7A2.3 2.3 0 0 0 5 6.8M11 3.8h2.2v.7A2.3 2.3 0 0 1 11 6.8M8 9v3M5.5 13.5h5"/><path class="jr-ic-hf" d="M8 3.8 8.5 4.8 9.5 5.3 8.5 5.8 8 6.8 7.5 5.8 6.5 5.3 7.5 4.8z"/>',
+  gratitude: '<path class="jr-ic-tint" d="M8 13.4S2.3 10.2 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 4.1-5.7 7.3-5.7 7.3z"/><path d="M8 13.4S2.3 10.2 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 4.1-5.7 7.3-5.7 7.3z"/><path class="jr-ic-hl" d="M4.6 6.5a1.7 1.7 0 0 1 1.3-1.4"/>',
+  todo: '<rect class="jr-ic-tint" x="2.5" y="2.5" width="11" height="11" rx="2.6"/><rect x="2.5" y="2.5" width="11" height="11" rx="2.6"/><path class="jr-ic-hl" d="M5.4 8.2 7.2 10l3.4-3.7"/>',
+};
+const jrIcon = t => `<svg class="jr-ic" viewBox="0 0 16 16" aria-hidden="true">${JR_ICON[t] || JR_ICON.quick}</svg>`;
+// What the pills offer, in Tab order: Note is no pill picked; Intention and Reflection have no pill (sessions, parking and shutdown save them)
+const JR_PICK = Object.keys(JR_KIND).filter(k => k !== 'pre' && k !== 'post');
 const jrKind = e => JR_KIND[e.isTodo ? 'todo' : e.type] || [e.type, 'var(--muted)'];
 const jrList = () => jrAll || journalEntries;
 const jrOffset = date => Math.round((new Date(todayStr() + 'T12:00:00') - new Date(date + 'T12:00:00')) / 864e5);
@@ -4264,14 +4301,15 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   const [label, color] = jrKind(e);
   const done = e.isTodo && e.todoCompleted;
   const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
-  const meta = !compact ? `<span class="jr-kind">${escHtml(label)}</span><span>${when}</span>`
+  const kind = `<span class="jr-kind">${jrIcon(e.isTodo ? 'todo' : e.type)}${escHtml(label)}</span>`;
+  const meta = !compact ? `${kind}<span>${when}</span>`
     : e.isTodo ? (e.date < todayStr() && !(e.plannedFor && e.plannedFor <= todayStr()) ? `<span class="tp-carried">${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')
       + (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
-    : `<span class="jr-kind">${escHtml(label)}</span><span>${when}</span>`;
+    : `${kind}<span>${when}</span>`;
   const left = e.isTodo
     ? `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`
     : `<span class="jr-bar"></span>`;
-  return `<div class="jr-entry${link ? ' link' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>
+  return `<div class="jr-entry${link ? ' link' : ''}${e.id && !e.isTodo ? ' opens' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>
     ${left}
     <div class="jr-body">
       ${e.prompt ? `<div class="jr-prompt">${escHtml(e.prompt)}</div>` : ''}
@@ -4346,7 +4384,7 @@ function jrMatches(e) {
   // All (unsearched) is for observations: to-dos and intentions ("what I'm working on") only show under their own chips
   if (f === 'all' && !jrQuery && (e.isTodo || e.type === 'pre')) return false;
   if (f === 'todo' && !(e.isTodo && !e.todoCompleted)) return false;
-  if ((f === 'quick' || f === 'pre' || f === 'post') && (e.isTodo || e.type !== f)) return false;
+  if (f !== 'todo' && JR_KIND[f] && (e.isTodo || e.type !== f)) return false;
   if (f === 'ideas' && !jrIsIdea(e)) return false;
   if (f[0] === '#' && !(e.tags || []).includes(f.slice(1))) return false;
   if (jrQuery) {
@@ -4364,10 +4402,11 @@ function renderJrList() {
   if (jrFilter[0] === '#' && !topTags.includes(jrFilter.slice(1))) topTags.push(jrFilter.slice(1));
   const openTodos = all.filter(e => e.isTodo && !e.todoCompleted).length;
   const ideas = all.filter(jrIsIdea).length;
-  const chips = [['all', 'All'], ['todo', 'Open to-dos', openTodos], ['ideas', '💡 Ideas', ideas], ['pre', 'Intentions'], ['post', 'Reflections'], ['quick', 'Notes'],
+  const chips = [['all', 'All'], ['todo', 'Open to-dos', openTodos], ['ideas', 'Ideas', ideas], ['insight', 'Insights'], ['learning', 'Learnings'], ['question', 'Questions'],
+    ['win', 'Wins'], ['gratitude', 'Gratitude'], ['pre', 'Intentions'], ['post', 'Reflections'], ['quick', 'Notes'],
     ...topTags.map(t => ['#' + t, '#' + t])];
   $('jrChips').innerHTML = chips.map(([k, l, n]) =>
-    `<button class="jr-chip${jrFilter === k ? ' active' : ''}" data-filter="${escHtml(k)}" aria-pressed="${jrFilter === k}">${escHtml(l)}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+    `<button class="jr-chip${jrFilter === k ? ' active' : ''}" data-filter="${escHtml(k)}" aria-pressed="${jrFilter === k}"${JR_KIND[k === 'ideas' ? 'idea' : k] ? ` style="--tc:${JR_KIND[k === 'ideas' ? 'idea' : k][1]}">${jrIcon(k === 'ideas' ? 'idea' : k)}` : '>'}${escHtml(l)}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
 
   if (!jrAll) { $('jrResults').innerHTML = '<div class="journal-empty">Loading…</div>'; return; }
   const list = all.filter(jrMatches).sort((a, b) => a.date === b.date ? b.ts - a.ts : (a.date < b.date ? 1 : -1));
@@ -4463,8 +4502,8 @@ function jrStartEdit(row, id) {
   const useRich = !!crepeMod;
   if (!useRich) loadCrepe();   // next edit gets the rich editor
   box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${useRich ? '<div class="jr-edit-rich"></div>' : wrToolsHtml()}
-    <div class="jr-comp-row">${Object.entries(JR_KIND).map(([t, [label, color]]) =>
-      `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${t === 'idea' ? '💡 ' : ''}${label}</button>`).join('')}</div>`;
+    <div class="jr-comp-row">${JR_PICK.filter(t => t !== 'quick').map(t => [t, JR_KIND[t]]).map(([t, [label, color]]) =>
+      `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${jrIcon(t)}${label}</button>`).join('')}</div>`;
   const ta = box.querySelector('textarea');
   ta.value = entry.text; ta.maxLength = JR_MAX_CHARS;
   ta.setAttribute('aria-label', `Edit entry. ${JR_SAVE_KEYS} saves, Esc cancels`);
@@ -4472,8 +4511,8 @@ function jrStartEdit(row, id) {
   const plainBox = () => { ta.hidden = false; wrBindTools(box, ta); hlAttach(ta); };
   if (!useRich) plainBox();
   box.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => {
-    type = b.dataset.type;
-    box.querySelectorAll('.jr-type').forEach(x => x.classList.toggle('active', x === b));
+    type = b.dataset.type === type ? 'quick' : b.dataset.type;
+    box.querySelectorAll('.jr-type').forEach(x => x.classList.toggle('active', x.dataset.type === type));
   }));
   let rich = null;
   if (useRich) {
@@ -4728,8 +4767,9 @@ function wrBindTools(box, ta) {
 const JR_MAX_CHARS = 5000;
 const JR_DRAFT_KEY = 'dwt_journal_draft';
 const JR_MOD = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl';
-const JR_SAVE_KEYS = `${JR_MOD}+Enter`;
-const jrIsSaveKey = ev => ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey);
+const JR_SAVE_KEYS = `${JR_MOD}+Enter or ${JR_MOD}+S`;
+// ⌘/Ctrl+Enter, or ⌘/Ctrl+S (which would otherwise save the web page to disk)
+const jrIsSaveKey = ev => (ev.metaKey || ev.ctrlKey) && !ev.altKey && (ev.key === 'Enter' || (!ev.shiftKey && ev.key.toLowerCase() === 's'));
 
 function jrAutoGrow(ta) {
   if (!ta.offsetParent) return;                 // hidden: measure when shown
@@ -4845,7 +4885,8 @@ const PROMPTS = {
   'Kindness': ['What did I do well today, even if it was small?', 'Where was I too hard on myself?', 'What would rest look like for me today?'],
   'People': ['Who have I been thinking about?', 'Who do I want to reach out to?', 'What conversation is still on my mind?', 'Which people give me energy, and which take it?'],
   'Values': ['What mattered most to me today?', 'Did I act like the person I want to be?', 'What am I doing out of habit rather than choice?', 'What do I want more of in my life? Less of?'],
-  'Curiosity': ['What did I learn or notice today?', 'What am I curious about lately?', 'What surprised me this week?'],
+  'Curiosity': ['What did I learn or notice today?', 'What am I curious about lately?', 'What surprised me this week?',
+    'What do I understand now that I didn’t before?', 'What question am I still turning over?'],
   'Ideas': ['What idea popped up today, however half-formed?', 'What’s bugging me that nobody has fixed?', 'What do I keep noticing lately?',
     'What would I make if no one would ever see it?', 'Something I’m stuck on: what would it look like if it were easy?',
     'What could I combine that isn’t usually combined?', 'What do I believe that most people don’t?',
@@ -4870,6 +4911,14 @@ const PR_HEAVY = new Set(['What’s on my mind that I haven’t said out loud?',
 const PR_TURN = new Set(['What would I tell a friend in my place?', 'What can I let go of today?', 'What part of what’s worrying me can I control?',
   'What’s one small step I could take on what’s worrying me?', 'Will what’s worrying me matter in a week? A year?']);
 const PR_FREEWRITE = 'Freewrite for 10 minutes without stopping.';
+// The entry type a question suggests: by category, or for a few questions on their own
+const PR_TYPE_CAT = { Ideas: 'idea', Gratitude: 'gratitude' };
+const PR_TYPE_Q = {
+  'What did I learn or notice today?': 'learning', 'What do I understand now that I didn’t before?': 'insight', 'What surprised me this week?': 'insight',
+  'What am I curious about lately?': 'question', 'What question am I still turning over?': 'question',
+  'What did I do well today, even if it was small?': 'win',
+};
+const prType = p => PR_TYPE_Q[p.q] || PR_TYPE_CAT[p.c] || null;
 const PR_ALL = Object.entries(PROMPTS).flatMap(([c, qs]) => qs.map(q => ({ c, q })));
 // Questions added after the first one live in the text as heading lines ("### What made me smile today?")
 const prInline = text => text.split('\n')
@@ -4939,10 +4988,12 @@ async function wrInstall(lang) {
 const wrNoLocal = new Set();   // languages the device refused this visit: they use the cloud
 
 const writers = [];
-const WR_PH = { quick: 'Capture a thought…', idea: 'What’s the idea?', pre: 'What will you focus on next?', post: 'How did that session go?', todo: 'What needs doing?' };
+const WR_PH = { quick: 'Capture a thought…', idea: 'What’s the idea?', insight: 'What do you understand now?', learning: 'What did you learn?', question: 'What are you wondering about?',
+  pre: 'What will you focus on next?', post: 'How did that session go?', win: 'What went well?', gratitude: 'What are you grateful for?', todo: 'What needs doing?' };
 const WR_X_SVG = n => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
 const WR_CLOCK_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5" stroke-linecap="round"/></svg>';
-function makeWriter(root, { resting = false } = {}) {
+// edit: the box that opens a saved entry full screen; it keeps no draft and doesn't share text with the other boxes
+function makeWriter(root, { resting = false, edit = false } = {}) {
   const ta = root.querySelector('.wr-text');
   const hint = root.querySelector('.jr-hint');
   const ctx = root.querySelector('.wr-ctx');
@@ -4960,13 +5011,13 @@ function makeWriter(root, { resting = false } = {}) {
   root.querySelector('.wr-more').insertAdjacentHTML('afterbegin', wrToolsHtml());
   // The open box ("Quick capture"): header, type pills, the text, a meta row (session / time range), footer
   const head = Object.assign(document.createElement('div'), { className: 'wr-head' });
-  head.innerHTML = `<i class="wr-dot"></i><span class="wr-title">Quick capture</span><span class="wr-sub"></span>
-    <button type="button" class="wr-head-btn wr-mic-btn" title="Dictate" aria-label="Dictate" aria-pressed="false">${WR_MIC_SVG}</button>
-    <button type="button" class="wr-head-btn wr-prompt-btn" title="Prompt" aria-label="Prompt" aria-pressed="false">${PR_BULB_SVG}</button>
-    <button type="button" class="wr-head-btn wr-paper-btn" title="Writing paper" aria-label="Writing paper" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="13" cy="13" r="1.3"/></svg></button>
+  head.innerHTML = `<span class="wr-hic"></span><span class="wr-title">Quick capture</span><span class="wr-sub"></span>
+    <button type="button" class="wr-head-btn wr-mic-btn" data-tip="Dictate" aria-label="Dictate" aria-pressed="false">${WR_MIC_SVG}</button>
+    <button type="button" class="wr-head-btn wr-prompt-btn" data-tip="Add a question" aria-label="Add a question" aria-pressed="false">${PR_BULB_SVG}</button>
+    <button type="button" class="wr-head-btn wr-paper-btn" data-tip="Writing paper" aria-label="Writing paper" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="13" cy="13" r="1.3"/></svg></button>
     <div class="wr-paper-menu" role="group" aria-label="Writing paper" hidden><div class="wr-paper-label">Writing paper</div><div class="wr-paper-body"></div></div>
-    <button type="button" class="wr-head-btn wr-full-btn" title="Full screen" aria-label="Full screen">⤢</button>
-    <button type="button" class="wr-head-btn wr-close-btn" title="Close (Esc)" aria-label="Close">${WR_X_SVG(16)}</button>`;
+    <button type="button" class="wr-head-btn wr-full-btn" data-tip="Full screen" aria-label="Full screen">⤢</button>
+    <button type="button" class="wr-head-btn wr-close-btn" data-tip="Close (Esc)" aria-label="Close">${WR_X_SVG(16)}</button>`;
   const sub = head.querySelector('.wr-sub');
   const types = root.querySelector('.wr-more > .jr-comp-row');
   types.className = 'wr-types';
@@ -4974,7 +5025,7 @@ function makeWriter(root, { resting = false } = {}) {
   types.setAttribute('aria-label', 'Entry type');
   types.querySelectorAll('.jr-type').forEach(b => {
     b.setAttribute('role', 'radio');
-    b.innerHTML = `<i class="wr-dot"></i>${JR_KIND[b.dataset.type][0]}`;
+    b.innerHTML = `${jrIcon(b.dataset.type)}${JR_KIND[b.dataset.type][0]}`;
   });
   root.prepend(head, types);
   // The question being answered sits between the pills and the text, and stays while you write
@@ -4999,12 +5050,15 @@ function makeWriter(root, { resting = false } = {}) {
       pStrip.querySelector('.wr-ptext').textContent = w.prompt.q;
     }
     promptBtn.setAttribute('aria-pressed', !!w.prompt);
+    promptBtn.dataset.tip = w.prompt ? 'Remove the question' : 'Add a question';
+    promptBtn.setAttribute('aria-label', promptBtn.dataset.tip);
     w.ph();
   };
-  // An Ideas question turns a plain note into an Idea; other types are left as picked
+  // A question can choose the type (an Ideas question makes an Idea, …), but only over a plain Note
   w.setPrompt = p => {
     w.applyPrompt(p);
-    if (p && p.c === 'Ideas' && w.type === 'quick') { w.setType('idea'); w.ideaFromPrompt = true; }
+    const t = p && prType(p);
+    if (t && w.type === 'quick') { w.setType(t); w.typeFromPrompt = t; }
     share();
   };
   // The question being answered now: the last one added in the text, else the one in the strip
@@ -5113,7 +5167,7 @@ function makeWriter(root, { resting = false } = {}) {
     dictOn = false;
     try { if (drop) rec?.abort(); else rec?.stop(); } catch { /* not running */ }
     micBtn.setAttribute('aria-pressed', 'false');
-    micBtn.title = 'Dictate';
+    micBtn.dataset.tip = 'Dictate';
     dictShow('');
   };
   const startDictation = () => {
@@ -5157,7 +5211,7 @@ function makeWriter(root, { resting = false } = {}) {
     netTries = 0;
     stateEl.textContent = 'Listening…';
     micBtn.setAttribute('aria-pressed', 'true');
-    micBtn.title = 'Stop dictating';
+    micBtn.dataset.tip = 'Stop dictating';
     dictShow('');
     begin();
     gaEvent('dictation_start', { lang: rec.lang });
@@ -5191,8 +5245,8 @@ function makeWriter(root, { resting = false } = {}) {
     // Full screen: the type pills and the time range (meta row) sit in the footer row
     if (on) foot.prepend(types, meta); else { head.after(types); foot.before(meta); }
     fullBtn.textContent = on ? '⤡' : '⤢';
-    fullBtn.title = on ? 'Exit full screen (Esc)' : 'Full screen';
-    fullBtn.setAttribute('aria-label', fullBtn.title);
+    fullBtn.dataset.tip = on ? 'Exit full screen (Esc)' : 'Full screen';
+    fullBtn.setAttribute('aria-label', fullBtn.dataset.tip);
     ta.style.height = '';
     if (!on) w.setQuiet(false);
     w.sync();
@@ -5250,14 +5304,15 @@ function makeWriter(root, { resting = false } = {}) {
     });
     const [label, color] = JR_KIND[w.type];
     root.style.setProperty('--wr-tc', color);
+    head.querySelector('.wr-hic').innerHTML = jrIcon(w.type);
     root.classList.toggle('is-todo', w.type === 'todo');
     w.ph();
     saveLbl.textContent = `Save ${label.toLowerCase()}`;
   };
   // Tab / Shift+Tab steps through the types while the box is open
   const stepType = back => {
-    w.ideaFromPrompt = false;
-    const ks = Object.keys(JR_KIND);
+    w.typeFromPrompt = null;
+    const ks = JR_PICK;
     w.setType(ks[(ks.indexOf(w.type) + (back ? ks.length - 1 : 1)) % ks.length]);
     share();
   };
@@ -5288,6 +5343,7 @@ function makeWriter(root, { resting = false } = {}) {
   };
   // Typing in one box carries over to the other, so a note started beside the clock is there in the Journal tab
   const share = () => {
+    if (edit) return;
     try {
       if (ta.value.trim() || w.prompt) localStorage.setItem(JR_DRAFT_KEY, JSON.stringify({ text: ta.value, type: w.type, prompt: w.prompt }));
       else localStorage.removeItem(JR_DRAFT_KEY);
@@ -5349,10 +5405,10 @@ function makeWriter(root, { resting = false } = {}) {
     // (and an Idea type that the question chose goes back to Note)
     if (w.prompt && !(w.rich ? w.rich.get() : ta.value).trim()) {
       w.applyPrompt(null);
-      if (w.ideaFromPrompt && w.type === 'idea') w.setType('quick');
+      if (w.typeFromPrompt && w.type === w.typeFromPrompt) w.setType('quick');
       share();
     }
-    w.ideaFromPrompt = false;
+    w.typeFromPrompt = null;
   };
   w.save = async () => {
     w.stopDictation();
@@ -5360,6 +5416,12 @@ function makeWriter(root, { resting = false } = {}) {
     const text = ta.value.trim();
     if (!text) return;
     if (text.length > JR_MAX_CHARS) { w.sync(); hint.animate([{ opacity: 0.2 }, { opacity: 1 }], 400); return; }
+    if (edit) {
+      const id = w.editing, type = w.type, prompt = w.prompt;
+      w.close();
+      if (id) editJournalEntry(id, text, type, prompt);
+      return;
+    }
     const rangeOn = !range.hidden;
     let startedAt = rangeOn ? timeInputToMs(from.value) : null;
     let endedAt = rangeOn ? timeInputToMs(to.value) : null;
@@ -5385,7 +5447,7 @@ function makeWriter(root, { resting = false } = {}) {
     });
   };
 
-  root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.ideaFromPrompt = false; w.setType(b.dataset.type); share(); w.focus(); }));
+  root.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => { w.typeFromPrompt = null; w.setType(b.dataset.type === w.type ? 'quick' : b.dataset.type); share(); w.focus(); }));
   rangeBtn.addEventListener('click', () => w.setRange(range.hidden));
   saveBtn.addEventListener('click', w.save);
   saveBtn.title = `Save (${JR_SAVE_KEYS})`;
@@ -5402,6 +5464,22 @@ function makeWriter(root, { resting = false } = {}) {
   ta.addEventListener('input', () => { w.sync(); share(); });
   if (resting) ta.addEventListener('focus', () => { if (!root.classList.contains('open')) w.open(); });
 
+  if (edit) {
+    // Opens a saved entry: its text, type and question, straight in full screen. The time range stays as it was.
+    meta.hidden = true;
+    w.edit = e => {
+      w.editing = e.id;
+      ta.value = e.text;
+      w.setType(e.isTodo ? 'todo' : e.type);
+      w.applyPrompt(e.prompt ? { q: e.prompt, c: e.promptCat || '' } : null);
+      head.querySelector('.wr-title').textContent = 'Edit entry';
+      w.open();
+      sub.textContent = `· ${jrDayLabel(e.date)}`;
+      if (!w.isFull()) w.setFull(true);
+    };
+    w.ctx(); w.sync();
+    return w;
+  }
   let d = null;
   try { d = JSON.parse(localStorage.getItem(JR_DRAFT_KEY) || 'null'); } catch { /* ignore */ }
   if (d?.text) ta.value = d.text;
@@ -5412,6 +5490,13 @@ function makeWriter(root, { resting = false } = {}) {
   return w;
 }
 const wrRefreshCtx = () => { writers.forEach(w => w.ctx()); renderInvite(); };
+const jrEditRoot = $('jrComposer').cloneNode(true);
+jrEditRoot.id = 'jrEditor';
+jrEditRoot.className = 'wr wr-rest wr-edit';
+jrEditRoot.querySelector('textarea').removeAttribute('id');
+jrEditRoot.querySelector('textarea').setAttribute('aria-label', 'Edit entry');
+document.body.append(jrEditRoot);
+const jrEditor = makeWriter(jrEditRoot, { resting: true, edit: true });
 const tpWriter = makeWriter($('tpWriter'), { resting: true });
 const jrWriter = makeWriter($('jrComposer'), { resting: true });
 
@@ -5519,6 +5604,8 @@ function jrEntryClick(e, inList) {
   const id = row.dataset.id;
   if (e.target.closest('.jr-del')) { if (id) deleteJournalEntry(id); return; }
   if (e.target.classList.contains('journal-entry-check')) { if (id) toggleTodoComplete(id, e.target.checked); return; }
+  const entry = id && jrFind(id);
+  if (entry && !entry.isTodo) { jrEditor.edit(entry); return; }
   if (inList) jrOpenDay(row.dataset.date, id || null);
   else if (id && e.target.closest('.jr-text')) jrStartEdit(row, id);
 }
@@ -5574,9 +5661,10 @@ function checkCrashRecovery() {
 
   $('recoveryCardSave').onclick = async () => {
     card.style.display = 'none';
-    clearCrashHeartbeat();
-    const endedAt = new Date(raw.startedAt + raw.elapsed * 1000);
-    await saveSession(raw.elapsed, raw.label, new Date(raw.startedAt), endedAt, raw.mode, null, raw.sid);
+    const endedAt = new Date(raw.endedAt || raw.startedAt + raw.elapsed * 1000);
+    // ifAbsent: another tab may already have saved it with its reflection — keep that one, don't add a second
+    if (!(await saveSession(raw.elapsed, raw.label, new Date(raw.startedAt), endedAt, raw.mode, raw.extra || null, raw.sid, true))) return;
+    clearCrashHeartbeat(raw.sid);
     renderStats();
     showToast('💾', 'Session recovered', fmtHM(raw.elapsed) + ' saved');
   };
@@ -5651,13 +5739,25 @@ document.addEventListener('keydown', e => {
   if ((k !== 'n' && k !== 'j' && k !== 'f') || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const active = document.activeElement;
   if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
-  if (!$('themeSheet').hidden || !$('plSheet').hidden) return;
+  if (!$('themeSheet').hidden || !$('plSheet').hidden || jrEditRoot.classList.contains('open')) return;
+  if (document.body.classList.contains('focus-mode')) {   // focus mode: N parks a thought, J and F do nothing
+    if (k === 'n') { e.preventDefault(); fmParkOpen(); }
+    return;
+  }
   const w = $('panel-journal').classList.contains('active') && !$('jrComposer').hidden ? jrWriter
     : $('panel-timer').classList.contains('active') && !document.body.classList.contains('focus-mode') ? tpWriter : null;
   if (!w) return;
   e.preventDefault();
   w.open();
   if (k === 'f' && !w.isFull()) w.setFull(true);
+});
+// ⌘/Ctrl+S never downloads the page: it saves the open writing box or editor (the text boxes handle it themselves
+// when they have focus; this catches focus on a pill, a button or the page), and otherwise does nothing
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || !jrIsSaveKey(e) || e.key === 'Enter') return;
+  e.preventDefault();
+  const w = [jrEditor, tpWriter, jrWriter].find(x => x.root.classList.contains('open'));
+  if (w) w.save();
 });
 // Clicking elsewhere folds the box back to one line; the text stays as a draft
 document.addEventListener('pointerdown', e => {
@@ -5831,18 +5931,27 @@ function writeCrashHeartbeat() {
 }
 
 // Keep a finished-but-unrated session recoverable if the tab closes while the reflection modal is open
-function persistPendingSession() {
-  const ps = pendingSession;
+// Also used for a session whose save is still in flight (extra = fields such as voided), so a failed save can be recovered
+function persistPendingSession(ps = pendingSession) {
   try {
     localStorage.setItem(CRASH_KEY, JSON.stringify({
-      startedAt: ps.startedAt.getTime(), mode: ps.type, pomoDuration: pomodoroDuration,
-      label: ps.label, elapsed: ps.durationSecs, ts: Date.now(), sid: ps.sid,
+      startedAt: ps.startedAt.getTime(), endedAt: ps.endedAt.getTime(), mode: ps.type, pomoDuration: pomodoroDuration,
+      label: ps.label, elapsed: ps.durationSecs, ts: Date.now(), sid: ps.sid, extra: ps.extra || null,
     }));
   } catch { }
 }
 
-function clearCrashHeartbeat() {
+// With a sid, only clears the backup if it is still that session's (a newer session may have written its own since)
+function clearCrashHeartbeat(sid) {
+  if (sid) { try { if (JSON.parse(localStorage.getItem(CRASH_KEY))?.sid !== sid) return; } catch { } }
   localStorage.removeItem(CRASH_KEY);
+}
+
+// Saves a finished session; its backup copy is removed only once the save has landed
+function saveSessionKeepingBackup(ps, reflection = null) {
+  persistPendingSession(ps);
+  return saveSession(ps.durationSecs, ps.label, ps.startedAt, ps.endedAt, ps.type, reflection, ps.sid)
+    .then(ok => { if (ok) clearCrashHeartbeat(ps.sid); return ok; });
 }
 
 // ─── Live timer sync across devices ──────────────────────────────────────────
@@ -5919,7 +6028,7 @@ function applyRemoteTimer(r, slept = false) {
     const cur = currentElapsed();
     // Saved under its sid, so every open tab saving it lands on the same record
     if (cur >= MIN_SESSION_SECS && !todaySessions.some(s => s.id === activeSid))
-      saveSession(Math.floor(cur), labelInput.value.trim(), timerStartedAt, new Date(), timerMode, null, activeSid);
+      saveSession(Math.floor(cur), labelInput.value.trim(), timerStartedAt, new Date(), timerMode, null, activeSid, true);
   }
   if (localActive && r.sid === activeSid && r.state === timerState) return; // already in step
   if (r.state === 'running' && Date.now() - r.lastSeen > STALE_MS) {
@@ -6036,8 +6145,12 @@ $('lostCardKeep').onclick = () => {
 $('lostCardStop').onclick = () => {
   const at = lostAt;
   if (timerState !== 'paused' || !at) return hideLostCard();
+  const wasPomodoro = timerMode === 'pomodoro';
   stopTimer();
-  if (pendingSession) pendingSession.endedAt = new Date(at);
+  if (!pendingSession) return;
+  pendingSession.endedAt = new Date(at);
+  if (wasPomodoro && pendingSession.durationSecs < pomodoroDuration) pendingSession.extra = { voided: true };   // cut short: its minutes count, but it isn't a 🍅
+  persistPendingSession();
 };
 
 let _tpMinute = -1;   // the panel's "N min in" refreshes once a minute
@@ -6106,6 +6219,7 @@ function updateRing(secs) {
   ringProgress.style.strokeDashoffset = offset;
   ringGlow.style.strokeDashoffset = offset;
   ringArc.style.setProperty('--ring-p', fraction);
+  $('fmBar').style.setProperty('--fm-p', fraction);
 
   // Move tip dot to arc endpoint (no -π/2 offset — SVG rotation handles it)
   const angle = fraction * 2 * Math.PI;
@@ -6150,14 +6264,34 @@ function renderButtons() {
   btnRow.innerHTML = '';
   if (timerState === 'idle') {
     if (sdIsClosed()) btnRow.appendChild(makeBtn('REOPEN DAY', 'secondary', sdReopen));
-    else btnRow.appendChild(makeBtn('START', 'primary', startTimer));
+    else {   // START and FOCUS: two buttons drawn as one joined pill
+      const pair = document.createElement('div');
+      pair.className = 'btn-pair';
+      pair.append(makeBtn('START', 'primary', startTimer), makeFocusBtn(true));
+      btnRow.appendChild(pair);
+    }
   } else if (timerState === 'running') {
     btnRow.appendChild(makeBtn('PAUSE', 'secondary', pauseTimer));
     btnRow.appendChild(makeBtn(stopLabel(), stopLabel() === 'STOP' ? 'secondary' : 'primary', requestStop));
+    btnRow.appendChild(makeFocusBtn(false));
   } else if (timerState === 'paused') {
     btnRow.appendChild(makeBtn('RESUME', 'primary', resumeTimer));
     btnRow.appendChild(makeBtn(stopLabel(), stopLabel() === 'STOP' ? 'secondary' : 'primary', requestStop));
+    btnRow.appendChild(makeFocusBtn(false));
   }
+  fmRender();
+}
+
+// Enters focus mode. With a label beside START while idle; icon only after PAUSE / STOP. Hidden in focus mode.
+const FOCUS_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3"/><circle cx="10" cy="10" r="2.2"/></svg>';
+function makeFocusBtn(withLabel) {
+  const b = document.createElement('button');
+  b.className = withLabel ? 'btn btn-focus' : 'btn btn-secondary btn-focus-icon';
+  b.innerHTML = FOCUS_ICON + (withLabel ? 'FOCUS' : '');
+  b.title = 'Focus mode (Z)';
+  if (!withLabel) b.setAttribute('aria-label', 'Focus mode');
+  b.addEventListener('click', () => fmSet(true));
+  return b;
 }
 
 function makeBtn(text, variant, handler) {
@@ -6187,6 +6321,11 @@ function unlockAlerts() {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
   } catch { }
+  // Asking drops the browser out of full screen (and so out of focus mode), so focus mode asks on the way out instead
+  if (document.body.classList.contains('focus-mode') || fmPrefs.autoEnter) return;
+  askNotifyPermission();
+}
+function askNotifyPermission() {
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => { });
 }
 
@@ -6226,6 +6365,7 @@ function startTimer() {
   scheduleEndTimer();
   unlockAlerts();
   gaEvent('timer_start', { session_type: timerMode });
+  if (fmPrefs.autoEnter) fmSet(true);
   const startLabel = labelInput.value.trim();
   if (startLabel) saveJournalEntry({ text: startLabel, type: 'pre' });
 }
@@ -6269,7 +6409,7 @@ function stopTimer(park = null) {
   hideLostCard();
   endTimerSync();
   clearTimeout(endTimeoutId);
-  if (isGiveUp || park) clearCrashHeartbeat();
+  if (isGiveUp || (park && timerMode !== 'pomodoro')) clearCrashHeartbeat();   // a parked Pomodoro of 5+ min is saved below
   timerState = 'idle';
   elapsed = 0;
 
@@ -6349,7 +6489,9 @@ function confirmPark() {
 function parkSession(park, label, secs, isShort, sid) {
   const mins = Math.floor(secs / 60);
   if (!isShort && timerMode === 'pomodoro') {
-    saveSession(Math.floor(secs), label, timerStartedAt, new Date(), 'pomodoro', { voided: true, parkReason: park.reason }, sid);
+    const extra = { voided: true, parkReason: park.reason };
+    saveSessionKeepingBackup({ durationSecs: Math.floor(secs), label, startedAt: timerStartedAt, endedAt: new Date(),
+      type: 'pomodoro', sid, extra }, extra);
     renderStats();
   }
   gaEvent('session_parked', { reason: park.reason || 'none', duration_mins: mins });
@@ -6694,6 +6836,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
       timerLabel.textContent = 'idle';
     }
     setRingColor('idle');
+    fmRender();
   });
 });
 
@@ -6821,7 +6964,7 @@ document.querySelectorAll('#panel-stats .chart-range-btn').forEach(btn => {
     chartRangeDays = parseInt(btn.dataset.days);
     document.querySelectorAll('#panel-stats .chart-range-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    $('chartRangeLabel').textContent = `Last ${chartRangeDays} days`;
+    $('chartRangeLabel').textContent = chartRangeDays === 7 ? 'Last 7 days' : `Last ${chartRangeDays} days`;
     if (_lastAllSessions) renderStatsFromSessions(_lastAllSessions);
   });
 });
@@ -6857,19 +7000,6 @@ function chartSummary(model) {
   const best = model.reduce((a, m) => (m.secs > a.secs ? m : a), model[0]);
   const goalDays = model.filter(m => m.secs >= GOAL_SECS).length;
   return { avg: Math.round(total / model.length), best, goalDays };
-}
-
-function renderChartKpis(el, model) {
-  const { avg, best, goalDays } = chartSummary(model);
-  const bestLbl = best.secs ? 'best · ' + fmtDayMonth(best.date) : 'best day';
-  el.replaceChildren();
-  [[avg ? fmtHM(avg) : '—', 'avg / day'], [`${goalDays}/${model.length}`, 'goal days'], [best.secs ? fmtHM(best.secs) : '—', bestLbl]]
-    .forEach(([v, l]) => {
-      const k = document.createElement('div');
-      const vv = document.createElement('div'); vv.className = 'v'; vv.textContent = v;
-      const ll = document.createElement('div'); ll.className = 'l'; ll.textContent = l;
-      k.append(vv, ll); el.appendChild(k);
-    });
 }
 
 function renderMonthCard() {
@@ -6955,7 +7085,8 @@ function drawColumns(el, model, { mini = false } = {}) {
     if (slot >= 8) svgText(svg, cx, row1, days[i].toLocaleDateString('en-US', { weekday: 'narrow' }), { 'text-anchor': 'middle', class: isToday ? 'cc-strong' : '' });
     // Row 2: date at the start of each week (every day in the 7-day view)
     const nextMon = model.findIndex((_, j) => j > i && days[j].getDay() === 1);
-    const showDate = n <= 7 || days[i].getDay() === 1 || (i === 0 && (nextMon === -1 || nextMon >= 3));
+    // 90 days: the 1st of each month only, since week starts would overlap
+    const showDate = n > 31 ? days[i].getDate() === 1 : n <= 7 || days[i].getDay() === 1 || (i === 0 && (nextMon === -1 || nextMon >= 3));
     if (showDate) {
       const txt = fmtDayMonth(m.date);
       if (n <= 7) svgText(svg, cx, row2, txt, { 'text-anchor': 'middle' });
@@ -7034,6 +7165,7 @@ addEventListener('scroll', hideChartTip, { passive: true });
 // Redraw when a chart's width changes (resize, or its panel becoming visible)
 const chartResize = new ResizeObserver(entries => entries.forEach(({ target }) => {
   if (target.id === 'barChart') drawColumns(target, statsChartModel);
+  else if (stMinis[target.id]) drawMini(target, ...stMinis[target.id]);
   else drawColumns(target, monthChartModel, { mini: true });
 }));
 chartResize.observe($('barChart'));
@@ -7053,101 +7185,101 @@ const openStatsTab = () => document.querySelector('.tab[data-tab="stats"]').clic
 $('monthCard').addEventListener('click', openStatsTab);
 $('monthCard').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStatsTab(); } });
 
+// Stats reads as a review of one period (7 / 30 / 90 days, picked at the top): a headline with the
+// period before it for comparison, then one card per question. Each card writes its answer as a sentence
+// first, with the chart under it as the evidence.
+const DLABELS = {
+  phone:'Phone', messages:'Messages', noise:'Noise', fatigue:'Fatigue',
+  mind_drift:'Mind drift', interruption:'Interruption', hunger:'Hunger',
+  x_com:'X.com', instagram:'Instagram', youtube:'YouTube', reddit:'Reddit',
+  linkedin:'LinkedIn', email:'Email', other:'Other',
+};
+let stRange = null;       // { from, to, n } of the period on screen, for the journal card once entries load
+const stMinis = {};       // element id -> [items, opts], so the small charts redraw on resize
+const stMean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const stPlural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const stClock = h => new Date(2000, 0, 1, h % 24).toLocaleTimeString('en-US', { hour: 'numeric' });
+const stShort = h => h % 24 === 0 ? '12a' : h < 12 ? h + 'a' : h === 12 ? '12p' : (h - 12) + 'p';
+// Markdown off, one line, for quoting an entry
+const stPlain = t => (t || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/^\s*(#{1,3}\s|[-*]\s(\[[ x]\]\s)?|\d+\.\s|>\s?)/gm, '').replace(/\*\*|\*|~~|`/g, '').replace(/\s+/g, ' ').trim();
+const stDayAt = (to, back) => { const d = new Date(to + 'T12:00:00'); d.setDate(d.getDate() - back); return dateStr(d); };
+
+function showTipLines(e, lines) {
+  chartTip.replaceChildren(...lines.map(([cls, txt]) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = txt; return d; }));
+  chartTip.classList.add('show');
+  moveChartTip(e);
+}
+
+// Small column chart: one bar per item ({ v, tip }), a label under some, the highlighted bar brighter
+function drawMini(el, items, opts = {}) {
+  if (!stMinis[el.id]) chartResize.observe(el);
+  stMinis[el.id] = [items, opts];
+  const W = el.clientWidth;
+  if (!W) return;
+  el.replaceChildren();
+  const { label = () => '', hi = -1, max = Math.max(...items.map(i => i.v), 0) || 1 } = opts;
+  const plotH = 64, base = plotH + 2, H = base + 16;
+  const slot = W / items.length, bw = Math.max(3, Math.min(22, slot - 3));
+  const svg = svgEl('svg', { width: W, height: H, role: 'img', 'aria-label': opts.aria || '' }, el);
+  items.forEach((it, i) => {
+    const cx = slot * i + slot / 2, h = Math.max(2, it.v / max * plotH);
+    const bar = it.v > 0
+      ? svgEl('path', { class: 'cc-bar' + (i === hi ? ' hit' : ''), d: colPath(cx - bw / 2, base - h, bw, h, 3) }, svg)
+      : svgEl('rect', { class: 'cc-bar zero', x: cx - bw / 2, y: base - 2, width: bw, height: 2, rx: 1 }, svg);
+    const l = label(it, i);
+    if (l) svgText(svg, cx, H - 2, l, { 'text-anchor': 'middle', class: i === hi ? 'cc-strong' : '' });
+    if (!it.tip) return;
+    const hit = svgEl('rect', { class: 'cc-hit', x: slot * i, y: 0, width: slot, height: H }, svg);
+    hit.addEventListener('pointerenter', e => { bar.classList.add('dim'); showTipLines(e, it.tip); });
+    hit.addEventListener('pointermove', moveChartTip);
+    hit.addEventListener('pointerleave', e => { bar.classList.remove('dim'); if (e.pointerType !== 'touch') hideChartTip(); });
+  });
+}
+
+// Ranked list: name and value on one line, a thin bar under them
+function stRows(el, rows) {
+  el.replaceChildren(...rows.map(r => {
+    const row = document.createElement('div');
+    row.className = 'st-row';
+    row.innerHTML = '<span class="st-row-name"></span><span class="st-row-val"></span><div class="st-row-track"><div class="st-row-fill"></div></div>';
+    row.children[0].textContent = row.children[0].title = r.name;
+    row.children[1].textContent = r.value;
+    row.querySelector('.st-row-fill').style.width = Math.max(2, r.frac * 100) + '%';
+    return row;
+  }));
+}
+
 function renderStatsFromSessions(allSessions) {
   _lastAllSessions = allSessions;
   try {
-    const FOCUS_C = { 5:'var(--blue)', 4:'color-mix(in srgb, var(--blue) 78%, transparent)', 3:'color-mix(in srgb, var(--blue) 55%, transparent)', 2:'color-mix(in srgb, var(--blue) 35%, transparent)', 1:'color-mix(in srgb, var(--blue) 18%, transparent)' };
-    const totalCount = allSessions.length;
-    const allTimeSecs = allSessions.reduce((s, x) => s + (x.duration || 0), 0);
+    const n = chartRangeDays, to = todayStr(), from = stDayAt(to, n - 1);
+    const prevFrom = stDayAt(to, 2 * n - 1), prevTo = stDayAt(to, n);
+    stRange = { from, to, n };
+    const cur = allSessions.filter(s => s.date >= from && s.date <= to);
+    const prev = allSessions.filter(s => s.date >= prevFrom && s.date <= prevTo);
+    const sum = list => list.reduce((a, s) => a + (s.duration || 0), 0);
+    const total = sum(cur), prevTotal = sum(prev);
+    const periodWord = n === 7 ? 'week' : `${n} days`;
 
-    $('statTotalCount').textContent = totalCount;
-    $('statAvgLen').textContent = totalCount > 0 ? fmtHM(Math.floor(allTimeSecs / totalCount)) : '—';
-
-    // Best day of week
-    const byDow = [0,0,0,0,0,0,0];
-    allSessions.forEach(s => {
-      if (tsMs(s.startedAt)) {
-        byDow[new Date(tsMs(s.startedAt)).getDay()] += (s.duration || 0);
-      }
-    });
-    const maxDow = Math.max(...byDow);
-    const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    $('statBestDay').textContent = maxDow > 0 ? DOW[byDow.indexOf(maxDow)] : '—';
-
-    // Chart — build days array for n days ending today
+    // Target streak (3.5h days in a row) feeds the timer screen's goal bar and the milestone toasts
     const today = new Date();
-    let chartDays = chartRangeDays;
-    const buildChartDays = n => {
-      const arr = [];
-      for (let i = n - 1; i >= 0; i--) {
-        const d = new Date(today); d.setDate(today.getDate() - i);
-        arr.push(dateStr(d));
-      }
-      return arr;
-    };
-    const days = buildChartDays(chartDays);
-
-    const recent = allSessions.filter(s => s.date >= days[0]);
-
-    // Bucket duration + focus ratings by day
     const byDay = {};
-    days.forEach(d => { byDay[d] = 0; });
-    recent.forEach(s => {
-      if (byDay[s.date] !== undefined) byDay[s.date] += (s.duration || 0);
-    });
-
-    // This week total
-    const dow = today.getDay();
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + (dow === 0 ? -6 : 1 - dow));
-    const weekSecs = days.filter(d => d >= dateStr(monday)).reduce((s, d) => s + byDay[d], 0);
-
-    // Session streak (any day with sessions — used for milestone toasts)
-    const allDates = new Set(allSessions.map(s => s.date));
-    let streak = 0;
-    const chk = new Date(today);
-    if (!byDay[todayStr()]) chk.setDate(chk.getDate() - 1);
-    while (allDates.has(dateStr(chk))) { streak++; chk.setDate(chk.getDate() - 1); }
-
-    // Target streak — consecutive days hitting 3.5h
-    const DAILY_TARGET_SECS = 3.5 * 3600;
-    const targetDays = new Set(Object.entries(byDay).filter(([,v]) => v >= DAILY_TARGET_SECS).map(([k]) => k));
+    for (let i = n - 1; i >= 0; i--) { const d = new Date(today); d.setDate(today.getDate() - i); byDay[dateStr(d)] = 0; }
+    cur.forEach(s => { if (byDay[s.date] !== undefined) byDay[s.date] += (s.duration || 0); });
+    const targetDays = new Set(Object.entries(byDay).filter(([, v]) => v >= GOAL_SECS).map(([k]) => k));
     let targetStreak = 0;
     const tchk = new Date(today);
     if (!targetDays.has(todayStr())) tchk.setDate(tchk.getDate() - 1);
     while (targetDays.has(dateStr(tchk))) { targetStreak++; tchk.setDate(tchk.getDate() - 1); }
-    // Best target streak
-    let bestTargetStreak = 0, runLen = 0;
-    const sortedDays = [...targetDays].sort();
-    for (let i = 0; i < sortedDays.length; i++) {
-      if (i === 0) { runLen = 1; }
-      else {
-        const prev = new Date(sortedDays[i - 1]); prev.setDate(prev.getDate() + 1);
-        runLen = dateStr(prev) === sortedDays[i] ? runLen + 1 : 1;
-      }
-      if (runLen > bestTargetStreak) bestTargetStreak = runLen;
-    }
-    $('statTargetStreak').textContent = targetStreak || '—';
-    $('statBestStreak').textContent   = bestTargetStreak || '—';
-    $('statTargetStreakSub').textContent = targetStreak === 1 ? 'day hitting 3.5h' : 'days hitting 3.5h';
     localStorage.setItem('dwt_target_streak', targetStreak);
-
-    // Avg deep work per day — 4 / 7 / 30 days
-    const avgOver = n => {
-      const cutoff = dateStr(new Date(Date.now() - (n - 1) * 86400000));
-      const secs = allSessions.filter(s => s.date >= cutoff).reduce((s, x) => s + (x.duration || 0), 0);
-      return secs > 0 ? fmtHM(Math.round(secs / n)) : '—';
-    };
-    $('statAvg4').textContent  = avgOver(4);
-    $('statAvg7').textContent  = avgOver(7);
-    $('statAvg30').textContent = avgOver(30);
 
     // ── Milestone celebrations ──────────────────────────────────────────────
     const TARGET_STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
     const HOURS_MILESTONES = [10, 25, 50, 100, 200, 500];
     let celebrated;
     try { celebrated = JSON.parse(localStorage.getItem('dwt_celebrated') || '{}'); } catch { celebrated = {}; }
-    const totalHours = Math.floor(allTimeSecs / 3600);
+    const totalHours = Math.floor(sum(allSessions) / 3600);
     const targetStreakHit = [...TARGET_STREAK_MILESTONES].reverse().find(m => targetStreak >= m && !celebrated['ts' + m]);
     const hoursHit = [...HOURS_MILESTONES].reverse().find(m => totalHours >= m && !celebrated['h' + m]);
     if (targetStreakHit) {
@@ -7167,449 +7299,220 @@ function renderStatsFromSessions(allSessions) {
       setTimeout(() => showToast('💯', `${hoursHit} hours of deep work!`, "That's serious focus"), targetStreakHit ? 2200 : 400);
     }
 
-    // Column charts — stats (selected range) + timer-screen card (always 30 days)
-    statsChartModel = buildDayModel(allSessions, chartRangeDays);
-    monthChartModel = chartRangeDays === monthRangeDays ? statsChartModel : buildDayModel(allSessions, monthRangeDays);
-    renderChartKpis($('chartKpis'), statsChartModel);
+    // ── Headline: total, against the period before, then the daily chart ────
+    statsChartModel = buildDayModel(allSessions, n);
+    monthChartModel = n === monthRangeDays ? statsChartModel : buildDayModel(allSessions, monthRangeDays);
+    const { avg, best, goalDays } = chartSummary(statsChartModel);
+    $('stTotal').textContent = total ? fmtHM(total) : '0m';
+    const pct = prevTotal ? Math.round((total - prevTotal) / prevTotal * 100) : null;
+    $('stDelta').innerHTML = pct == null
+      ? (total ? 'Nothing logged in the period before to compare with' : '')
+      : pct === 0 ? `Same as the previous ${periodWord}`
+      : `<b>${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%</b> on the previous ${periodWord} (${fmtHM(prevTotal)})`;
+    $('stRead').innerHTML = !total
+      ? 'No focus sessions in this period yet. Start one from the Timer tab and it shows up here.'
+      : `Averaging <b>${fmtHM(avg)}</b> a day. ` + (goalDays
+        ? `<b>${goalDays}</b> of ${n} days reached the 3.5h goal${best.secs ? `, the best was ${fmtHM(best.secs)} on ${fmtDayMonth(best.date)}` : ''}.`
+        : `No day reached the 3.5h goal yet; the best was ${fmtHM(best.secs)} on ${fmtDayMonth(best.date)}.`);
+
+    const rated = cur.filter(s => s.focusRating != null), prevRated = prev.filter(s => s.focusRating != null);
+    const avgFocus = stMean(rated.map(s => s.focusRating)), prevFocus = stMean(prevRated.map(s => s.focusRating));
+    const closedDays = Object.entries(sdDays).filter(([d, r]) => d >= from && d <= to && r?.closedAt).length;
+    const figs = [];
+    if (cur.length) figs.push([cur.length, `sessions, ${fmtHM(Math.round(total / cur.length))} each on average`]);
+    if (avgFocus != null) figs.push([avgFocus.toFixed(1), 'average focus out of 5']);
+    if (Object.keys(sdDays).length) figs.push([`${closedDays}/${n}`, 'days closed with the shutdown']);
+    $('stFigs').replaceChildren(...figs.map(([v, l]) => {
+      const d = document.createElement('div');
+      d.innerHTML = '<b></b><span></span>';
+      d.children[0].textContent = v; d.children[1].textContent = l;
+      return d;
+    }));
     drawColumns($('barChart'), statsChartModel);
     renderMonthCard();
 
-    // Focus card
-    const ratedAll = allSessions.filter(s => s.focusRating != null);
-    if (ratedAll.length > 0) {
-      const avgFocus = ratedAll.reduce((s,x) => s + x.focusRating, 0) / ratedAll.length;
-      $('focusCard').style.display = 'flex';
-      $('focusAvgNum').textContent = avgFocus.toFixed(1);
-      const starsEl = $('focusStarStrip');
-      starsEl.innerHTML = '';
-      for (let i = 1; i <= 5; i++) {
-        const s = document.createElement('div');
-        const filled = i <= Math.round(avgFocus);
-        s.className = 'fstar' + (filled ? ' on' : '');
-        if (filled) s.style.background = `color-mix(in srgb, var(--blue) ${Math.round((0.18 + i * 0.18) * 100)}%, transparent)`;
-        starsEl.appendChild(s);
+    // ── When do you focus best? Minutes in each clock hour, split across the hours a session spans ──
+    const hourSecs = Array(24).fill(0), hourRatings = Array.from({ length: 24 }, () => []);
+    cur.forEach(s => {
+      let t = tsMs(s.startedAt), rem = s.duration || 0;
+      if (!t) return;
+      if (s.focusRating != null) hourRatings[new Date(t).getHours()].push(s.focusRating);
+      while (rem > 0) {
+        const d = new Date(t), next = new Date(d); next.setHours(d.getHours() + 1, 0, 0, 0);
+        const chunk = Math.min(rem, (next - d) / 1000);
+        hourSecs[d.getHours()] += chunk; t += chunk * 1000; rem -= chunk;
       }
-      // Last 10 rated sessions chronologically
-      const last10 = ratedAll
-        .filter(s => tsMs(s.startedAt))
-        .sort((a,b) => tsMs(a.startedAt) - tsMs(b.startedAt))
-        .slice(-10);
-      const dotsEl = $('focusDotsRow');
-      dotsEl.innerHTML = '';
-      last10.forEach(s => {
-        const dot = document.createElement('div');
-        dot.className = 'fdot';
-        const pct = Math.round((s.focusRating / 5) * 100);
-        dot.style.height = pct + '%';
-        dot.style.background = FOCUS_C[s.focusRating] || 'var(--border)';
-        dot.title = `${s.focusRating}/5 · ${fmtHM(s.duration || 0)}`;
-        dotsEl.appendChild(dot);
-      });
-    } else {
-      $('focusCard').style.display = 'none';
-    }
-
-    // Top tasks — aggregate session labels by total focus time
-    const taskSecs = {};
-    allSessions.forEach(s => {
-      const lbl = (s.label || '').trim().toLowerCase();
-      if (!lbl) return;
-      taskSecs[lbl] = (taskSecs[lbl] || 0) + (s.duration || 0);
     });
-    const topTasks = Object.entries(taskSecs).sort((a,b) => b[1]-a[1]).slice(0, 5);
-    const topTasksSection = $('topTasksSection');
-    if (Object.keys(taskSecs).length >= 3) {
-      topTasksSection.style.display = 'block';
-      const maxT = topTasks[0][1];
-      const tasksEl = $('topTasksList');
-      tasksEl.innerHTML = '';
-      topTasks.forEach(([lbl, secs]) => {
-        const row = document.createElement('div');
-        row.className = 'dist-row';
-        const displayLbl = lbl.length > 28 ? lbl.slice(0, 27) + '…' : lbl;
-        row.innerHTML = `
-          <span class="dist-name" title="${escHtml(lbl)}">${escHtml(displayLbl)}</span>
-          <div class="dist-track"><div class="dist-fill" style="width:${(secs/maxT)*100}%"></div></div>
-          <span class="dist-count">${fmtHM(secs)}</span>
-        `;
-        tasksEl.appendChild(row);
-      });
-    } else {
-      topTasksSection.style.display = 'none';
+    const used = hourSecs.map((v, h) => v ? h : null).filter(h => h != null);
+    $('stRhythm').hidden = !used.length;
+    if (used.length) {
+      const h0 = Math.min(7, ...used), h1 = Math.max(21, ...used);
+      const hours = []; for (let h = h0; h <= h1; h++) hours.push(h);
+      let win = h0, winSecs = -1;
+      for (let h = h0; h < h1; h++) if (hourSecs[h] + hourSecs[h + 1] > winSecs) { winSecs = hourSecs[h] + hourSecs[h + 1]; win = h; }
+      const peak = hours.reduce((a, h) => hourSecs[h] > hourSecs[a] ? h : a, h0);
+      let txt = `<b>${stClock(win)}–${stClock(win + 2)}</b> holds ${Math.round(winSecs / total * 100)}% of your focus.`;
+      const overall = stMean(rated.map(s => s.focusRating));
+      const bestRated = hours.filter(h => hourRatings[h].length >= 3)
+        .reduce((a, h) => !a || stMean(hourRatings[h]) > stMean(hourRatings[a]) ? h : a, null);
+      if (bestRated != null && stMean(hourRatings[bestRated]) >= overall + 0.2)
+        txt += ` Sessions starting around <b>${stClock(bestRated)}</b> rate best (${stMean(hourRatings[bestRated]).toFixed(1)} vs ${overall.toFixed(1)}).`;
+      drawMini($('stHours'), hours.map(h => ({ v: hourSecs[h], tip: [['tv', hourSecs[h] ? fmtHM(Math.round(hourSecs[h])) : 'No focus'],
+        ['td', `${stClock(h)} – ${stClock(h + 1)}`], ...(hourRatings[h].length ? [['', `Started here: ${stPlural(hourRatings[h].length, 'rated session')}, focus ${stMean(hourRatings[h]).toFixed(1)}`]] : [])] })),
+        { label: (_, i) => hours[i] % 3 === 0 ? stShort(hours[i]) : '', hi: hours.indexOf(peak), aria: 'Focus by hour of day' });
+
+      // Weekdays only mean something over more than one week
+      $('stDowWrap').hidden = n < 30;
+      if (n >= 30) {
+        const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        const occ = Array(7).fill(0), secs = Array(7).fill(0);
+        statsChartModel.forEach(m => { const w = (new Date(m.date + 'T12:00:00').getDay() + 6) % 7; occ[w]++; secs[w] += m.secs; });
+        const avgW = secs.map((s, i) => occ[i] ? s / occ[i] : 0);
+        const top = avgW.indexOf(Math.max(...avgW));
+        txt += ` ${NAMES[top]}s are your strongest day, ${fmtHM(Math.round(avgW[top]))} on average.`;
+        drawMini($('stDow'), avgW.map((v, i) => ({ v, tip: [['tv', v ? fmtHM(Math.round(v)) : 'No focus'], ['td', `${NAMES[i]}s, on average`], ['', stPlural(occ[i], NAMES[i]) + ' in this period']] })),
+          { label: (_, i) => NAMES[i][0], hi: top, aria: 'Average focus per weekday' });
+      }
+      $('stRhythmA').innerHTML = txt;
     }
 
-    // Distraction breakdown
-    const distrCounts = {};
-    allSessions.forEach(s => {
-      (s.distractions || []).forEach(d => {
-        const key = typeof d === 'string' && d.startsWith('other: ') ? d.slice(7) : d;
-        distrCounts[key] = (distrCounts[key] || 0) + 1;
-      });
+    // ── Where did the time go? Labels grouped case-insensitively ────────────
+    const tasks = {};
+    cur.forEach(s => {
+      const name = (s.label || '').trim();
+      if (!name) return;
+      const k = name.toLowerCase();
+      (tasks[k] ||= { name, secs: 0 }).secs += s.duration || 0;
     });
-    const topDistrs = Object.entries(distrCounts).sort((a,b) => b[1]-a[1]).slice(0, 7);
-    const DLABELS = {
-      phone:'Phone', messages:'Messages', noise:'Noise', fatigue:'Fatigue',
-      mind_drift:'Mind drift', interruption:'Interruption', hunger:'Hunger',
-      x_com:'X.com', instagram:'Instagram', youtube:'YouTube', reddit:'Reddit',
-      linkedin:'LinkedIn', email:'Email', other:'Other',
-    };
-    const distrSection = $('distrSection');
-    if (topDistrs.length > 0) {
-      distrSection.style.display = 'block';
-      const maxC = topDistrs[0][1];
-      const listEl = $('distrList');
-      listEl.innerHTML = '';
-      topDistrs.forEach(([key, count]) => {
-        const row = document.createElement('div');
-        row.className = 'dist-row';
-        row.innerHTML = `
-          <span class="dist-name">${DLABELS[key] || key}</span>
-          <div class="dist-track"><div class="dist-fill" style="width:${(count/maxC)*100}%"></div></div>
-          <span class="dist-count">${count}</span>
-        `;
-        listEl.appendChild(row);
-      });
+    const ranked = Object.values(tasks).sort((a, b) => b.secs - a.secs);
+    const unlabeled = total - ranked.reduce((a, t) => a + t.secs, 0);
+    $('stTasks').hidden = !total;
+    if (!ranked.length) {
+      $('stTasksA').textContent = 'Name your sessions in “What are you working on?” and the time is split by task here.';
+      $('stTasksList').replaceChildren();
     } else {
-      distrSection.style.display = 'none';
+      const top = ranked.slice(0, 5), rest = ranked.slice(5).reduce((a, t) => a + t.secs, 0);
+      const rows = top.map(t => ({ name: t.name, secs: t.secs }));
+      if (rest) rows.push({ name: `${ranked.length - 5} other tasks`, secs: rest });
+      if (unlabeled >= 60) rows.push({ name: 'No name', secs: unlabeled });
+      $('stTasksA').innerHTML = `<b>${escHtml(ranked[0].name)}</b> took ${Math.round(ranked[0].secs / total * 100)}% of your focus, across ${stPlural(ranked.length, 'task')}.`;
+      stRows($('stTasksList'), rows.map(r => ({ name: r.name, value: `${fmtHM(r.secs)}  ${Math.round(r.secs / total * 100)}%`, frac: r.secs / ranked[0].secs })));
     }
 
-    // ── Patterns section ─────────────────────────────────────────────────────
-    const patternsSection = $('patternsSection');
-    patternsSection.style.display = 'block';
-
-    if (totalCount < 10) {
-      const need = 10 - totalCount;
-      $('heatmapWrap').innerHTML = `<div class="patterns-unlock">Complete <strong>${need} more session${need !== 1 ? 's' : ''}</strong> to unlock Focus Patterns</div>`;
-      $('insightList').innerHTML = '';
-      $('distImpactList').innerHTML = '';
+    // ── How good was the focus? Rating by session length ──────────────────
+    $('stQuality').hidden = !cur.length;
+    if (!rated.length) {
+      $('stQualityA').textContent = 'Rate your sessions when they end, and this shows which lengths and times give you your best focus.';
+      $('stLenWrap').hidden = true;
     } else {
-      const H_START = 6, H_END = 23;
-      const H_COUNT = H_END - H_START + 1; // 18 slots: 6am–11pm
-      const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-
-      // Build grid[day0-6][hSlot0-17]
-      const grid = Array.from({length: 7}, () =>
-        Array.from({length: H_COUNT}, () => ({count:0, focusSum:0, focusCount:0})));
-
-      allSessions.forEach(s => {
-        if (!tsMs(s.startedAt)) return;
-        const dt = new Date(tsMs(s.startedAt));
-        const mon0 = (dt.getDay() + 6) % 7; // Mon=0…Sun=6
-        const hSlot = dt.getHours() - H_START;
-        if (hSlot < 0 || hSlot >= H_COUNT) return;
-        grid[mon0][hSlot].count++;
-        if (s.focusRating != null) {
-          grid[mon0][hSlot].focusSum += s.focusRating;
-          grid[mon0][hSlot].focusCount++;
-        }
-      });
-
-      function cellColor(cell) {
-        if (cell.count === 0) return 'var(--border)';
-        if (cell.focusCount === 0) return 'var(--blue)';
-        const avg = cell.focusSum / cell.focusCount;
-        if (avg >= 4.0) return '#34A853';
-        if (avg >= 3.0) return '#00BFA5';
-        if (avg >= 2.0) return '#FBBC05';
-        return '#EA4335';
-      }
-
-      function fmtHour(h) {
-        if (h === 0) return '12a';
-        if (h < 12) return h + 'a';
-        if (h === 12) return '12p';
-        return (h - 12) + 'p';
-      }
-
-      // Build heatmap DOM
-      const heatmapWrap = $('heatmapWrap');
-      heatmapWrap.innerHTML = '';
-      const gridEl = document.createElement('div');
-      gridEl.className = 'heatmap-grid';
-
-      // Hour label header
-      const headerRow = document.createElement('div');
-      headerRow.className = 'heatmap-header-row';
-      for (let h = 0; h < H_COUNT; h++) {
-        const lbl = document.createElement('div');
-        lbl.className = 'heatmap-hour-lbl';
-        if (h % 3 === 0) lbl.textContent = fmtHour(h + H_START);
-        headerRow.appendChild(lbl);
-      }
-      gridEl.appendChild(headerRow);
-
-      DAY_NAMES.forEach((day, di) => {
-        const row = document.createElement('div');
-        row.className = 'heatmap-grid-row';
-        const dayLbl = document.createElement('div');
-        dayLbl.className = 'heatmap-day-lbl';
-        dayLbl.textContent = day;
-        row.appendChild(dayLbl);
-        for (let h = 0; h < H_COUNT; h++) {
-          const cell = grid[di][h];
-          const el = document.createElement('div');
-          el.className = 'heatmap-cell';
-          el.style.background = cellColor(cell);
-          el.style.opacity = cell.count === 0 ? '0.2' : '1';
-          if (cell.count > 0) {
-            const avg = cell.focusCount > 0 ? (cell.focusSum / cell.focusCount).toFixed(1) : null;
-            const hour = h + H_START;
-            el.title = `${day} ${fmtHour(hour)}–${fmtHour(hour+1)} · ${cell.count} session${cell.count>1?'s':''}${avg ? ' · focus '+avg+'/5' : ''}`;
-          }
-          row.appendChild(el);
-        }
-        gridEl.appendChild(row);
-      });
-
-      const legend = document.createElement('div');
-      legend.className = 'heatmap-legend';
-      legend.innerHTML = `<span>low</span>
-        <div class="heatmap-legend-swatch" style="background:#EA4335"></div>
-        <div class="heatmap-legend-swatch" style="background:#FBBC05"></div>
-        <div class="heatmap-legend-swatch" style="background:#34A853"></div>
-        <span>high focus</span>
-        <div class="heatmap-legend-swatch" style="background:var(--blue);margin-left:8px"></div>
-        <span>unrated</span>
-        <div class="heatmap-legend-swatch" style="background:var(--border);opacity:0.2;margin-left:8px"></div>
-        <span>empty</span>`;
-      heatmapWrap.appendChild(gridEl);
-      heatmapWrap.appendChild(legend);
-
-      // ── Smart Insights ──────────────────────────────────────────────────────
-      const patRated = allSessions.filter(s => s.focusRating != null && tsMs(s.startedAt));
-      const insightListEl = $('insightList');
-      insightListEl.innerHTML = '';
-      const insightWrap = document.createElement('div');
-      insightWrap.className = 'insight-list';
-
-      if (patRated.length >= 5) {
-        const overallAvg = patRated.reduce((s,x) => s + x.focusRating, 0) / patRated.length;
-
-        // Insight 1: Peak focus window
-        const slotMap = {};
-        patRated.forEach(s => {
-          const dt = new Date(tsMs(s.startedAt));
-          const mon0 = (dt.getDay() + 6) % 7;
-          const hSlot = dt.getHours() - H_START;
-          if (hSlot < 0 || hSlot >= H_COUNT) return;
-          const key = mon0 + ':' + hSlot;
-          if (!slotMap[key]) slotMap[key] = {day: mon0, h: hSlot, ratings: []};
-          slotMap[key].ratings.push(s.focusRating);
-        });
-        let bestSlot = null, bestSlotAvg = -1;
-        Object.values(slotMap).forEach(slot => {
-          if (slot.ratings.length < 2) return;
-          const avg = slot.ratings.reduce((a,b) => a+b, 0) / slot.ratings.length;
-          if (avg > bestSlotAvg) { bestSlotAvg = avg; bestSlot = slot; }
-        });
-        if (bestSlot) {
-          const hour = bestSlot.h + H_START;
-          const card = document.createElement('div');
-          card.className = 'insight-card accent-green';
-          card.innerHTML = `<div class="insight-card-label">Peak Focus Window</div><div class="insight-card-text">Your sharpest sessions tend to fall on <strong>${DAY_NAMES[bestSlot.day]}</strong> around ${fmtHour(hour)}–${fmtHour(hour+1)} (avg ${bestSlotAvg.toFixed(1)}/5)</div>`;
-          insightWrap.appendChild(card);
-        }
-
-        // Insight 2: Sweet-spot session length
-        const BUCKETS = [
-          {min:0,  max:20,       label:'under 20 min'},
-          {min:20, max:45,       label:'20–45 min'},
-          {min:45, max:60,       label:'45–60 min'},
-          {min:60, max:90,       label:'60–90 min'},
-          {min:90, max:Infinity, label:'over 90 min'},
-        ];
-        const bucketData = BUCKETS.map(b => ({...b, ratings:[]}));
-        patRated.forEach(s => {
-          const mins = (s.duration || 0) / 60;
-          const b = bucketData.find(bk => mins >= bk.min && mins < bk.max);
-          if (b) b.ratings.push(s.focusRating);
-        });
-        let bestBucket = null, bestBucketAvg = -1;
-        bucketData.forEach(b => {
-          if (b.ratings.length < 2) return;
-          const avg = b.ratings.reduce((a,x) => a+x, 0) / b.ratings.length;
-          if (avg > bestBucketAvg) { bestBucketAvg = avg; bestBucket = b; }
-        });
-        if (bestBucket && bestBucketAvg > overallAvg) {
-          const card = document.createElement('div');
-          card.className = 'insight-card accent-yellow';
-          card.innerHTML = `<div class="insight-card-label">Sweet-Spot Session Length</div><div class="insight-card-text">Sessions of <strong>${bestBucket.label}</strong> produce your highest focus (avg ${bestBucketAvg.toFixed(1)}/5)</div>`;
-          insightWrap.appendChild(card);
-        }
-      } else if (patRated.length > 0) {
-        const need2 = 5 - patRated.length;
-        const card = document.createElement('div');
-        card.className = 'insight-card';
-        card.innerHTML = `<div class="insight-card-label">Insights</div><div class="insight-card-text">Rate ${need2} more session${need2 !== 1 ? 's' : ''} to unlock focus pattern insights</div>`;
-        insightWrap.appendChild(card);
-      }
-
-      if (insightWrap.children.length > 0) insightListEl.appendChild(insightWrap);
-
-      // ── Distraction Impact ──────────────────────────────────────────────────
-      const distImpactEl = $('distImpactList');
-      distImpactEl.innerHTML = '';
-      const patRated2 = allSessions.filter(s => s.focusRating != null);
-      if (patRated2.length >= 2) {
-        const overallAvg2 = patRated2.reduce((s,x) => s + x.focusRating, 0) / patRated2.length;
-        const distMap = {};
-        patRated2.forEach(s => {
-          (s.distractions || []).forEach(d => {
-            const key = typeof d === 'string' && d.startsWith('other:') ? 'other' : d;
-            if (!distMap[key]) distMap[key] = {ratings: [], name: DLABELS[key] || key};
-            distMap[key].ratings.push(s.focusRating);
-          });
-        });
-        const impacts = Object.values(distMap)
-          .filter(v => v.ratings.length >= 2)
-          .map(v => {
-            const avg = v.ratings.reduce((a,b) => a+b, 0) / v.ratings.length;
-            return {name: v.name, avg, delta: avg - overallAvg2};
-          })
-          .sort((a, b) => a.delta - b.delta); // worst first
-
-        if (impacts.length > 0) {
-          const titleEl = document.createElement('div');
-          titleEl.className = 'chart-title';
-          titleEl.style.marginTop = '20px';
-          titleEl.textContent = 'Distraction Impact';
-          distImpactEl.appendChild(titleEl);
-          const impactList = document.createElement('div');
-          impactList.className = 'dist-impact-list';
-          const maxAbs = Math.max(...impacts.map(x => Math.abs(x.delta)), 0.1);
-          impacts.forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'dist-impact-row';
-            const barPct = (Math.abs(item.delta) / maxAbs) * 100;
-            const color = item.delta < 0 ? 'var(--red)' : 'var(--green)';
-            const sign = item.delta >= 0 ? '+' : '';
-            row.innerHTML = `<span class="dist-impact-name">${item.name}</span><div class="dist-impact-track"><div class="dist-impact-fill" style="width:${barPct}%;background:${color}"></div></div><span class="dist-impact-delta" style="color:${color}">${sign}${item.delta.toFixed(1)}</span>`;
-            impactList.appendChild(row);
-          });
-          distImpactEl.appendChild(impactList);
-        }
-      }
+      const B = [[0, 20, 'under 20 min', '<20'], [20, 45, '20–45 min', '20–45'], [45, 60, '45–60 min', '45–60'], [60, 90, '60–90 min', '60–90'], [90, Infinity, 'over 90 min', '90+']];
+      const buckets = B.map(([lo, hi, long, short]) => ({ long, short, r: rated.filter(s => (s.duration || 0) / 60 >= lo && (s.duration || 0) / 60 < hi).map(s => s.focusRating) }));
+      const ok = buckets.filter(b => b.r.length >= 2);
+      const bestB = ok.reduce((a, b) => !a || stMean(b.r) > stMean(a.r) ? b : a, null);
+      let txt = `<b>${avgFocus.toFixed(1)} / 5</b> across ${stPlural(rated.length, 'rated session')}`;
+      txt += prevFocus != null && Math.abs(avgFocus - prevFocus) >= 0.1 ? `, ${avgFocus > prevFocus ? 'up' : 'down'} from ${prevFocus.toFixed(1)}.` : '.';
+      if (bestB && ok.length >= 2) txt += ` Sessions of <b>${bestB.long}</b> rate highest.`;
+      $('stQualityA').innerHTML = txt;
+      $('stLenWrap').hidden = false;
+      drawMini($('stLen'), buckets.map(b => ({ v: stMean(b.r) || 0, tip: [['tv', b.r.length ? `${stMean(b.r).toFixed(1)} / 5` : 'Not rated'], ['td', `Sessions ${b.long}`], ['', stPlural(b.r.length, 'rated session')]] })),
+        { label: b => b.short, hi: bestB && ok.length >= 2 ? buckets.indexOf(bestB) : -1, max: 5, aria: 'Average focus rating by session length' });
     }
 
+    // ── What pulled you away? How often, and what it cost the rating ──────
+    const dist = {};
+    cur.forEach(s => (s.distractions || []).forEach(d => {
+      const key = typeof d === 'string' && d.startsWith('other: ') ? d.slice(7) : d;
+      (dist[key] ||= { name: DLABELS[key] || key, n: 0, r: [] }).n++;
+      if (s.focusRating != null) dist[key].r.push(s.focusRating);
+    }));
+    const dlist = Object.values(dist).sort((a, b) => b.n - a.n);
+    const clean = rated.filter(s => !(s.distractions || []).length).length;
+    $('stDistr').hidden = !dlist.length && !rated.length;
+    if (!dlist.length) {
+      $('stDistrA').textContent = rated.length ? 'No distractions logged in this period.' : '';
+      $('stDistrList').replaceChildren();
+    } else {
+      const cost = d => d.r.length >= 2 ? stMean(d.r) - avgFocus : null;
+      const worst = dlist.filter(d => cost(d) != null && cost(d) <= -0.2).sort((a, b) => cost(a) - cost(b))[0];
+      let txt = `<b>${escHtml(dlist[0].name)}</b> came up most, in ${dlist[0].n} of ${stPlural(cur.length, 'session')}.`;
+      if (worst) txt += ` Sessions with <b>${escHtml(worst.name)}</b> rated ${Math.abs(cost(worst)).toFixed(1)} lower.`;
+      if (rated.length) txt += ` ${clean} of ${rated.length} rated sessions had none.`;
+      $('stDistrA').innerHTML = txt;
+      stRows($('stDistrList'), dlist.slice(0, 6).map(d => {
+        const c = cost(d);
+        return { name: d.name, value: `${d.n}×` + (c != null && Math.abs(c) >= 0.1 ? `  ${c > 0 ? '+' : '−'}${Math.abs(c).toFixed(1)} focus` : ''), frac: d.n / dlist[0].n };
+      }));
+    }
+
+    renderStJournal();
   } catch (err) {
     showError('Stats error: ' + err.message);
   }
 }
 
-// ─── History ──────────────────────────────────────────────────────────────────
-let historyDate = (() => {
-  const d = new Date(); d.setDate(d.getDate() - 1);
-  return d.toISOString().split('T')[0];
-})();
-
-function histDateLabel(dateStr) {
-  const today = new Date(); today.setHours(0,0,0,0);
-  const d = new Date(dateStr + 'T12:00:00');
-  const diff = Math.round((today - d) / 86400000);
-  if (diff === 1) return 'Yesterday';
-  if (diff === 0) return 'Today';
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() !== today.getFullYear() ? 'numeric' : undefined });
-}
-
-function renderHistoryContent(sessions, journals) {
-  const container = $('historyContent');
-  if (!sessions.length && !journals.length) {
-    container.innerHTML = `<div class="journal-empty">No data for this day.</div>`;
+// ── What did you capture? The journal over the same period ──────────────────
+function renderStJournal() {
+  if (!stRange) return;
+  const { from, to, n } = stRange;
+  const body = $('stJournalBody');
+  if (!jrAll) { $('stJournalA').textContent = 'Loading the journal…'; body.replaceChildren(); return; }
+  // Intentions are saved from the session name at START, so they'd only repeat the sessions
+  const list = jrAll.filter(e => e.date >= from && e.date <= to && e.type !== 'pre');
+  if (!list.length) {
+    $('stJournalA').textContent = 'Nothing written in this period. Notes, ideas and wins from the Journal show up here.';
+    body.replaceChildren();
     return;
   }
-  const fmtT = ms => {
-    if (!ms) return '?';
-    const d = ms.toDate ? ms.toDate() : new Date(ms);
-    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  };
+  const days = new Set(list.map(e => e.date)).size;
+  const asked = list.filter(e => e.prompt).length;
+  const todos = list.filter(e => e.isTodo);
+  const done = todos.filter(e => e.todoCompleted && !e.letGo).length, letGo = todos.filter(e => e.letGo).length;
+  const open = todos.length - done - letGo;
+  let txt = `<b>${list.length} ${list.length === 1 ? 'entry' : 'entries'}</b> on ${days} of ${n} days.`;
+  if (asked) txt += ` ${asked} answered a question.`;
+  if (todos.length) txt += ` <b>${Math.round(done / todos.length * 100)}%</b> of the to-dos written are done.`;
+  $('stJournalA').innerHTML = txt;
 
-  let html = '';
+  const seg = parts => `<div class="st-seg">${parts.filter(p => p.n).map(p =>
+    `<i style="flex:${p.n};background:${p.c}" title="${escHtml(p.l)}: ${p.n}"></i>`).join('')}</div>`;
+  const legend = parts => `<div class="st-legend">${parts.filter(p => p.n).map(p =>
+    `<span>${p.icon ? `<span style="color:${p.c};display:inline-flex">${jrIcon(p.icon)}</span>` : `<i class="st-sw" style="background:${p.c}"></i>`}${escHtml(p.l)}<em>${p.n}</em></span>`).join('')}</div>`;
 
-  if (sessions.length) {
-    const totalSecs = sessions.reduce((s, x) => s + (x.duration || 0), 0);
-    html += `<div class="history-subhead">Sessions — ${fmtHM(totalSecs)} total</div>
-    <div class="history-sessions">`;
-    sessions.forEach(s => {
-      const label = s.label || '—';
-      const timeRange = fmtTimeRange(s.startedAt, s.endedAt);
-      const typeDot = s.type === 'pomodoro' ? 'var(--red)' : 'var(--green)';
-      html += `<div class="history-session-card">
-        <div class="session-dot" style="background:${typeDot}"></div>
-        <div class="history-session-info">
-          <div class="history-session-label">${escHtml(label)}</div>
-          <div class="history-session-meta">
-            <span class="session-time-range">${timeRange}</span>
-            <span class="session-badge ${s.type}">${fmtHM(s.duration || 0)}</span>
-          </div>
-        </div>
-      </div>`;
-    });
-    html += `</div>`;
+  const kinds = Object.keys(JR_KIND).filter(k => k !== 'pre')
+    .map(k => ({ icon: k, l: JR_KIND[k][0], c: JR_KIND[k][1], n: list.filter(e => (e.isTodo ? 'todo' : e.type) === k).length }));
+  let html = `<div class="st-jcols"><div><div class="st-sub">What kind of entries</div>${seg(kinds)}${legend(kinds)}</div>`;
+  if (todos.length) {
+    const tp = [{ l: 'Done', c: 'var(--blue)', n: done }, { l: 'Let go', c: 'color-mix(in srgb, var(--muted) 55%, transparent)', n: letGo }, { l: 'Still open', c: 'var(--chart-zero)', n: open }];
+    html += `<div><div class="st-sub">${stPlural(todos.length, 'to-do')}</div>${seg(tp)}${legend(tp)}</div>`;
   }
+  const tags = {};
+  list.forEach(e => (e.tags || []).forEach(t => { if (t !== 'idea' && t !== 'ideas') tags[t] = (tags[t] || 0) + 1; }));
+  const topTags = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (topTags.length) html += `<div><div class="st-sub">Tags you used most</div><div class="st-tags">${topTags.map(([t, c]) =>
+    `<button class="st-tag" data-tag="${escHtml(t)}">#${escHtml(t)}<em>${c}</em></button>`).join('')}</div></div>`;
+  html += '</div>';
 
-  if (journals.length) {
-    html += `<div class="history-subhead" style="margin-top:${sessions.length ? 8 : 0}px">Journal</div>
-    <div class="history-journal">`;
-    const fmtJ = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-    journals.forEach(e => {
-      const timeStr = (e.startedAt && e.endedAt)
-        ? fmtJ(e.startedAt) + ' – ' + fmtJ(e.endedAt)
-        : fmtJ(e.ts || 0);
-      const preview = (e.text || '').slice(0, 120).replace(/</g, '&lt;');
-      html += `<div class="journal-entry">
-        <span class="journal-entry-ts">${timeStr}</span>
-        <span class="journal-entry-badge ${e.type}">${e.type}</span>
-        <div class="journal-entry-text">${preview}</div>
-      </div>`;
-    });
-    html += `</div>`;
-  }
-
-  container.innerHTML = html;
+  // Newest win, and the newest insight (or idea), as something to read again
+  const pick = types => list.find(e => !e.isTodo && types.includes(e.type) && stPlain(e.text));
+  const quotes = [pick(['win']), pick(['insight']) || pick(['idea'])].filter(Boolean);
+  if (quotes.length) html += `<div class="st-sub st-quotes-h">Worth reading again</div><div class="st-quotes">${quotes.map(e => {
+    const [lbl, c] = jrKind(e), t = stPlain(e.text);
+    return `<button class="st-quote" data-id="${escHtml(e.id || '')}" data-date="${e.date}">
+      <span class="st-quote-text">${escHtml(t.length > 220 ? t.slice(0, 219) + '…' : t)}</span>
+      <span class="st-quote-meta"><span style="color:${c};display:inline-flex">${jrIcon(e.isTodo ? 'todo' : e.type)}</span>${lbl}, ${jrDayLabel(e.date)}</span></button>`;
+  }).join('')}</div>`;
+  body.innerHTML = html;
 }
 
-async function loadHistory(date) {
-  historyDate = date;
-  const today = todayStr();
-  $('histNavNext').disabled = date >= today;
-  $('histNavLabel').textContent = histDateLabel(date);
-  $('historyContent').innerHTML = `<div class="journal-empty">Loading…</div>`;
-
-  if (isGuest) {
-    const sessions = (guestGetAll() || []).filter(s => s.date === date)
-      .sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
-    const journals = guestGetJournalForDate(date);
-    renderHistoryContent(sessions, journals);
+$('stJournalBody').addEventListener('click', e => {
+  const tag = e.target.closest('.st-tag');
+  if (tag) {
+    jrFilter = '#' + tag.dataset.tag; jrQuery = ''; $('jrSearch').value = '';
+    showJournalDay(todayStr()); jrGo(1, true);
     return;
   }
-  if (!uid || !db) return;
-  try {
-    const [sessSnap, jSnap] = await Promise.all([
-      getDocs(query(collection(db, 'users', uid, 'sessions'), where('date', '==', date))),
-      getDocs(query(collection(db, 'users', uid, 'journal'), where('date', '==', date))),
-    ]);
-    const sessions = sessSnap.docs.map(d => d.data())
-      .sort((a, b) => (a.startedAt?.seconds || 0) - (b.startedAt?.seconds || 0));
-    const journals = jSnap.docs.map(d => {
-      const data = d.data();
-      return { ...data, ts: data.timestamp?.toMillis?.() ?? 0,
-        startedAt: data.startedAt?.toMillis?.() ?? null,
-        endedAt: data.endedAt?.toMillis?.() ?? null };
-    }).filter(isNoteEntry).sort((a, b) => a.ts - b.ts);
-    renderHistoryContent(sessions, journals);
-  } catch (err) { $('historyContent').innerHTML = `<div class="journal-empty">Failed to load.</div>`; }
-}
-
-$('histNavPrev').addEventListener('click', () => {
-  const d = new Date(historyDate + 'T12:00:00');
-  d.setDate(d.getDate() - 1);
-  loadHistory(d.toISOString().split('T')[0]);
-});
-$('histNavNext').addEventListener('click', () => {
-  const d = new Date(historyDate + 'T12:00:00');
-  d.setDate(d.getDate() + 1);
-  const next = d.toISOString().split('T')[0];
-  if (next <= todayStr()) loadHistory(next);
+  const q = e.target.closest('.st-quote');
+  if (q) { showJournalDay(q.dataset.date); jrOpenDay(q.dataset.date, q.dataset.id || null); }
 });
 
 async function loadAllSessions() {
@@ -7624,7 +7527,8 @@ async function renderStats() {
   try {
     renderStatsFromSessions(await loadAllSessions());
   } catch (err) { showError('Stats: ' + err.message); }
-  loadHistory(historyDate);
+  // The journal card needs every entry; the Journal tab's copy is reused while it's fresh
+  if (!jrAll || Date.now() - jrLoadedAt > 5 * 60 * 1000) { await loadJournalAll(); renderStJournal(); }
 }
 
 // ─── Theme toggle ────────────────────────────────────────────────────────────
@@ -7826,12 +7730,179 @@ applyTheme(resolvedThemeId());
 
 // ─── Picture-in-Picture ───────────────────────────────────────────────────────
 // ─── Focus mode ──────────────────────────────────────────────────────────────
-$('focusBtn').addEventListener('click', () => document.body.classList.add('focus-mode'));
-$('focusExitBtn').addEventListener('click', () => document.body.classList.remove('focus-mode'));
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.body.classList.contains('focus-mode'))
-    document.body.classList.remove('focus-mode');
+// On/off is remembered per device (a reload comes back into it); the options sync through the account (meta/prefs.focus).
+// `var` on purpose: renderButtons() can run before this block during start-up, and fmRender() waits for fmReady.
+var fmReady = false, fmPrefs = { hideNumbers: false, autoEnter: false };
+var fmOwnsFs = false, fmInterval = null, fmRestTimer = null, fmPausedAt = null, fmLock = null, fmLockBusy = false;
+const FM_ON_KEY = 'dwt_focus_on', FM_PREFS_KEY = 'dwt_focus_prefs';
+try { fmPrefs = { ...fmPrefs, ...JSON.parse(localStorage.getItem(FM_PREFS_KEY) || '{}') }; } catch { }
+const fmOn = () => document.body.classList.contains('focus-mode');
+const fmHM = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+// gesture: false when restoring after a reload, since the browser only grants full screen on a click or key
+function fmSet(on, { gesture = true } = {}) {
+  if (on === fmOn()) return;
+  if (on && !$('panel-timer').classList.contains('active')) document.querySelector('.tab[data-tab="timer"]').click();
+  document.body.classList.toggle('focus-mode', on);
+  try { on ? localStorage.setItem(FM_ON_KEY, '1') : localStorage.removeItem(FM_ON_KEY); } catch { }
+  clearInterval(fmInterval);
+  if (on) {
+    [tpWriter, jrWriter].forEach(w => w.close());
+    if (gesture && document.fullscreenEnabled && !document.fullscreenElement)
+      document.documentElement.requestFullscreen().then(() => { fmOwnsFs = true; }).catch(() => { });
+    fmInterval = setInterval(fmTick, 1000);
+  } else {
+    fmParkClose();
+    document.body.classList.remove('fm-rest');
+    if (fmOwnsFs && document.fullscreenElement) document.exitFullscreen().catch(() => { });
+    fmOwnsFs = false;
+    askNotifyPermission();
+  }
+  fmRender();
+}
+// Esc in browser full screen leaves full screen without reaching the page: leave focus mode with it
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && fmOwnsFs) { fmOwnsFs = false; fmSet(false); }
 });
+
+// Called from renderButtons() on every timer state change
+function fmRender() {
+  if (!fmReady) return;
+  document.body.dataset.timer = timerState;
+  document.body.dataset.mode = timerMode;
+  if (timerState === 'paused') fmPausedAt = fmPausedAt || Date.now(); else fmPausedAt = null;
+  $('fmTask').textContent = labelInput.value.trim() || (timerMode === 'pomodoro' ? 'Pomodoro' : 'Stopwatch');
+  $('fmKeyPause').lastChild.textContent = timerState === 'paused' ? 'resume' : 'pause';
+  fmTick();
+  fmWake();
+  fmPoke();
+}
+
+function fmTick() {
+  if (!fmReady || !fmOn()) return;
+  let t = '';
+  if (timerState === 'paused') {
+    const s = Math.floor((Date.now() - fmPausedAt) / 1000);
+    t = `paused ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  } else if (timerState === 'running') {
+    t = timerMode === 'pomodoro'
+      ? `left · ends ${fmHM(Date.now() + Math.max(0, pomodoroDuration - currentElapsed()) * 1000)}`
+      : timerStartedAt ? `started ${fmHM(+timerStartedAt)}` : '';
+  }
+  const el = $('fmSub');
+  if (el.textContent !== t) el.textContent = t;
+}
+
+// Keep the screen awake while a session runs in focus mode
+async function fmWake() {
+  const want = fmOn() && timerState === 'running' && document.visibilityState === 'visible';
+  if (want && !fmLock && !fmLockBusy && 'wakeLock' in navigator) {
+    fmLockBusy = true;
+    try { fmLock = await navigator.wakeLock.request('screen'); fmLock.addEventListener('release', () => { fmLock = null; }); } catch { }
+    fmLockBusy = false;
+  } else if (!want && fmLock) { fmLock.release().catch(() => { }); fmLock = null; }
+}
+document.addEventListener('visibilitychange', fmWake);
+
+// Controls and cursor fade after a few quiet seconds while running; any move, key or tap brings them back
+function fmPoke() {
+  document.body.classList.remove('fm-rest');
+  clearTimeout(fmRestTimer);
+  if (fmOn() && timerState === 'running' && $('fmPark').hidden)
+    fmRestTimer = setTimeout(() => document.body.classList.add('fm-rest'), matchMedia('(pointer: coarse)').matches ? 4000 : 3000);
+}
+['mousemove', 'pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { if (fmOn()) fmPoke(); }, { passive: true }));
+
+// Park a thought: one line, saved as a Note; the clock keeps running
+function fmParkOpen() {
+  if (!fmOn() || timerState === 'idle') return;
+  $('fmPark').hidden = false;
+  document.body.classList.add('fm-parking');
+  clearTimeout(fmRestTimer);
+  document.body.classList.remove('fm-rest');
+  $('fmParkInput').focus();
+}
+function fmParkClose() {
+  if ($('fmPark').hidden) return;
+  $('fmPark').hidden = true;
+  document.body.classList.remove('fm-parking');
+  $('fmParkInput').blur();
+  fmPoke();
+}
+$('fmPark').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = $('fmParkInput'), text = input.value.trim();
+  input.value = '';
+  fmParkClose();
+  if (!text) return;
+  const saved = saveJournalEntry({ text, type: 'quick' });
+  if (saved) showUndo('Parked as a note', () => {
+    saved.cancelled = true;
+    dropJournalEntry(saved.id || '\0');
+    if (saved.id) removeJournalEntryFromStore(saved.id);
+  });
+});
+$('fmParkInput').addEventListener('keydown', e => {   // Esc folds it away and keeps the text
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fmParkClose(); }
+});
+
+function fmTogglePause() {
+  if (timerState === 'running') pauseTimer();
+  else if (timerState === 'paused') resumeTimer();
+}
+
+$('focusExitBtn').addEventListener('click', () => fmSet(false));
+$('fmKeyExit').addEventListener('click', () => fmSet(false));
+$('fmKeyPause').addEventListener('click', fmTogglePause);
+$('fmKeyPark').addEventListener('click', fmParkOpen);
+$('fmParkBtn').addEventListener('click', fmParkOpen);
+// Idle in focus mode: Enter in the label starts the session
+labelInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && fmOn() && timerState === 'idle') { e.preventDefault(); labelInput.blur(); startTimer(); }
+});
+
+// Z enters or leaves · Esc leaves · Space pauses or resumes · N parks a thought (see the writing box's key handler)
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  const inFocus = fmOn();
+  if (e.key === 'Escape') { if (inFocus) fmSet(false); return; }
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.tagName === 'BUTTON' || a.isContentEditable)) return;
+  if (!$('themeSheet').hidden || !$('plSheet').hidden || jrEditRoot.classList.contains('open')) return;
+  if ([reflectionOverlay, $('sdOverlay'), breakSuggestionOverlay, breakCountdownOverlay].some(o => o?.classList.contains('show'))) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.repeat) { e.preventDefault(); fmSet(!inFocus); }
+  else if (e.key === ' ' && inFocus && timerState !== 'idle') { e.preventDefault(); if (!e.repeat) fmTogglePause(); }
+});
+
+// Options: Hide numbers, Enter focus mode on START
+function fmApplyPrefs() {
+  document.body.classList.toggle('fm-hide-num', !!fmPrefs.hideNumbers);
+  $('fmHideNum').checked = !!fmPrefs.hideNumbers;
+  $('fmAuto').checked = !!fmPrefs.autoEnter;
+}
+function setFocusPrefs(patch, { sync = true } = {}) {
+  fmPrefs = { ...fmPrefs, ...patch };
+  try { localStorage.setItem(FM_PREFS_KEY, JSON.stringify(fmPrefs)); } catch { }
+  fmApplyPrefs();
+  if (sync && uid && db) setDoc(doc(db, 'users', uid, 'meta', 'prefs'), { focus: fmPrefs }, { merge: true }).catch(() => { });
+}
+// On sign-in: adopt the options saved to the account, or save this device's there
+async function pullFocusPrefs() {
+  if (!uid || !db) return;
+  try {
+    const remote = (await getDoc(doc(db, 'users', uid, 'meta', 'prefs'))).data()?.focus;
+    if (!remote) setFocusPrefs({});
+    else setFocusPrefs({ hideNumbers: !!remote.hideNumbers, autoEnter: !!remote.autoEnter }, { sync: false });
+  } catch { }
+}
+$('fmHideNum').addEventListener('change', e => setFocusPrefs({ hideNumbers: e.target.checked }));
+$('fmAuto').addEventListener('change', e => setFocusPrefs({ autoEnter: e.target.checked }));
+
+fmReady = true;
+fmApplyPrefs();
+if (localStorage.getItem(FM_ON_KEY)) fmSet(true, { gesture: false });
+else fmRender();
 
 const pipBtn = $('pipBtn');
 
@@ -8027,9 +8098,9 @@ async function commitPendingSession(reflection = null) {
   if (!pendingSession) { hideReflection(); return; }
   const ps = pendingSession;
   pendingSession = null;
-  clearCrashHeartbeat();
   hideReflection();
-  await saveSession(ps.durationSecs, ps.label, ps.startedAt, ps.endedAt, ps.type, reflection, ps.sid);
+  // Not awaited: offline the write lands later, and the break sheet and notes shouldn't wait for it
+  saveSessionKeepingBackup(ps, ps.extra ? { ...(reflection || {}), ...ps.extra } : reflection);
   const date = dateStr(ps.startedAt);
   renderStats();
   setTimeout(() => showBreakSuggestionSheet(ps.durationSecs), 350);

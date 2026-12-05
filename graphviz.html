@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GraphViz — Algorithm Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0a0b10;
+  --bg-sub:   #0f1117;
+  --surface:  #1a1b23;
+  --border:   #2a2b35;
+  --border-2: #1e2030;
+  --text-1:   #e2e8f0;
+  --text-2:   #94a3b8;
+  --text-3:   #64748b;
+  --blue:     #4285F4;
+  --red:      #EA4335;
+  --yellow:   #FBBC05;
+  --green:    #34A853;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text-1);min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── Header ── */
+header{background:rgba(10,11,16,.97);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:54px;flex-shrink:0;z-index:10}
+.logo{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;letter-spacing:.3px}
+.logo-icon{display:flex;gap:3px;align-items:center}
+.logo-dot{width:7px;height:7px;border-radius:50%}
+.algo-tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:3px}
+.algo-tab{padding:5px 14px;border-radius:7px;border:none;background:none;color:var(--text-3);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;letter-spacing:.2px}
+.algo-tab:hover{color:var(--text-2)}
+.algo-tab.active{background:var(--bg);color:var(--text-1);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+
+/* ── Main layout ── */
+.viz-layout{display:grid;grid-template-columns:1fr 272px;flex:1;min-height:0;overflow:hidden}
+
+/* ── Graph ── */
+#graph-container{background:var(--bg);border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}
+#graph-container svg{width:100%;max-width:740px;height:auto}
+
+/* ── State panel ── */
+#state-panel{background:var(--bg-sub);display:flex;flex-direction:column;overflow:hidden}
+.panel-section{padding:14px 16px;border-bottom:1px solid var(--border-2);flex-shrink:0}
+.panel-section.grow{flex:1;overflow-y:auto}
+.panel-label{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-3);margin-bottom:10px}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:4px;min-height:24px}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:2px 9px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--text-2)}
+.chip.head{background:rgba(66,133,244,.15);border-color:rgba(66,133,244,.4);color:var(--blue)}
+.empty-note{font-size:11px;color:var(--text-3);font-style:italic}
+
+/* Distance table */
+.dist-table{width:100%;border-collapse:collapse;font-size:11px;font-family:'JetBrains Mono',monospace}
+.dist-table th{color:var(--text-3);font-weight:600;padding:3px 8px;text-align:left;border-bottom:1px solid var(--border-2);font-size:10px;letter-spacing:.4px}
+.dist-table td{padding:3px 8px;color:var(--text-2);border-bottom:1px solid var(--border-2);transition:background .2s,color .2s}
+.dist-table tr.d-current td{background:rgba(66,133,244,.1);color:var(--text-1)}
+.dist-table tr.d-updated td{background:rgba(251,188,5,.08);color:#fcd34d}
+.dist-table tr.d-done td{color:var(--text-3)}
+.dist-table .inf{color:var(--text-3)}
+
+/* MST */
+.mst-weight{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:600;color:var(--green);line-height:1}
+.mst-edges{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.mst-edge{display:flex;align-items:center;gap:7px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-2)}
+.mst-edge-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* Step description */
+#step-desc{padding:14px 16px;flex:1;overflow-y:auto}
+.desc-text{font-size:12.5px;color:var(--text-2);line-height:1.65}
+.desc-text strong{color:var(--text-1);font-weight:600}
+
+/* ── Controls ── */
+#controls{background:rgba(10,11,16,.98);border-top:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.ctrl-btns{display:flex;gap:5px;align-items:center}
+.ctrl-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0}
+.ctrl-btn:hover:not(:disabled){background:#232430;color:var(--text-1);border-color:#404050}
+.ctrl-btn:disabled{opacity:.3;cursor:not-allowed}
+.ctrl-btn.play{background:var(--blue);border-color:var(--blue);color:#fff;width:38px;height:38px;border-radius:10px}
+.ctrl-btn.play:hover:not(:disabled){background:#3367d6;border-color:#3367d6}
+.progress-wrap{flex:1;display:flex;flex-direction:column;gap:5px}
+.progress-bg{height:3px;background:var(--border);border-radius:2px;overflow:hidden;cursor:pointer}
+.progress-fill{height:100%;background:var(--blue);border-radius:2px;transition:width .2s}
+.progress-lbl{font-size:10px;color:var(--text-3);font-family:'JetBrains Mono',monospace}
+.speed-wrap{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-3);flex-shrink:0}
+input[type=range]{-webkit-appearance:none;width:72px;height:3px;border-radius:2px;background:var(--border);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--blue);cursor:pointer}
+
+/* ── D3 Graph ── */
+.g-edge{stroke:#2a2b35;stroke-width:2;transition:stroke .25s,stroke-width .25s,stroke-dasharray .25s,opacity .25s}
+.g-edge.tree{stroke:var(--green);stroke-width:3;stroke-dasharray:none}
+.g-edge.relaxed{stroke:var(--blue);stroke-width:2.5;stroke-dasharray:none}
+.g-edge.considering{stroke:var(--yellow);stroke-width:2.5;stroke-dasharray:6 3}
+.g-edge.rejected{stroke:var(--red);stroke-width:2;stroke-dasharray:4 3;opacity:.7}
+.g-node{fill:#1a1b23;stroke:#3a3b45;stroke-width:2;transition:fill .25s,stroke .25s,stroke-width .25s}
+.g-node.frontier{fill:#2a1d00;stroke:var(--yellow);stroke-width:2.5}
+.g-node.visited{fill:#071a0f;stroke:var(--green);stroke-width:2.5}
+.g-node.current{fill:#081428;stroke:var(--blue);stroke-width:3}
+@keyframes pulse{0%,100%{stroke-opacity:1}50%{stroke-opacity:.4}}
+.g-node.current{animation:pulse 1.4s ease-in-out infinite}
+.g-label{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;fill:#e2e8f0;text-anchor:middle;dominant-baseline:central;pointer-events:none;user-select:none}
+.g-weight{font-family:'JetBrains Mono',monospace;font-size:10px;fill:#3a3b4a;text-anchor:middle;dominant-baseline:central;pointer-events:none;user-select:none;transition:fill .25s}
+.g-weight.lit{fill:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <div class="logo-dot" style="background:var(--blue)"></div>
+      <div class="logo-dot" style="background:var(--green)"></div>
+      <div class="logo-dot" style="background:var(--yellow)"></div>
+    </div>
+    GraphViz
+  </div>
+  <div class="algo-tabs" id="algoTabs">
+    <button class="algo-tab active" data-algo="bfs">BFS</button>
+    <button class="algo-tab" data-algo="dfs">DFS</button>
+    <button class="algo-tab" data-algo="prim">Prim's MST</button>
+    <button class="algo-tab" data-algo="dijkstra">Dijkstra</button>
+  </div>
+</header>
+
+<div class="viz-layout">
+  <div id="graph-container"></div>
+  <div id="state-panel">
+    <div class="panel-section">
+      <div class="panel-label" id="sideLabel">Queue</div>
+      <div id="sideData"></div>
+    </div>
+    <div class="panel-section grow" id="step-desc">
+      <div class="panel-label">Step</div>
+      <div class="desc-text" id="descText">Press <strong>Next</strong> or <strong>Play</strong> to begin.</div>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="ctrl-btns">
+    <button class="ctrl-btn" id="btnReset" title="Reset">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+    </button>
+    <button class="ctrl-btn" id="btnBack" disabled title="Back">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button class="ctrl-btn play" id="btnPlay">
+      <svg id="playIcon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg>
+    </button>
+    <button class="ctrl-btn" id="btnNext" title="Next">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bg" id="progressBg">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-lbl" id="progressLbl">Step 0 / 0</div>
+  </div>
+  <div class="speed-wrap">
+    <span>Speed</span>
+    <input type="range" id="speedRange" min="1" max="5" value="3">
+    <span id="speedLbl" style="width:28px">1×</span>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script>
+// ─── Data ─────────────────────────────────────────────────────────────────────
+const NODES = [
+  {id:0,x:245,y:286},{id:1,x:400,y:175},{id:2,x:555,y:175},
+  {id:3,x:710,y:175},{id:4,x:865,y:286},{id:5,x:710,y:397},
+  {id:6,x:555,y:397},{id:7,x:400,y:397},{id:8,x:555,y:286}
+];
+const EDGES = [
+  {u:0,v:1,w:4},{u:0,v:7,w:8},{u:1,v:2,w:8},{u:1,v:7,w:11},
+  {u:7,v:8,w:7},{u:7,v:6,w:1},{u:6,v:5,w:2},{u:6,v:8,w:6},
+  {u:8,v:2,w:2},{u:2,v:3,w:7},{u:2,v:5,w:4},{u:3,v:5,w:14},
+  {u:3,v:4,w:9},{u:5,v:4,w:10}
+];
+const N = NODES.length;
+const eKey = (u,v) => `${Math.min(u,v)}-${Math.max(u,v)}`;
+const adj = Array.from({length:N}, ()=>[]);
+EDGES.forEach(({u,v,w}) => { adj[u].push({node:v,w}); adj[v].push({node:u,w}); });
+
+// ─── Step helpers ─────────────────────────────────────────────────────────────
+const initNS = () => Object.fromEntries(NODES.map(n=>[n.id,'unvisited']));
+const initES = () => Object.fromEntries(EDGES.map(({u,v})=>[eKey(u,v),'default']));
+const snap = (ns,es,desc,side) => ({nodeStates:{...ns},edgeStates:{...es},description:desc,sidePanel:side});
+
+// ─── BFS ─────────────────────────────────────────────────────────────────────
+function genBFS() {
+  const steps=[], ns=initNS(), es=initES();
+  const visited=new Set([0]), queue=[0];
+  ns[0]='frontier';
+  steps.push(snap(ns,es,'Start BFS from node <strong>0</strong>. Enqueue it.',{type:'queue',data:[...queue]}));
+  while(queue.length){
+    const u=queue.shift();
+    ns[u]='current';
+    steps.push(snap(ns,es,`Dequeue node <strong>${u}</strong>. Exploring neighbors.`,{type:'queue',data:[...queue]}));
+    for(const {node:v} of adj[u].slice().sort((a,b)=>a.node-b.node)){
+      const k=eKey(u,v);
+      es[k]='considering';
+      steps.push(snap(ns,es,`Checking edge <strong>${u} → ${v}</strong>…`,{type:'queue',data:[...queue]}));
+      if(!visited.has(v)){
+        visited.add(v); queue.push(v); ns[v]='frontier'; es[k]='tree';
+        steps.push(snap(ns,es,`Node <strong>${v}</strong> unvisited — added to queue.`,{type:'queue',data:[...queue]}));
+      } else {
+        es[k]='rejected';
+        steps.push(snap(ns,es,`Node <strong>${v}</strong> already visited — skip.`,{type:'queue',data:[...queue]}));
+      }
+    }
+    ns[u]='visited';
+    steps.push(snap(ns,es,`Node <strong>${u}</strong> fully processed.`,{type:'queue',data:[...queue]}));
+  }
+  steps.push(snap(ns,es,'BFS complete — all reachable nodes visited.',{type:'queue',data:[]}));
+  return steps;
+}
+
+// ─── DFS ─────────────────────────────────────────────────────────────────────
+function genDFS() {
+  const steps=[], ns=initNS(), es=initES();
+  const visited=new Set(), stack=[0];
+  ns[0]='frontier';
+  steps.push(snap(ns,es,'Start DFS from node <strong>0</strong>. Push onto stack.',{type:'stack',data:[...stack]}));
+  while(stack.length){
+    const u=stack.pop();
+    if(visited.has(u)) continue;
+    visited.add(u); ns[u]='current';
+    steps.push(snap(ns,es,`Pop <strong>${u}</strong> from stack. Mark visited.`,{type:'stack',data:[...stack]}));
+    for(const {node:v} of adj[u].slice().sort((a,b)=>b.node-a.node)){
+      const k=eKey(u,v);
+      es[k]='considering';
+      steps.push(snap(ns,es,`Checking edge <strong>${u} → ${v}</strong>…`,{type:'stack',data:[...stack]}));
+      if(!visited.has(v)){
+        stack.push(v);
+        if(ns[v]==='unvisited') ns[v]='frontier';
+        es[k]='tree';
+        steps.push(snap(ns,es,`Node <strong>${v}</strong> unvisited — pushed to stack.`,{type:'stack',data:[...stack]}));
+      } else {
+        es[k]='rejected';
+        steps.push(snap(ns,es,`Node <strong>${v}</strong> already visited — skip.`,{type:'stack',data:[...stack]}));
+      }
+    }
+    ns[u]='visited';
+    steps.push(snap(ns,es,`Node <strong>${u}</strong> fully processed.`,{type:'stack',data:[...stack]}));
+  }
+  steps.push(snap(ns,es,'DFS complete.',{type:'stack',data:[]}));
+  return steps;
+}
+
+// ─── Prim's MST ───────────────────────────────────────────────────────────────
+function genPrim() {
+  const steps=[], ns=initNS(), es=initES();
+  const inMST=new Set([0]), mstEdges=[];
+  let mstWeight=0;
+  ns[0]='current';
+  steps.push(snap(ns,es,"Start Prim's MST from node <strong>0</strong>.",{type:'mst',data:{weight:0,edges:[]}}));
+  ns[0]='visited';
+  while(inMST.size<N){
+    let cands=[];
+    EDGES.forEach(({u,v,w})=>{
+      if(inMST.has(u)&&!inMST.has(v)) cands.push({u,v,w});
+      else if(inMST.has(v)&&!inMST.has(u)) cands.push({u:v,v:u,w});
+    });
+    cands.sort((a,b)=>a.w-b.w);
+    cands.forEach(({u,v})=>es[eKey(u,v)]='considering');
+    steps.push(snap(ns,es,`Evaluating <strong>${cands.length}</strong> candidate edge(s) from MST boundary.`,{type:'mst',data:{weight:mstWeight,edges:[...mstEdges]}}));
+    const best=cands[0];
+    cands.forEach(({u,v})=>{ if(!(u===best.u&&v===best.v)) es[eKey(u,v)]='rejected'; });
+    steps.push(snap(ns,es,`Best edge: <strong>${best.u}–${best.v}</strong> (weight <strong>${best.w}</strong>).`,{type:'mst',data:{weight:mstWeight,edges:[...mstEdges]}}));
+    inMST.add(best.v); mstWeight+=best.w; mstEdges.push({u:best.u,v:best.v,w:best.w});
+    es[eKey(best.u,best.v)]='tree'; ns[best.v]='current';
+    cands.forEach(({u,v})=>{ if(es[eKey(u,v)]==='rejected') es[eKey(u,v)]='default'; });
+    steps.push(snap(ns,es,`Added node <strong>${best.v}</strong> to MST. Total weight: <strong>${mstWeight}</strong>.`,{type:'mst',data:{weight:mstWeight,edges:[...mstEdges]}}));
+    ns[best.v]='visited';
+  }
+  steps.push(snap(ns,es,`Prim's complete. Minimum spanning tree weight: <strong>${mstWeight}</strong>.`,{type:'mst',data:{weight:mstWeight,edges:[...mstEdges]}}));
+  return steps;
+}
+
+// ─── Dijkstra ─────────────────────────────────────────────────────────────────
+function genDijkstra() {
+  const steps=[], ns=initNS(), es=initES();
+  const dist=Array(N).fill(Infinity), prev=Array(N).fill(null);
+  const visited=new Set();
+  dist[0]=0;
+  steps.push(snap(ns,es,'Initialize Dijkstra. Source node <strong>0</strong> has distance <strong>0</strong>, all others ∞.',{type:'distance',data:{dist:[...dist],prev:[...prev],current:-1,updated:[]}}));
+  for(let iter=0;iter<N;iter++){
+    let u=-1,minD=Infinity;
+    dist.forEach((d,i)=>{ if(!visited.has(i)&&d<minD){minD=d;u=i;} });
+    if(u===-1) break;
+    ns[u]='current';
+    steps.push(snap(ns,es,`Pick node <strong>${u}</strong> — smallest tentative distance: <strong>${dist[u]}</strong>.`,{type:'distance',data:{dist:[...dist],prev:[...prev],current:u,updated:[]}}));
+    const updated=[];
+    for(const {node:v,w} of adj[u]){
+      if(visited.has(v)) continue;
+      const k=eKey(u,v);
+      es[k]='considering';
+      steps.push(snap(ns,es,`Checking edge <strong>${u} → ${v}</strong> (weight ${w})…`,{type:'distance',data:{dist:[...dist],prev:[...prev],current:u,updated:[]}}));
+      const nd=dist[u]+w;
+      if(nd<dist[v]){
+        dist[v]=nd; prev[v]=u; es[k]='relaxed';
+        if(ns[v]==='unvisited') ns[v]='frontier';
+        updated.push(v);
+        steps.push(snap(ns,es,`Relax <strong>${u} → ${v}</strong>: dist[${v}] updated to <strong>${nd}</strong>.`,{type:'distance',data:{dist:[...dist],prev:[...prev],current:u,updated:[v]}}));
+      } else {
+        es[k]='rejected';
+        steps.push(snap(ns,es,`No improvement to <strong>${v}</strong> (${nd} ≥ ${dist[v]}) — skip.`,{type:'distance',data:{dist:[...dist],prev:[...prev],current:u,updated:[]}}));
+      }
+    }
+    visited.add(u); ns[u]='visited';
+    steps.push(snap(ns,es,`Node <strong>${u}</strong> finalized with shortest distance <strong>${dist[u]}</strong>.`,{type:'distance',data:{dist:[...dist],prev:[...prev],current:-1,updated:[]}}));
+  }
+  steps.push(snap(ns,es,'Dijkstra complete — all shortest paths found.',{type:'distance',data:{dist:[...dist],prev:[...prev],current:-1,updated:[]}}));
+  return steps;
+}
+
+// ─── D3 Rendering ────────────────────────────────────────────────────────────
+let svg, edgeSel, nodeSel, labelSel, weightSel;
+function initGraph(){
+  d3.select('#graph-container').selectAll('*').remove();
+  svg=d3.select('#graph-container').append('svg')
+    .attr('viewBox','185 115 740 342')
+    .attr('preserveAspectRatio','xMidYMid meet');
+  edgeSel=svg.selectAll('.g-edge').data(EDGES).enter().append('line')
+    .attr('class','g-edge')
+    .attr('x1',d=>NODES[d.u].x).attr('y1',d=>NODES[d.u].y)
+    .attr('x2',d=>NODES[d.v].x).attr('y2',d=>NODES[d.v].y);
+  weightSel=svg.selectAll('.g-weight').data(EDGES).enter().append('text')
+    .attr('class','g-weight')
+    .attr('x',d=>(NODES[d.u].x+NODES[d.v].x)/2)
+    .attr('y',d=>(NODES[d.u].y+NODES[d.v].y)/2-7)
+    .text(d=>d.w);
+  nodeSel=svg.selectAll('.g-node').data(NODES).enter().append('circle')
+    .attr('class','g-node').attr('r',20)
+    .attr('cx',d=>d.x).attr('cy',d=>d.y);
+  labelSel=svg.selectAll('.g-label').data(NODES).enter().append('text')
+    .attr('class','g-label')
+    .attr('x',d=>d.x).attr('y',d=>d.y).text(d=>d.id);
+}
+
+function applyStep(step){
+  const {nodeStates:ns,edgeStates:es,description:desc,sidePanel:side}=step;
+  nodeSel.attr('class',d=>'g-node '+(ns[d.id]||'unvisited'));
+  edgeSel.attr('class',d=>'g-edge '+(es[eKey(d.u,d.v)]||'default'));
+  weightSel.attr('class',d=>{
+    const s=es[eKey(d.u,d.v)];
+    return 'g-weight'+(s&&s!=='default'?' lit':'');
+  });
+  document.getElementById('descText').innerHTML=desc;
+  renderSide(side);
+  updateProgress();
+}
+
+// ─── Side panel ───────────────────────────────────────────────────────────────
+function renderSide({type,data}){
+  const lbl=document.getElementById('sideLabel');
+  const box=document.getElementById('sideData');
+  if(type==='queue'){
+    lbl.textContent='Queue';
+    box.innerHTML=data.length
+      ? `<div class="chips">${data.map((n,i)=>`<span class="chip${i===0?' head':''}">${n}</span>`).join('')}</div>`
+      : '<span class="empty-note">Empty</span>';
+  } else if(type==='stack'){
+    lbl.textContent='Stack';
+    box.innerHTML=data.length
+      ? `<div class="chips">${[...data].reverse().map((n,i)=>`<span class="chip${i===0?' head':''}">${n}</span>`).join('')}</div>`
+      : '<span class="empty-note">Empty</span>';
+  } else if(type==='mst'){
+    lbl.textContent='MST Weight';
+    box.innerHTML=`<div class="mst-weight">${data.weight}</div>
+      <div class="mst-edges">${data.edges.map(e=>`<div class="mst-edge"><div class="mst-edge-dot"></div>${e.u}–${e.v} <span style="color:var(--text-3)">(${e.w})</span></div>`).join('')}</div>`;
+  } else if(type==='distance'){
+    lbl.textContent='Distances';
+    const {dist,prev,current,updated}=data;
+    box.innerHTML=`<table class="dist-table">
+      <thead><tr><th>Node</th><th>Dist</th><th>Prev</th></tr></thead>
+      <tbody>${dist.map((d,i)=>{
+        let cls='';
+        if(i===current) cls='d-current';
+        else if(updated.includes(i)) cls='d-updated';
+        const dStr=d===Infinity?'<span class="inf">∞</span>':d;
+        const pStr=prev[i]===null?'<span class="inf">–</span>':prev[i];
+        return `<tr class="${cls}"><td>${i}</td><td>${dStr}</td><td>${pStr}</td></tr>`;
+      }).join('')}</tbody></table>`;
+  }
+}
+
+// ─── Playback ─────────────────────────────────────────────────────────────────
+const SPEEDS=[2000,1000,500,200,80], SPEED_LBLS=['0.25×','0.5×','1×','2×','4×'];
+let steps=[], stepIdx=0, playing=false, timer=null;
+const GENS={bfs:genBFS,dfs:genDFS,prim:genPrim,dijkstra:genDijkstra};
+
+function loadAlgo(algo){
+  stopPlay(); steps=GENS[algo](); stepIdx=0; applyStep(steps[0]); refreshBtns();
+}
+function goTo(i){
+  if(i<0||i>=steps.length) return;
+  stepIdx=i; applyStep(steps[i]); refreshBtns();
+}
+function updateProgress(){
+  const pct=steps.length>1?(stepIdx/(steps.length-1))*100:0;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLbl').textContent=`Step ${stepIdx} / ${steps.length-1}`;
+}
+function refreshBtns(){
+  document.getElementById('btnBack').disabled=stepIdx===0;
+  document.getElementById('btnNext').disabled=stepIdx>=steps.length-1;
+}
+function startPlay(){
+  if(stepIdx>=steps.length-1) return;
+  playing=true;
+  const speed=SPEEDS[5-parseInt(document.getElementById('speedRange').value)];
+  document.getElementById('playIcon').innerHTML='<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+  timer=setInterval(()=>{ stepIdx<steps.length-1?goTo(stepIdx+1):stopPlay(); },speed);
+}
+function stopPlay(){
+  playing=false; clearInterval(timer);
+  document.getElementById('playIcon').innerHTML='<path d="M5 3l14 9-14 9V3z"/>';
+  refreshBtns();
+}
+
+// ─── Events ───────────────────────────────────────────────────────────────────
+document.getElementById('btnReset').addEventListener('click',()=>{stopPlay();goTo(0);});
+document.getElementById('btnBack').addEventListener('click',()=>{stopPlay();goTo(stepIdx-1);});
+document.getElementById('btnNext').addEventListener('click',()=>{stopPlay();goTo(stepIdx+1);});
+document.getElementById('btnPlay').addEventListener('click',()=>{
+  if(playing) stopPlay();
+  else { if(stepIdx>=steps.length-1) goTo(0); startPlay(); }
+});
+document.getElementById('speedRange').addEventListener('input',function(){
+  document.getElementById('speedLbl').textContent=SPEED_LBLS[this.value-1];
+  if(playing){stopPlay();startPlay();}
+});
+document.getElementById('progressBg').addEventListener('click',function(e){
+  const r=this.getBoundingClientRect(), pct=(e.clientX-r.left)/r.width;
+  stopPlay(); goTo(Math.round(pct*(steps.length-1)));
+});
+document.querySelectorAll('.algo-tab').forEach(btn=>{
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.algo-tab').forEach(b=>b.classList.remove('active'));
+    this.classList.add('active'); loadAlgo(this.dataset.algo);
+  });
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+initGraph();
+loadAlgo('bfs');
+</script>
+</body>
+</html>

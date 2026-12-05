@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Second Brain</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --card: #1a1b23; --border: #2a2b35;
+      --blue: #4285F4; --green: #34A853; --yellow: #FBBC05;
+      --red: #EA4335; --purple: #a855f7; --orange: #f97316;
+      --text-1: #e2e8f0; --text-2: #94a3b8; --muted: #64748b;
+    }
+    body { background: var(--bg); color: var(--text-1); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow: hidden; }
+
+    /* ── Auth ── */
+    .login-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 200; }
+    .login-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 36px; width: 360px; }
+    .login-box h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    #loginMsg { font-size: 13px; color: var(--muted); margin-bottom: 18px; line-height: 1.4; }
+    .li { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-family: inherit; font-size: 14px; padding: 10px 12px; margin-bottom: 10px; outline: none; transition: border-color .15s; }
+    .li:focus { border-color: var(--blue); }
+    .btn-google { display: flex; align-items: center; gap: 8px; justify-content: center; width: 100%; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-size: 14px; font-family: inherit; cursor: pointer; margin-bottom: 14px; transition: border-color .15s; }
+    .btn-google:hover { border-color: var(--blue); }
+    .divider { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .btn { cursor: pointer; border: none; border-radius: 8px; font-family: inherit; font-size: 13px; padding: 9px 16px; transition: opacity .15s; }
+    .btn:hover { opacity: .85; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-p { background: var(--blue); color: #fff; }
+    .btn-s { background: var(--card); border: 1px solid var(--border); color: var(--text-1); }
+    .btn-danger { background: var(--red); color: #fff; }
+
+    /* ── App shell ── */
+    #app { display: none; height: 100vh; flex-direction: column; }
+    #app.on { display: flex; }
+    .header { display: flex; align-items: center; gap: 10px; padding: 13px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .hd { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+    .header h1 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+    .hactions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .astat { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+    .ibtn { background: none; border: none; cursor: pointer; color: var(--muted); padding: 5px; border-radius: 6px; transition: color .15s; display: flex; align-items: center; }
+    .ibtn:hover { color: var(--text-1); }
+
+    /* ── Layout ── */
+    .layout { display: flex; flex: 1; overflow: hidden; }
+    .sidebar { width: 200px; flex-shrink: 0; border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .slabel { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 7px; }
+    .qfilters { display: flex; flex-direction: column; gap: 3px; }
+    .qf { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--text-2); transition: all .15s; border: none; background: none; font-family: inherit; width: 100%; text-align: left; }
+    .qf:hover { background: var(--card); color: var(--text-1); }
+    .qf.active { background: var(--card); color: var(--text-1); border: 1px solid var(--border); }
+    .qf-count { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { display: inline-flex; align-items: center; gap: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 3px 9px; font-size: 11px; cursor: pointer; color: var(--text-2); transition: all .15s; }
+    .chip:hover { border-color: var(--blue); color: var(--blue); }
+    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .chip .cn { font-family: 'JetBrains Mono', monospace; font-size: 10px; opacity: .7; }
+
+    /* ── Main ── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ── Capture ── */
+    .capzone { padding: 11px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .type-pills { display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; }
+    .tpill { padding: 3px 10px; border-radius: 20px; font-size: 11px; cursor: pointer; border: 1px solid var(--border); background: none; color: var(--muted); font-family: inherit; transition: all .15s; }
+    .tpill:hover { border-color: var(--text-2); color: var(--text-1); }
+    .tpill.on { border-color: transparent; color: #fff; }
+    .tpill[data-t="auto"].on  { background: var(--muted); }
+    .tpill[data-t="note"].on  { background: var(--blue); }
+    .tpill[data-t="idea"].on  { background: var(--yellow); color: #111; }
+    .tpill[data-t="task"].on  { background: var(--green); }
+    .tpill[data-t="url"].on   { background: #059669; }
+    .tpill[data-t="code"].on  { background: var(--purple); }
+    .tpill[data-t="journal"].on { background: var(--orange); }
+    .tpill[data-t="quote"].on { background: var(--purple); }
+    .caprow { display: flex; gap: 8px; align-items: flex-end; background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 9px 12px; transition: border-color .15s; }
+    .caprow:focus-within { border-color: var(--blue); }
+    .cata { flex: 1; background: none; border: none; outline: none; color: var(--text-1); font-family: 'DM Sans', sans-serif; font-size: 14px; resize: none; min-height: 20px; max-height: 90px; line-height: 1.5; }
+    .cata::placeholder { color: var(--muted); }
+    .cap-meta { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex-shrink: 0; }
+    .cap-source { background: none; border: none; border-bottom: 1px solid var(--border); outline: none; color: var(--text-2); font-family: inherit; font-size: 12px; padding: 2px 0; width: 130px; display: none; }
+    .cap-source::placeholder { color: var(--muted); }
+    .cap-due { background: none; border: none; border-bottom: 1px solid var(--border); outline: none; color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 0; width: 120px; display: none; color-scheme: dark; }
+    .capsub { background: var(--blue); border: none; border-radius: 8px; color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; padding: 7px 14px; cursor: pointer; transition: opacity .15s; white-space: nowrap; }
+    .capsub:hover { opacity: .85; }
+    .capsub:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Controls ── */
+    .ctrlbar { display: flex; align-items: center; gap: 9px; padding: 9px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .vtoggle { display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .vbtn { padding: 5px 12px; font-size: 12px; background: none; border: none; cursor: pointer; color: var(--muted); font-family: inherit; transition: all .15s; display: flex; align-items: center; gap: 5px; }
+    .vbtn.active { background: var(--blue); color: #fff; }
+    .srch { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-family: inherit; font-size: 13px; padding: 6px 11px; outline: none; transition: border-color .15s; }
+    .srch:focus { border-color: var(--blue); }
+    .srch::placeholder { color: var(--muted); }
+    .icnt { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+    /* ── Cards ── */
+    .cards-view { flex: 1; overflow-y: auto; padding: 14px; }
+    .cgrid { columns: 2; column-gap: 13px; }
+    .card { break-inside: avoid; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 13px; cursor: pointer; transition: border-color .15s, transform .15s; position: relative; }
+    .card:hover { border-color: var(--blue); transform: translateY(-1px); }
+    .card.pinned-card { border-color: var(--yellow); }
+    .card-pin { position: absolute; top: 10px; right: 10px; font-size: 14px; cursor: pointer; opacity: .5; transition: opacity .15s; background: none; border: none; padding: 2px; }
+    .card-pin:hover { opacity: 1; }
+    .card-pin.on { opacity: 1; }
+    .card-hd { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 8px; padding-right: 24px; }
+    .card-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--text-1); line-height: 1.4; flex: 1; }
+    .card-summary { font-size: 12px; color: var(--text-2); line-height: 1.5; margin-bottom: 8px; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .ctag { font-size: 10px; padding: 2px 7px; border-radius: 20px; background: var(--bg); border: 1px solid var(--border); color: var(--text-2); }
+    .card-ft { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .card-domain { display: flex; align-items: center; gap: 4px; }
+    .card-domain img { width: 12px; height: 12px; border-radius: 2px; }
+    .ctime { font-family: 'JetBrains Mono', monospace; }
+    .code-wrap { background: #0d1117; border-radius: 8px; padding: 10px; margin-bottom: 8px; overflow: hidden; max-height: 100px; position: relative; }
+    .code-wrap::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 26px; background: linear-gradient(transparent, #0d1117); }
+    .code-wrap pre { margin: 0; }
+    .code-wrap code { font-size: 10px !important; font-family: 'JetBrains Mono', monospace !important; }
+    .clang { display: inline-block; font-size: 10px; font-family: 'JetBrains Mono', monospace; background: var(--purple); color: #fff; padding: 1px 7px; border-radius: 4px; margin-bottom: 6px; }
+    .card-quote-bar { border-left: 3px solid var(--purple); padding-left: 10px; font-style: italic; font-size: 12px; color: var(--text-2); margin-bottom: 6px; line-height: 1.5; }
+    .card-source { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    /* Task card */
+    .task-check { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tchk { width: 16px; height: 16px; cursor: pointer; accent-color: var(--green); flex-shrink: 0; }
+    .card.done-card .card-title { text-decoration: line-through; opacity: .5; }
+    .due-badge { display: inline-flex; align-items: center; font-size: 10px; font-family: 'JetBrains Mono', monospace; padding: 2px 7px; border-radius: 4px; }
+    .due-ok { background: rgba(52,168,83,.15); color: var(--green); }
+    .due-today { background: rgba(251,188,5,.15); color: var(--yellow); }
+    .due-over { background: rgba(234,67,53,.15); color: var(--red); }
+    /* Skeleton */
+    .skel { background: linear-gradient(90deg, var(--border) 25%, #3a3b45 50%, var(--border) 75%); background-size: 200% 100%; animation: sh 1.5s infinite; border-radius: 4px; height: 11px; margin-bottom: 7px; }
+    .skel.t { height: 14px; width: 80%; }
+    .skel.m { width: 60%; }
+    .skel.s { width: 40%; }
+    @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    /* Pinned section */
+    .pinned-section { margin-bottom: 14px; }
+    .pinned-label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--yellow); font-family: 'JetBrains Mono', monospace; margin-bottom: 8px; }
+    .empty-st { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 50px 20px; color: var(--muted); text-align: center; gap: 8px; }
+    .empty-icon { font-size: 40px; opacity: .3; }
+    .empty-txt { font-size: 14px; line-height: 1.6; }
+
+    /* ── Tasks view ── */
+    .tasks-view { flex: 1; overflow-y: auto; padding: 14px; display: none; }
+    .task-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .tcol-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .tcol-count { font-size: 10px; background: var(--border); border-radius: 10px; padding: 1px 7px; }
+    .task-row { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s; }
+    .task-row:hover { border-color: var(--blue); }
+    .task-row.done-row .tr-title { text-decoration: line-through; opacity: .45; }
+    .tr-chk { width: 16px; height: 16px; accent-color: var(--green); flex-shrink: 0; margin-top: 2px; cursor: pointer; }
+    .tr-body { flex: 1; min-width: 0; }
+    .tr-title { font-size: 13px; font-weight: 500; line-height: 1.4; margin-bottom: 4px; }
+    .tr-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* ── Mind Map ── */
+    .map-view { flex: 1; overflow: hidden; position: relative; display: none; }
+    #mapSvg { width: 100%; height: 100%; display: block; }
+    .mtt { position: absolute; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px; max-width: 220px; box-shadow: 0 12px 40px rgba(0,0,0,.5); pointer-events: none; z-index: 10; font-size: 12px; display: none; }
+    .mtt-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .mtt-sum { color: var(--text-2); margin-bottom: 6px; line-height: 1.4; }
+    .mtt-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+    .mtt-tag { font-size: 10px; padding: 2px 6px; border-radius: 20px; background: var(--bg); border: 1px solid var(--border); color: var(--text-2); }
+    .map-leg { position: absolute; bottom: 14px; left: 14px; display: flex; flex-direction: column; gap: 5px; }
+    .ml-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .ml-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .map-hint { position: absolute; bottom: 14px; right: 14px; font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    /* ── Edit Modal ── */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 150; padding: 20px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 640px; max-height: 85vh; display: flex; flex-direction: column; animation: mdin .18s ease; }
+    @keyframes mdin { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-top { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .modal-type-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mtp { padding: 3px 10px; border-radius: 20px; font-size: 11px; cursor: pointer; border: 1px solid var(--border); background: none; color: var(--muted); font-family: inherit; transition: all .15s; }
+    .mtp.on { color: #fff; border-color: transparent; }
+    .mtp[data-t="note"].on  { background: var(--blue); }
+    .mtp[data-t="idea"].on  { background: var(--yellow); color: #111; }
+    .mtp[data-t="task"].on  { background: var(--green); }
+    .mtp[data-t="url"].on   { background: #059669; }
+    .mtp[data-t="code"].on  { background: var(--purple); }
+    .mtp[data-t="journal"].on { background: var(--orange); }
+    .mtp[data-t="quote"].on { background: var(--purple); }
+    .mtp[data-t="longform"].on { background: var(--blue); }
+    .modal-body { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .minput { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 9px 12px; outline: none; transition: border-color .15s; }
+    .minput:focus { border-color: var(--blue); }
+    .mta { resize: vertical; min-height: 120px; line-height: 1.6; font-size: 13px; }
+    .mlabel { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+    .tag-edit { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; cursor: text; min-height: 38px; align-items: center; }
+    .tag-edit:focus-within { border-color: var(--blue); }
+    .te-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 2px 8px; font-size: 11px; color: var(--text-2); }
+    .te-rm { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1; padding: 0; }
+    .te-input { background: none; border: none; outline: none; color: var(--text-1); font-family: inherit; font-size: 12px; min-width: 80px; flex: 1; }
+    .task-fields { display: flex; gap: 10px; }
+    .task-fields select { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-family: inherit; font-size: 13px; padding: 8px 10px; outline: none; }
+    .task-fields input[type=date] { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 8px 10px; outline: none; color-scheme: dark; }
+    .modal-ft { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); flex-shrink: 0; }
+    .mft-l { margin-right: auto; display: flex; gap: 8px; }
+
+    /* ── Settings ── */
+    .set-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: flex-end; z-index: 160; }
+    .set-bg.open { display: flex; }
+    .set-panel { background: var(--card); border-left: 1px solid var(--border); width: 290px; height: 100%; padding: 22px 18px; display: flex; flex-direction: column; gap: 16px; animation: sin .2s ease; }
+    @keyframes sin { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    .set-hd { display: flex; align-items: center; justify-content: space-between; }
+    .set-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+    .set-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; }
+    .sinput { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 9px 12px; outline: none; transition: border-color .15s; margin-bottom: 6px; }
+    .sinput:focus { border-color: var(--blue); }
+    .shint { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .set-spacer { flex: 1; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    @media (max-width: 700px) {
+      .sidebar { display: none; }
+      .cgrid { columns: 1; }
+      .task-cols { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── Login ─────────────────────────────────────────────────────────────── -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2>Second Brain</h2>
+    <p id="loginMsg">Everything, everywhere, in one place.</p>
+    <button class="btn-google" id="btnGoogle">
+      <svg viewBox="0 0 24 24" width="17" height="17"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+    <div class="divider"><span>or</span></div>
+    <input class="li" id="loginEmail" type="email" placeholder="Email" autocomplete="email" />
+    <input class="li" id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" />
+    <button class="btn btn-p" id="btnLogin" style="width:100%;margin-bottom:8px">SIGN IN</button>
+    <button class="btn btn-s" id="btnRegister" style="width:100%;font-size:12px">Create account</button>
+  </div>
+</div>
+
+<!-- ─── Edit Modal ────────────────────────────────────────────────────────── -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="modal-type-pills" id="modalTypePills">
+        <button class="mtp" data-t="note">📝 Note</button>
+        <button class="mtp" data-t="idea">💡 Idea</button>
+        <button class="mtp" data-t="task">☑ Task</button>
+        <button class="mtp" data-t="url">🔗 URL</button>
+        <button class="mtp" data-t="code">💻 Code</button>
+        <button class="mtp" data-t="journal">📓 Journal</button>
+        <button class="mtp" data-t="quote">💬 Quote</button>
+        <button class="mtp" data-t="longform">📄 Doc</button>
+      </div>
+      <button class="ibtn" id="btnCloseModal" style="margin-left:auto;flex-shrink:0">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="mlabel">TITLE</div>
+        <input class="minput" id="editTitle" placeholder="Title…" />
+      </div>
+      <div>
+        <div class="mlabel">CONTENT</div>
+        <textarea class="minput mta" id="editContent" placeholder="Content…"></textarea>
+      </div>
+      <div id="editQuoteSourceWrap" style="display:none">
+        <div class="mlabel">SOURCE / AUTHOR</div>
+        <input class="minput" id="editSource" placeholder="e.g. Marcus Aurelius" />
+      </div>
+      <div id="editTaskFieldsWrap" style="display:none">
+        <div class="mlabel">TASK STATUS &amp; DUE DATE</div>
+        <div class="task-fields">
+          <select id="editTaskStatus">
+            <option value="open">Open</option>
+            <option value="done">Done</option>
+          </select>
+          <input type="date" id="editDueDate" />
+        </div>
+      </div>
+      <div>
+        <div class="mlabel">TAGS</div>
+        <div class="tag-edit" id="tagEditArea" onclick="document.getElementById('tagInput').focus()">
+          <input class="te-input" id="tagInput" placeholder="Add tag, press Enter…" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <div class="mft-l">
+        <button class="btn btn-danger" id="btnDeleteItem">Delete</button>
+        <button class="btn btn-s" id="btnRetag">✨ Re-tag</button>
+      </div>
+      <button class="btn btn-s" id="btnPinItem">☆ Pin</button>
+      <button class="btn btn-p" id="btnSaveItem">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Settings ──────────────────────────────────────────────────────────── -->
+<div class="set-bg" id="setBg">
+  <div class="set-panel">
+    <div class="set-hd">
+      <div class="set-title">Settings</div>
+      <button class="ibtn" id="btnCloseSet">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div>
+      <div class="set-lbl">Claude API Key</div>
+      <input class="sinput" id="apiKeyInput" type="password" placeholder="sk-ant-…" />
+      <div class="shint">Stored in localStorage only. Used for auto-tagging via api.anthropic.com.</div>
+    </div>
+    <button class="btn btn-p" id="btnSaveKey" style="width:100%">Save Key</button>
+    <div>
+      <div class="set-lbl" style="margin-bottom:8px">Export</div>
+      <button class="btn btn-s" id="btnExportMd" style="width:100%;margin-bottom:8px">Download as Markdown</button>
+      <button class="btn btn-s" id="btnExportJson" style="width:100%">Download as JSON</button>
+    </div>
+    <div class="set-spacer"></div>
+    <button class="btn btn-s" id="btnSignOut" style="width:100%">Sign Out</button>
+  </div>
+</div>
+
+<!-- ─── App ───────────────────────────────────────────────────────────────── -->
+<div id="app">
+  <header class="header">
+    <div class="hd" id="statusDot"></div>
+    <h1>Second Brain</h1>
+    <div class="hactions">
+      <span class="astat" id="authStatus">–</span>
+      <button class="ibtn" id="btnOpenSet" title="Settings">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="slabel">Quick Filters</div>
+        <div class="qfilters" id="qfilters">
+          <button class="qf active" data-f="all">🧠 All <span class="qf-count" id="qfAll">0</span></button>
+          <button class="qf" data-f="today">📅 Today <span class="qf-count" id="qfToday">0</span></button>
+          <button class="qf" data-f="pinned">⭐ Pinned <span class="qf-count" id="qfPinned">0</span></button>
+          <button class="qf" data-f="tasks">☑ Tasks <span class="qf-count" id="qfTasks">0</span></button>
+          <button class="qf" data-f="ideas">💡 Ideas <span class="qf-count" id="qfIdeas">0</span></button>
+          <button class="qf" data-f="journal">📓 Journal <span class="qf-count" id="qfJournal">0</span></button>
+          <button class="qf" data-f="bookmarks">🔗 Bookmarks <span class="qf-count" id="qfBookmarks">0</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="slabel">Tags</div>
+        <div class="tag-cloud" id="tagCloud">
+          <span class="chip active" data-tag="all">All <span class="cn" id="tagAllCnt">0</span></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <!-- Capture -->
+      <div class="capzone">
+        <div class="type-pills" id="typePills">
+          <button class="tpill on" data-t="auto">Auto</button>
+          <button class="tpill" data-t="note">📝 Note</button>
+          <button class="tpill" data-t="idea">💡 Idea</button>
+          <button class="tpill" data-t="task">☑ Task</button>
+          <button class="tpill" data-t="journal">📓 Journal</button>
+          <button class="tpill" data-t="quote">💬 Quote</button>
+          <button class="tpill" data-t="url">🔗 URL</button>
+          <button class="tpill" data-t="code">💻 Code</button>
+        </div>
+        <div class="caprow">
+          <textarea class="cata" id="capInput" placeholder="Drop anything here — URL, idea, task, code, thought…" rows="1"></textarea>
+          <div class="cap-meta">
+            <input class="cap-source" id="capSource" placeholder="Source / author…" />
+            <input class="cap-due" type="date" id="capDue" />
+            <button class="capsub" id="capBtn">Add ⌘↵</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="ctrlbar">
+        <div class="vtoggle">
+          <button class="vbtn active" id="btnCards">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Cards
+          </button>
+          <button class="vbtn" id="btnTasks">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Tasks
+          </button>
+          <button class="vbtn" id="btnMap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="12" y1="7" x2="5.5" y2="17"/><line x1="12" y1="7" x2="18.5" y2="17"/></svg>
+            Mind Map
+          </button>
+        </div>
+        <input class="srch" id="srchInput" placeholder="Search everything…" />
+        <span class="icnt" id="icnt">0 items</span>
+      </div>
+
+      <!-- Cards view -->
+      <div class="cards-view" id="cardsView">
+        <div id="pinnedSection" class="pinned-section" style="display:none">
+          <div class="pinned-label">⭐ Pinned</div>
+          <div class="cgrid" id="pinnedGrid"></div>
+        </div>
+        <div class="cgrid" id="cardsGrid"></div>
+      </div>
+
+      <!-- Tasks view -->
+      <div class="tasks-view" id="tasksView">
+        <div class="task-cols">
+          <div>
+            <div class="tcol-label">Open <span class="tcol-count" id="openCount">0</span></div>
+            <div id="openTasks"></div>
+          </div>
+          <div>
+            <div class="tcol-label">Done <span class="tcol-count" id="doneCount">0</span></div>
+            <div id="doneTasks"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map view -->
+      <div class="map-view" id="mapView">
+        <svg id="mapSvg"></svg>
+        <div class="map-leg">
+          <div class="ml-row"><div class="ml-dot" style="background:#059669"></div>URL</div>
+          <div class="ml-row"><div class="ml-dot" style="background:#4285F4"></div>Note</div>
+          <div class="ml-row"><div class="ml-dot" style="background:#FBBC05"></div>Idea</div>
+          <div class="ml-row"><div class="ml-dot" style="background:#34A853"></div>Task</div>
+          <div class="ml-row"><div class="ml-dot" style="background:#a855f7"></div>Code</div>
+          <div class="ml-row"><div class="ml-dot" style="background:#f97316"></div>Journal</div>
+          <div class="ml-row"><div class="ml-dot" style="background:#475569;border-radius:2px"></div>Tag hub</div>
+        </div>
+        <div class="map-hint">Drag · scroll to zoom · hover to preview</div>
+        <div class="mtt" id="mapTT"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+         signInWithPopup, GoogleAuthProvider, onAuthStateChanged,
+         browserLocalPersistence, setPersistence, signOut }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc,
+         doc, query, orderBy, onSnapshot, Timestamp }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const FB = {
+  apiKey: "AIzaSyBbncSssOO5CYfjSw8h1EW9M_-etbB2ouY",
+  authDomain: "concise-slate-234717.firebaseapp.com",
+  databaseURL: "https://concise-slate-234717.firebaseio.com",
+  projectId: "concise-slate-234717",
+  storageBucket: "concise-slate-234717.firebasestorage.app",
+  messagingSenderId: "83776199556",
+  appId: "1:83776199556:web:e8924f4c648368ef"
+};
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let db, auth, uid, unsub;
+let allItems = [];
+let activeTag = 'all', activeFilter = 'all', currentView = 'cards';
+let forcedType = null;
+let editingId = null, editTags = [];
+let mapSim = null;
+
+// ── DOM ────────────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : '';
+
+// ── Auth ───────────────────────────────────────────────────────────────────────
+async function init() {
+  const app = initializeApp(FB);
+  auth = getAuth(app);
+  db   = getFirestore(app);
+  await setPersistence(auth, browserLocalPersistence);
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      uid = user.uid;
+      $('authStatus').textContent = user.email ?? user.displayName ?? 'signed in';
+      $('statusDot').style.background = 'var(--green)';
+      $('loginOverlay').style.display = 'none';
+      $('app').classList.add('on');
+      subscribe();
+    } else {
+      uid = null;
+      $('statusDot').style.background = 'var(--muted)';
+      $('authStatus').textContent = 'signed out';
+      $('loginOverlay').style.display = 'flex';
+      $('app').classList.remove('on');
+      allItems = [];
+      if (unsub) { unsub(); unsub = null; }
+    }
+  });
+}
+
+const GSVG = `<svg viewBox="0 0 24 24" width="17" height="17"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google`;
+
+$('btnGoogle').onclick = async () => {
+  const b = $('btnGoogle'); b.textContent = 'Signing in…'; b.disabled = true;
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { authErr(e.code); b.disabled = false; b.innerHTML = GSVG; }
+};
+$('btnLogin').onclick = async () => {
+  const e = $('loginEmail').value.trim(), p = $('loginPassword').value;
+  if (!e || !p) return;
+  $('btnLogin').textContent = 'Signing in…'; $('btnLogin').disabled = true;
+  try { await signInWithEmailAndPassword(auth, e, p); }
+  catch (err) { authErr(err.code); $('btnLogin').textContent = 'SIGN IN'; $('btnLogin').disabled = false; }
+};
+$('btnRegister').onclick = async () => {
+  const e = $('loginEmail').value.trim(), p = $('loginPassword').value;
+  if (!e || !p) return;
+  $('btnRegister').textContent = 'Creating…'; $('btnRegister').disabled = true;
+  try { await createUserWithEmailAndPassword(auth, e, p); }
+  catch (err) { authErr(err.code); $('btnRegister').textContent = 'Create account'; $('btnRegister').disabled = false; }
+};
+$('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+function authErr(code) {
+  const m = { 'auth/invalid-credential':'Wrong email or password.','auth/user-not-found':'No account found.','auth/wrong-password':'Wrong password.','auth/email-already-in-use':'Account exists — sign in instead.','auth/weak-password':'Password ≥ 6 chars.','auth/invalid-email':'Invalid email.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'' };
+  const el = $('loginMsg'); el.textContent = m[code] ?? 'Error: '+code; el.style.color = 'var(--red)';
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────────
+$('btnOpenSet').onclick = () => {
+  const k = localStorage.getItem('kb_claude_key') || '';
+  $('apiKeyInput').value = k ? k.slice(0,7)+'****' : '';
+  $('setBg').classList.add('open');
+};
+$('btnCloseSet').onclick = () => $('setBg').classList.remove('open');
+$('setBg').addEventListener('click', e => { if (e.target === $('setBg')) $('setBg').classList.remove('open'); });
+$('btnSaveKey').onclick = () => {
+  const v = $('apiKeyInput').value.trim();
+  if (v && !v.includes('****')) {
+    localStorage.setItem('kb_claude_key', v);
+    $('apiKeyInput').value = v.slice(0,7)+'****';
+    $('btnSaveKey').textContent = 'Saved ✓';
+    setTimeout(() => { $('btnSaveKey').textContent = 'Save Key'; }, 1500);
+  }
+};
+$('btnSignOut').onclick = async () => { $('setBg').classList.remove('open'); await signOut(auth); };
+$('btnExportMd').onclick = exportMd;
+$('btnExportJson').onclick = exportJson;
+
+function exportMd() {
+  const lines = [`# Second Brain Export — ${new Date().toLocaleDateString()}\n`];
+  for (const item of allItems) {
+    lines.push(`## ${item.title || '(untitled)'}`);
+    lines.push(`**Type:** ${item.type} | **Tags:** ${(item.tags||[]).join(', ') || 'none'}`);
+    lines.push(`**Created:** ${item.createdAt?.toDate?.().toLocaleString() || ''}\n`);
+    if (item.summary) lines.push(`> ${item.summary}\n`);
+    if (item.content) lines.push(item.content);
+    if (item.source) lines.push(`\n*— ${item.source}*`);
+    lines.push('\n---\n');
+  }
+  dl(lines.join('\n'), 'second-brain.md', 'text/markdown');
+}
+function exportJson() {
+  dl(JSON.stringify(allItems, null, 2), 'second-brain.json', 'application/json');
+}
+function dl(content, name, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name; a.click();
+}
+
+// ── Type selector in capture ──────────────────────────────────────────────────
+document.querySelectorAll('.tpill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tpill').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    forcedType = btn.dataset.t === 'auto' ? null : btn.dataset.t;
+    $('capSource').style.display = forcedType === 'quote' ? 'block' : 'none';
+    $('capDue').style.display = forcedType === 'task' ? 'block' : 'none';
+  });
+});
+
+// ── Capture ────────────────────────────────────────────────────────────────────
+const capInput = $('capInput');
+capInput.addEventListener('input', () => {
+  capInput.style.height = 'auto';
+  capInput.style.height = Math.min(capInput.scrollHeight, 90) + 'px';
+});
+capInput.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) capture(); });
+$('capBtn').onclick = capture;
+
+async function capture() {
+  const raw = capInput.value.trim();
+  if (!raw || !uid) return;
+  $('capBtn').disabled = true;
+
+  const type = forcedType || detectType(raw);
+  const now  = Timestamp.now();
+  const data = {
+    type, rawInput: raw, title: firstLine(raw),
+    content: raw, tags: [], summary: '',
+    createdAt: now, updatedAt: now,
+    status: 'processing', pinned: false,
+    done: false, dueDate: null, source: null,
+  };
+  if (type === 'url')  { data.url = raw.trim(); try { data.domain = new URL(raw.trim()).hostname; } catch {} }
+  if (type === 'code') data.language = detectLang(raw);
+  if (type === 'task') data.dueDate = $('capDue').value || null;
+  if (type === 'quote') data.source = $('capSource').value.trim() || null;
+
+  capInput.value = ''; capInput.style.height = 'auto';
+  $('capSource').value = ''; $('capDue').value = '';
+  $('capBtn').disabled = false;
+
+  const ref = await addDoc(collection(db, 'users', uid, 'knowledge'), data);
+  enrichItem(ref, data);
+}
+
+function detectType(s) {
+  const t = s.trim();
+  if (/^https?:\/\//i.test(t)) return 'url';
+  if (/^(const |let |var |function |class |def |import |from |<[a-z]|#include|public class|fn |use std)/m.test(t)) return 'code';
+  if (t.length > 500) return 'longform';
+  return 'note';
+}
+function detectLang(c) {
+  const t = c.trim();
+  if (/^(const|let|var|function|=>|import .* from|export )/.test(t)) return 'javascript';
+  if (/^(def |import |from |class |print\()/.test(t)) return 'python';
+  if (/^(fn |use |let mut|pub fn)/.test(t)) return 'rust';
+  if (/^<[a-z]/.test(t)) return 'html';
+  if (/^(#include|int main)/.test(t)) return 'cpp';
+  return 'text';
+}
+function firstLine(s) { return s.split('\n')[0].slice(0, 80); }
+function isToday(ts) {
+  if (!ts) return false;
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toDateString() === new Date().toDateString();
+}
+
+async function enrichItem(ref, data) {
+  let { title, content } = data;
+  if (data.type === 'url') {
+    try {
+      const f = await fetchUrl(data.rawInput.trim());
+      title = f.title || title; content = f.text || content;
+      await updateDoc(ref, { title, content, domain: f.domain || data.domain });
+    } catch {}
+  }
+  try {
+    const ai = await autoTag({ title, content: content.slice(0,2000), type: data.type });
+    if (ai) { await updateDoc(ref, { title: ai.title||title, tags: ai.tags||[], summary: ai.summary||'', status:'ready', updatedAt: Timestamp.now() }); return; }
+  } catch {}
+  await updateDoc(ref, { status: 'ready', title, updatedAt: Timestamp.now() });
+}
+
+async function fetchUrl(url) {
+  const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+  const { contents } = await r.json();
+  const d = new DOMParser().parseFromString(contents, 'text/html');
+  const title = d.querySelector('meta[property="og:title"]')?.content || d.title || url;
+  return { title: title.trim(), text: (d.body?.innerText||'').replace(/\s+/g,' ').slice(0,3000), domain: new URL(url).hostname };
+}
+
+async function autoTag({ title, content, type }) {
+  const key = localStorage.getItem('kb_claude_key');
+  if (!key) return null;
+  const prompt = `Analyze this ${type} and return JSON only (no markdown):
+Title: ${title}
+Content: ${content}
+Return exactly: {"title":"≤8 word title","tags":["tag1","tag2","tag3"],"summary":"one sentence"}
+Rules: 3-5 lowercase single-word tags.`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-allow-browser': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 256, messages: [{ role: 'user', content: prompt }] }),
+  });
+  if (!r.ok) return null;
+  const data = await r.json();
+  try { const m = (data.content?.[0]?.text||'').match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); } catch {}
+  return null;
+}
+
+// ── Firestore ──────────────────────────────────────────────────────────────────
+function subscribe() {
+  if (unsub) unsub();
+  const q = query(collection(db, 'users', uid, 'knowledge'), orderBy('createdAt', 'desc'));
+  unsub = onSnapshot(q, snap => {
+    allItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+  });
+}
+
+// ── Quick filters ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.qf').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.qf').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.f;
+    renderAll();
+  });
+});
+
+// ── Tag cloud ──────────────────────────────────────────────────────────────────
+function renderTagCloud() {
+  const tc = $('tagCloud');
+  const counts = {};
+  for (const item of allItems) (item.tags||[]).forEach(t => counts[t] = (counts[t]||0)+1);
+  $('tagAllCnt').textContent = allItems.length;
+  tc.querySelectorAll('[data-tag]:not([data-tag="all"])').forEach(el => el.remove());
+  for (const [tag, cnt] of Object.entries(counts).sort((a,b)=>b[1]-a[1])) {
+    const c = document.createElement('span');
+    c.className = 'chip' + (activeTag === tag ? ' active' : '');
+    c.dataset.tag = tag;
+    c.innerHTML = `${esc(tag)} <span class="cn">${cnt}</span>`;
+    c.onclick = () => { activeTag = activeTag === tag ? 'all' : tag; renderTagCloud(); renderAll(); };
+    tc.appendChild(c);
+  }
+  const all = tc.querySelector('[data-tag="all"]');
+  all.classList.toggle('active', activeTag === 'all');
+  all.onclick = () => { activeTag = 'all'; renderTagCloud(); renderAll(); };
+}
+
+// ── Sidebar counts ─────────────────────────────────────────────────────────────
+function renderSidebarCounts() {
+  const today = allItems.filter(i => isToday(i.createdAt));
+  $('qfAll').textContent      = allItems.length;
+  $('qfToday').textContent    = today.length;
+  $('qfPinned').textContent   = allItems.filter(i => i.pinned).length;
+  $('qfTasks').textContent    = allItems.filter(i => i.type === 'task').length;
+  $('qfIdeas').textContent    = allItems.filter(i => i.type === 'idea').length;
+  $('qfJournal').textContent  = allItems.filter(i => i.type === 'journal').length;
+  $('qfBookmarks').textContent= allItems.filter(i => i.type === 'url').length;
+}
+
+// ── Main render ────────────────────────────────────────────────────────────────
+$('srchInput').addEventListener('input', renderAll);
+
+function applyFilters() {
+  const q = $('srchInput').value.toLowerCase().trim();
+  return allItems.filter(item => {
+    // quick filter
+    if (activeFilter === 'today'     && !isToday(item.createdAt)) return false;
+    if (activeFilter === 'pinned'    && !item.pinned) return false;
+    if (activeFilter === 'tasks'     && item.type !== 'task') return false;
+    if (activeFilter === 'ideas'     && item.type !== 'idea') return false;
+    if (activeFilter === 'journal'   && item.type !== 'journal') return false;
+    if (activeFilter === 'bookmarks' && item.type !== 'url') return false;
+    // tag filter
+    if (activeTag !== 'all' && !(item.tags||[]).includes(activeTag)) return false;
+    // search
+    if (q) {
+      const hay = [item.title, item.summary, ...(item.tags||[]), item.domain, item.rawInput].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderAll() {
+  renderTagCloud();
+  renderSidebarCounts();
+  const filtered = applyFilters();
+  $('icnt').textContent = `${filtered.length} item${filtered.length !== 1 ? 's' : ''}`;
+  if (currentView === 'cards') renderCards(filtered);
+  else if (currentView === 'tasks') renderTasks();
+  else renderMindMap(filtered);
+}
+
+// ── View switching ─────────────────────────────────────────────────────────────
+$('btnCards').onclick = () => switchView('cards');
+$('btnTasks').onclick = () => switchView('tasks');
+$('btnMap').onclick   = () => switchView('map');
+
+function switchView(v) {
+  currentView = v;
+  ['cards','tasks','map'].forEach(x => {
+    $('btn' + x[0].toUpperCase() + x.slice(1)).classList.toggle('active', x === v);
+  });
+  $('cardsView').style.display = v === 'cards' ? 'block' : 'none';
+  $('tasksView').style.display = v === 'tasks' ? 'flex' : 'none';
+  $('mapView').style.display   = v === 'map'   ? 'block' : 'none';
+  renderAll();
+}
+
+// ── Cards ──────────────────────────────────────────────────────────────────────
+const TYPE_ICON  = { note:'📝', idea:'💡', task:'☑', url:'🔗', code:'💻', journal:'📓', quote:'💬', longform:'📄' };
+const TYPE_COLOR = { note:'#4285F4', idea:'#FBBC05', task:'#34A853', url:'#059669', code:'#a855f7', journal:'#f97316', quote:'#a855f7', longform:'#4285F4' };
+
+function relTime(ts) {
+  if (!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const s = (Date.now()-d)/1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s/60)}m ago`;
+  if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+  if (s < 604800) return `${Math.floor(s/86400)}d ago`;
+  return d.toLocaleDateString();
+}
+
+function dueBadge(dueDate, done) {
+  if (!dueDate) return '';
+  const today = new Date().toISOString().slice(0,10);
+  const cls = done ? 'due-ok' : dueDate < today ? 'due-over' : dueDate === today ? 'due-today' : 'due-ok';
+  return `<span class="due-badge ${cls}">${dueDate}</span>`;
+}
+
+function renderCards(items) {
+  const pinned = items.filter(i => i.pinned);
+  const rest   = items.filter(i => !i.pinned);
+
+  const ps = $('pinnedSection'), pg = $('pinnedGrid'), cg = $('cardsGrid');
+  if (pinned.length) {
+    ps.style.display = 'block';
+    pg.innerHTML = pinned.map(cardHTML).join('');
+    pg.querySelectorAll('pre code').forEach(el => window.hljs && window.hljs.highlightElement(el));
+  } else {
+    ps.style.display = 'none';
+  }
+
+  if (!rest.length && !pinned.length) {
+    cg.innerHTML = `<div class="empty-st"><div class="empty-icon">🧠</div><div class="empty-txt">Nothing here yet.<br>Capture anything above.</div></div>`;
+    return;
+  }
+  cg.innerHTML = rest.map(cardHTML).join('');
+  cg.querySelectorAll('pre code').forEach(el => window.hljs && window.hljs.highlightElement(el));
+  wireCardClicks(cg); wireCardClicks(pg);
+}
+
+function wireCardClicks(container) {
+  container.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => openEdit(card.dataset.id));
+    const pin = card.querySelector('.card-pin');
+    if (pin) pin.addEventListener('click', e => { e.stopPropagation(); togglePin(card.dataset.id); });
+    const chk = card.querySelector('.tchk');
+    if (chk) chk.addEventListener('click', e => { e.stopPropagation(); toggleTask(card.dataset.id, chk.checked); });
+  });
+}
+
+function cardHTML(item) {
+  if (item.status === 'processing') {
+    return `<div class="card" data-id="${item.id}">
+      <div class="skel t"></div><div class="skel m"></div><div class="skel s"></div>
+    </div>`;
+  }
+  const tags = (item.tags||[]).map(t=>`<span class="ctag">${esc(t)}</span>`).join('');
+  const pin  = `<button class="card-pin ${item.pinned?'on':''}" title="${item.pinned?'Unpin':'Pin'}">${item.pinned?'⭐':'☆'}</button>`;
+  let body = '';
+
+  if (item.type === 'task') {
+    body = `<div class="task-check">
+      <input type="checkbox" class="tchk" ${item.done?'checked':''} />
+      ${dueBadge(item.dueDate, item.done)}
+    </div>`;
+    if (item.summary) body += `<div class="card-summary">${esc(item.summary)}</div>`;
+  } else if (item.type === 'quote') {
+    body = `<div class="card-quote-bar">${esc(item.content?.slice(0,200)||item.rawInput?.slice(0,200)||'')}</div>
+      ${item.source ? `<div class="card-source">— ${esc(item.source)}</div>` : ''}`;
+  } else if (item.type === 'code') {
+    const lang = item.language || 'text';
+    body = `<div class="clang">${esc(lang)}</div>
+      <div class="code-wrap"><pre><code class="language-${lang}">${esc(item.content||item.rawInput||'')}</code></pre></div>`;
+  } else {
+    if (item.summary) body = `<div class="card-summary">${esc(item.summary)}</div>`;
+  }
+
+  const domEl = item.domain ? `<span class="card-domain">
+    <img src="https://www.google.com/s2/favicons?domain=${item.domain}&sz=16" onerror="this.style.display='none'" alt="" />
+    ${esc(item.domain)}</span>` : '';
+
+  return `<div class="card ${item.pinned?'pinned-card':''} ${item.done?'done-card':''}" data-id="${item.id}">
+    ${pin}
+    <div class="card-hd">
+      <span class="card-icon">${TYPE_ICON[item.type]||'📝'}</span>
+      <span class="card-title">${esc(item.title||'—')}</span>
+    </div>
+    ${body}
+    ${tags ? `<div class="card-tags">${tags}</div>` : ''}
+    <div class="card-ft">${domEl}<span class="ctime">${relTime(item.createdAt)}</span></div>
+  </div>`;
+}
+
+async function togglePin(id) {
+  const item = allItems.find(i => i.id === id);
+  if (!item) return;
+  await updateDoc(doc(db, 'users', uid, 'knowledge', id), { pinned: !item.pinned, updatedAt: Timestamp.now() });
+}
+
+async function toggleTask(id, checked) {
+  await updateDoc(doc(db, 'users', uid, 'knowledge', id), { done: checked, updatedAt: Timestamp.now() });
+}
+
+// ── Tasks view ─────────────────────────────────────────────────────────────────
+function renderTasks() {
+  const tasks = allItems.filter(i => i.type === 'task');
+  const open  = tasks.filter(i => !i.done).sort((a,b) => {
+    if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+    if (a.dueDate) return -1; if (b.dueDate) return 1; return 0;
+  });
+  const done  = tasks.filter(i => i.done);
+
+  $('openCount').textContent = open.length;
+  $('doneCount').textContent = done.length;
+  $('openTasks').innerHTML = open.length ? open.map(taskRowHTML).join('') : `<div class="empty-st" style="padding:30px 10px"><div class="empty-icon" style="font-size:28px">✅</div><div class="empty-txt" style="font-size:12px">No open tasks</div></div>`;
+  $('doneTasks').innerHTML = done.length ? done.map(taskRowHTML).join('') : `<div style="padding:16px;font-size:12px;color:var(--muted);text-align:center">No completed tasks yet</div>`;
+
+  document.querySelectorAll('.task-row').forEach(row => {
+    row.addEventListener('click', () => openEdit(row.dataset.id));
+    const chk = row.querySelector('.tr-chk');
+    if (chk) chk.addEventListener('click', e => { e.stopPropagation(); toggleTask(row.dataset.id, chk.checked); });
+  });
+}
+
+function taskRowHTML(item) {
+  const tags = (item.tags||[]).slice(0,3).map(t=>`<span class="ctag">${esc(t)}</span>`).join('');
+  return `<div class="task-row ${item.done?'done-row':''}" data-id="${item.id}">
+    <input type="checkbox" class="tr-chk" ${item.done?'checked':''} />
+    <div class="tr-body">
+      <div class="tr-title">${esc(item.title||'—')}</div>
+      <div class="tr-meta">${dueBadge(item.dueDate, item.done)}${tags}</div>
+    </div>
+  </div>`;
+}
+
+// ── Edit modal ─────────────────────────────────────────────────────────────────
+$('btnCloseModal').onclick = closeEdit;
+$('modalBg').addEventListener('click', e => { if (e.target === $('modalBg')) closeEdit(); });
+
+function openEdit(id) {
+  const item = allItems.find(i => i.id === id);
+  if (!item) return;
+  editingId = id;
+  editTags  = [...(item.tags||[])];
+
+  // Type pills
+  document.querySelectorAll('.mtp').forEach(b => b.classList.toggle('on', b.dataset.t === item.type));
+  $('editTitle').value   = item.title || '';
+  $('editContent').value = item.content || item.rawInput || '';
+  $('editSource').value  = item.source || '';
+  $('editTaskStatus').value = item.done ? 'done' : 'open';
+  $('editDueDate').value  = item.dueDate || '';
+  $('btnPinItem').textContent = item.pinned ? '⭐ Unpin' : '☆ Pin';
+
+  $('editQuoteSourceWrap').style.display = item.type === 'quote' ? 'block' : 'none';
+  $('editTaskFieldsWrap').style.display  = item.type === 'task'  ? 'block' : 'none';
+
+  renderTagEditor();
+  $('modalBg').classList.add('open');
+}
+
+function closeEdit() { $('modalBg').classList.remove('open'); editingId = null; editTags = []; }
+
+document.querySelectorAll('.mtp').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.mtp').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $('editQuoteSourceWrap').style.display = b.dataset.t === 'quote' ? 'block' : 'none';
+    $('editTaskFieldsWrap').style.display  = b.dataset.t === 'task'  ? 'block' : 'none';
+  });
+});
+
+function renderTagEditor() {
+  const area = $('tagEditArea');
+  area.querySelectorAll('.te-chip').forEach(el => el.remove());
+  const input = $('tagInput');
+  for (const tag of editTags) {
+    const chip = document.createElement('span');
+    chip.className = 'te-chip';
+    chip.innerHTML = `${esc(tag)}<button class="te-rm" data-tag="${esc(tag)}">×</button>`;
+    chip.querySelector('.te-rm').onclick = () => {
+      editTags = editTags.filter(t => t !== tag);
+      renderTagEditor();
+    };
+    area.insertBefore(chip, input);
+  }
+}
+
+$('tagInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    const v = $('tagInput').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');
+    if (v && !editTags.includes(v)) { editTags.push(v); renderTagEditor(); }
+    $('tagInput').value = '';
+  }
+});
+
+$('btnSaveItem').onclick = async () => {
+  if (!editingId) return;
+  const type = document.querySelector('.mtp.on')?.dataset.t;
+  await updateDoc(doc(db, 'users', uid, 'knowledge', editingId), {
+    title:   $('editTitle').value.trim(),
+    content: $('editContent').value.trim(),
+    tags:    editTags,
+    type:    type || 'note',
+    source:  $('editSource').value.trim() || null,
+    done:    $('editTaskStatus').value === 'done',
+    dueDate: $('editDueDate').value || null,
+    updatedAt: Timestamp.now(),
+  });
+  closeEdit();
+};
+
+$('btnDeleteItem').onclick = async () => {
+  if (!editingId || !confirm('Delete this item?')) return;
+  await deleteDoc(doc(db, 'users', uid, 'knowledge', editingId));
+  closeEdit();
+};
+
+$('btnPinItem').onclick = async () => {
+  if (!editingId) return;
+  const item = allItems.find(i => i.id === editingId);
+  if (!item) return;
+  await updateDoc(doc(db, 'users', uid, 'knowledge', editingId), { pinned: !item.pinned, updatedAt: Timestamp.now() });
+  $('btnPinItem').textContent = !item.pinned ? '⭐ Unpin' : '☆ Pin';
+};
+
+$('btnRetag').onclick = async () => {
+  if (!editingId) return;
+  const item = allItems.find(i => i.id === editingId);
+  if (!item) return;
+  $('btnRetag').textContent = '…';
+  try {
+    const ai = await autoTag({ title: $('editTitle').value, content: $('editContent').value.slice(0,2000), type: document.querySelector('.mtp.on')?.dataset.t || item.type });
+    if (ai) {
+      editTags = ai.tags || [];
+      renderTagEditor();
+      if (ai.title) $('editTitle').value = ai.title;
+    }
+  } catch {}
+  $('btnRetag').textContent = '✨ Re-tag';
+};
+
+// ── Mind Map ───────────────────────────────────────────────────────────────────
+function renderMindMap(items) {
+  const svg = $('mapSvg');
+  const d3  = window.d3;
+  if (!d3) { svg.innerHTML = '<text x="50%" y="50%" text-anchor="middle" fill="#64748b" font-size="14">D3 not loaded</text>'; return; }
+  if (mapSim) { mapSim.stop(); mapSim = null; }
+  svg.innerHTML = '';
+  if (!items.length) {
+    d3.select(svg).append('text').attr('x','50%').attr('y','50%').attr('text-anchor','middle').attr('dominant-baseline','central').attr('fill','#64748b').attr('font-size',14).attr('font-family','DM Sans,sans-serif').text('No items to map yet.');
+    return;
+  }
+
+  const W = svg.clientWidth || 900, H = svg.clientHeight || 550;
+  const svgD3 = d3.select(svg).attr('width',W).attr('height',H);
+  const g = svgD3.append('g');
+  svgD3.call(d3.zoom().scaleExtent([0.1,4]).on('zoom', e => g.attr('transform', e.transform)));
+
+  const ready = items.filter(i => i.status === 'ready' && (i.tags||[]).length);
+  const tagSet = new Set();
+  ready.forEach(item => (item.tags||[]).forEach(t => tagSet.add(t)));
+
+  const nodes = [
+    ...items.map(item => ({ id:'i_'+item.id, kind:'item', label:(item.title||'—').slice(0,26), type:item.type, item, r: 13+(Math.min((item.tags||[]).length,4)*1.5) })),
+    ...[...tagSet].map(tag => ({ id:'t_'+tag, kind:'tag', label:tag, r:9 })),
+  ];
+  const links = [];
+  ready.forEach(item => (item.tags||[]).forEach(t => links.push({ source:'i_'+item.id, target:'t_'+t })));
+
+  const link = g.append('g').selectAll('line').data(links).join('line')
+    .attr('stroke','#2a2b35').attr('stroke-opacity',0.65).attr('stroke-width',1.2);
+
+  const node = g.append('g').selectAll('g').data(nodes).join('g')
+    .attr('cursor', d => d.kind==='item'?'pointer':'default')
+    .call(d3.drag()
+      .on('start',(event,d)=>{ if(!event.active) mapSim.alphaTarget(0.3).restart(); d.fx=d.x; d.fy=d.y; })
+      .on('drag', (event,d)=>{ d.fx=event.x; d.fy=event.y; })
+      .on('end',  (event,d)=>{ if(!event.active) mapSim.alphaTarget(0); d.fx=null; d.fy=null; })
+    );
+
+  node.append('circle')
+    .attr('r', d=>d.r)
+    .attr('fill', d => d.kind==='tag' ? '#1e2030' : (TYPE_COLOR[d.type]||'#4285F4'))
+    .attr('fill-opacity', d => d.kind==='item'?0.88:1)
+    .attr('stroke', d => d.kind==='tag' ? '#475569' : (TYPE_COLOR[d.type]||'#4285F4'))
+    .attr('stroke-width', d => d.kind==='tag'?1.5:2).attr('stroke-opacity',0.5)
+    .on('mouseover',(event,d)=>{ if(d.kind==='item') showTT(event,d); })
+    .on('mousemove',(event,d)=>{ if(d.kind==='item') moveTT(event); })
+    .on('mouseout', hideTT)
+    .on('click',(event,d)=>{ if(d.kind==='item'){event.stopPropagation(); openEdit(d.item.id);} });
+
+  // Icon on item nodes
+  node.filter(d=>d.kind==='item').append('text')
+    .attr('text-anchor','middle').attr('dominant-baseline','central')
+    .attr('font-size',d=>d.r*0.72).attr('pointer-events','none')
+    .text(d=>TYPE_ICON[d.type]||'📝');
+
+  // Tag label
+  node.filter(d=>d.kind==='tag').append('text')
+    .attr('text-anchor','middle').attr('dominant-baseline','central')
+    .attr('fill','#94a3b8').attr('font-size',8).attr('font-family','JetBrains Mono,monospace').attr('pointer-events','none')
+    .text(d=>d.label.slice(0,9));
+
+  // Title below
+  node.filter(d=>d.kind==='item').append('text')
+    .attr('text-anchor','middle').attr('dy',d=>d.r+13)
+    .attr('fill','#64748b').attr('font-size',9).attr('font-family','DM Sans,sans-serif').attr('pointer-events','none')
+    .text(d=>d.label);
+
+  mapSim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d=>d.id).distance(85).strength(0.55))
+    .force('charge', d3.forceManyBody().strength(d=>d.kind==='tag'?-100:-180))
+    .force('center', d3.forceCenter(W/2, H/2))
+    .force('collision', d3.forceCollide(d=>d.r+13))
+    .on('tick', () => {
+      link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+      node.attr('transform',d=>`translate(${d.x},${d.y})`);
+    });
+}
+
+const tt = $('mapTT'), mv = $('mapView');
+function showTT(event, d) {
+  const item = d.item;
+  tt.innerHTML = `<div class="mtt-title">${esc(item.title||'—')}</div>${item.summary?`<div class="mtt-sum">${esc(item.summary)}</div>`:''}<div class="mtt-tags">${(item.tags||[]).map(t=>`<span class="mtt-tag">${esc(t)}</span>`).join('')}</div>`;
+  tt.style.display = 'block';
+  moveTT(event);
+}
+function moveTT(event) {
+  const r = mv.getBoundingClientRect();
+  let x = event.clientX-r.left+14, y = event.clientY-r.top+14;
+  if (x+220 > r.width) x = event.clientX-r.left-230;
+  tt.style.left = x+'px'; tt.style.top = y+'px';
+}
+function hideTT() { tt.style.display = 'none'; }
+
+// ── Keyboard shortcuts ─────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeEdit(); $('setBg').classList.remove('open'); }
+  if ((e.metaKey||e.ctrlKey) && e.key === '1') { e.preventDefault(); switchView('cards'); }
+  if ((e.metaKey||e.ctrlKey) && e.key === '2') { e.preventDefault(); switchView('tasks'); }
+  if ((e.metaKey||e.ctrlKey) && e.key === '3') { e.preventDefault(); switchView('map'); }
+});
+
+// ── Boot ───────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

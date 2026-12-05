@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Canvas Sound Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0b10;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    padding: 2.5rem 2rem 4rem;
+  }
+  h1 { font-size: 1.1rem; color: #94a3b8; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 0.5rem; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 900px;
+  }
+  .card {
+    background: #1a1b23;
+    border: 1px solid #2a2b35;
+    border-radius: 16px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+    min-height: 140px;
+  }
+  .card:hover { border-color: #4285F4; transform: translateY(-2px); box-shadow: 0 8px 32px rgba(66,133,244,0.15); }
+  .card.active { border-color: #34A853; box-shadow: 0 0 0 1px #34A853, 0 8px 32px rgba(52,168,83,0.2); }
+  .card-label { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: #4285F4; font-weight: 600; margin-bottom: 0.4rem; position: relative; z-index: 2; }
+  .card-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.35rem; color: #e2e8f0; position: relative; z-index: 2; }
+  .card-desc { font-size: 0.76rem; color: #64748b; line-height: 1.5; position: relative; z-index: 2; }
+  .card-icon { position: absolute; top: 1rem; right: 1rem; font-size: 1.6rem; opacity: 0.35; z-index: 2; }
+  .move-hint { margin-top: 0.6rem; font-size: 0.7rem; color: #FBBC05; opacity: 0.85; position: relative; z-index: 2; }
+
+  .card canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: 15px;
+  }
+
+  .unlock-bar {
+    background: #1a1b23; border: 1px solid #2a2b35; border-radius: 8px;
+    padding: 0.7rem 1.5rem; font-size: 0.8rem; color: #94a3b8; text-align: center;
+  }
+  .unlock-bar span { color: #34A853; }
+
+  .ripple {
+    position: absolute; border-radius: 50%; background: rgba(66,133,244,0.15);
+    transform: scale(0); animation: ripple 0.55s ease-out forwards; pointer-events: none; z-index: 3;
+  }
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<h1>3D Gem — Sound Option Demo</h1>
+<div class="unlock-bar" id="unlockBar">Click any card to unlock audio — <span>then hover to hear each sound + see geometry</span></div>
+
+<div class="grid">
+  <div class="card" id="cardA" data-option="A"><canvas></canvas>
+    <div class="card-icon">🎹</div>
+    <div class="card-label">Option A</div>
+    <div class="card-title">Piano</div>
+    <div class="card-desc">C–E–G chord. Triangle + sine layered.</div>
+  </div>
+  <div class="card" id="cardB" data-option="B"><canvas></canvas>
+    <div class="card-icon">🎵</div>
+    <div class="card-label">Option B</div>
+    <div class="card-title">Harp Pluck</div>
+    <div class="card-desc">Root → fifth → octave. Long elegant ring.</div>
+  </div>
+  <div class="card" id="cardC" data-option="C"><canvas></canvas>
+    <div class="card-icon">🪘</div>
+    <div class="card-label">Option C</div>
+    <div class="card-title">Marimba</div>
+    <div class="card-desc">Woody triangle mallet. Warm and snappy.</div>
+  </div>
+  <div class="card" id="cardD" data-option="D"><canvas></canvas>
+    <div class="card-icon">🔔</div>
+    <div class="card-label">Option D</div>
+    <div class="card-title">Wind Chimes</div>
+    <div class="card-desc">Pentatonic zones trigger as mouse moves.</div>
+    <div class="move-hint">↔ Move mouse across to hear it</div>
+  </div>
+  <div class="card" id="cardE" data-option="E"><canvas></canvas>
+    <div class="card-icon">✨</div>
+    <div class="card-label">Option E</div>
+    <div class="card-title">Vibraphone</div>
+    <div class="card-desc">Metallic shimmer with tremolo. Jazzy ring.</div>
+  </div>
+  <div class="card" id="cardF" data-option="F"><canvas></canvas>
+    <div class="card-icon">🎀</div>
+    <div class="card-label">Option F</div>
+    <div class="card-title">Music Box</div>
+    <div class="card-desc">Delicate high tinkling melody.</div>
+  </div>
+  <div class="card" id="cardG" data-option="G"><canvas></canvas>
+    <div class="card-icon">🎸</div>
+    <div class="card-label">Option G</div>
+    <div class="card-title">Guitar Pluck</div>
+    <div class="card-desc">Bright attack with warm body resonance.</div>
+  </div>
+  <div class="card" id="cardH" data-option="H"><canvas></canvas>
+    <div class="card-icon">🔮</div>
+    <div class="card-label">Option H</div>
+    <div class="card-title">Crystal Bowl</div>
+    <div class="card-desc">Deep resonant swell. Meditative, magical.</div>
+  </div>
+  <div class="card" id="cardI" data-option="I"><canvas></canvas>
+    <div class="card-icon">🎯</div>
+    <div class="card-label">Option I</div>
+    <div class="card-title">Xylophone</div>
+    <div class="card-desc">Bright bouncy mallet notes. Cheerful.</div>
+  </div>
+  <div class="card" id="cardJ" data-option="J"><canvas></canvas>
+    <div class="card-icon">🔭</div>
+    <div class="card-label">Option J</div>
+    <div class="card-title">Bell Tower</div>
+    <div class="card-desc">Deep inharmonic bell. Grand, resonant.</div>
+  </div>
+  <div class="card" id="cardK" data-option="K"><canvas></canvas>
+    <div class="card-icon">🚀</div>
+    <div class="card-label">Option K</div>
+    <div class="card-title">Synth Arp</div>
+    <div class="card-desc">Rising arpeggio. Electronic, modern.</div>
+  </div>
+  <div class="card" id="cardL" data-option="L"><canvas></canvas>
+    <div class="card-icon">🌬️</div>
+    <div class="card-label">Option L</div>
+    <div class="card-title">Flute</div>
+    <div class="card-desc">Breathy sine with noise. Soft, organic.</div>
+  </div>
+</div>
+
+<div style="margin-top:1rem;font-size:0.75rem;color:#4285F4;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;">↓ Professional Card Candidates — no notification feel</div>
+
+<div class="grid" style="max-width:900px">
+  <div class="card" id="cardM" data-option="M"><canvas></canvas>
+    <div class="card-icon">🎼</div>
+    <div class="card-label">Option M</div>
+    <div class="card-title">Soft Pad Chord</div>
+    <div class="card-desc">C–E–G–C all swell in together. Zero attack transient.</div>
+  </div>
+  <div class="card" id="cardN" data-option="N"><canvas></canvas>
+    <div class="card-icon">🎻</div>
+    <div class="card-label">Option N</div>
+    <div class="card-title">Cello Pizzicato</div>
+    <div class="card-desc">Deep warm low pluck. Triangle wave, earthy and rich.</div>
+  </div>
+  <div class="card" id="cardO" data-option="O"><canvas></canvas>
+    <div class="card-icon">⛪</div>
+    <div class="card-label">Option O</div>
+    <div class="card-title">Organ Chord</div>
+    <div class="card-desc">Hammond-style drawbar chord. Full, warm, no sharp edge.</div>
+  </div>
+  <div class="card" id="cardP" data-option="P"><canvas></canvas>
+    <div class="card-icon">🌊</div>
+    <div class="card-label">Option P</div>
+    <div class="card-title">Warm Strings</div>
+    <div class="card-desc">Detuned sine pairs create ensemble beating. Lush, orchestral.</div>
+  </div>
+</div>
+
+<script>
+// ── Audio engine ──────────────────────────────────────────────────────────────
+let ctx = null, unlocked = false;
+function ac() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); return ctx; }
+function unlock() {
+  if (unlocked) return;
+  const c = ac(); c.resume();
+  const b = c.createBuffer(1,1,22050), s = c.createBufferSource();
+  s.buffer = b; s.connect(c.destination); s.start(0);
+  unlocked = true;
+  document.getElementById('unlockBar').innerHTML = '✓ Audio unlocked — <span>hover each card to hear + see</span>';
+}
+function tone(freq, dur, type, gain, attack = 0.008) {
+  const c = ac(); if (c.state !== 'running') return;
+  const osc = c.createOscillator(), g = c.createGain();
+  osc.connect(g); g.connect(c.destination);
+  osc.type = type; osc.frequency.value = freq;
+  const t = c.currentTime;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+function toneLP(freq, dur, type, gain, attack, lpFreq) {
+  const c = ac(); if (c.state !== 'running') return;
+  const osc = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+  f.type = 'lowpass'; f.frequency.value = lpFreq;
+  osc.connect(f); f.connect(g); g.connect(c.destination);
+  osc.type = type; osc.frequency.value = freq;
+  const t = c.currentTime;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+function noiseB(dur, gain, bp) {
+  const c = ac(); if (c.state !== 'running') return;
+  const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+  const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = bp; f.Q.value = 2;
+  const g = c.createGain(); const t = c.currentTime;
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(c.destination); src.start(t); src.stop(t + dur);
+}
+
+// ── Sound functions ───────────────────────────────────────────────────────────
+function playPiano() {
+  tone(523,1.2,'triangle',0.070,0.006); tone(523,1.4,'sine',0.048,0.010);
+  setTimeout(()=>{ tone(659,1.0,'triangle',0.052,0.006); tone(659,1.2,'sine',0.034,0.010); },55);
+  setTimeout(()=>{ tone(784,0.8,'triangle',0.036,0.005); tone(784,1.0,'sine',0.024,0.009); },110);
+}
+function playHarp() {
+  tone(349,1.6,'sine',0.065,0.009);
+  setTimeout(()=>tone(523,1.4,'sine',0.050,0.008),70);
+  setTimeout(()=>tone(698,1.2,'sine',0.038,0.007),140);
+  setTimeout(()=>tone(1047,0.9,'sine',0.022,0.006),210);
+}
+function playMarimba() {
+  tone(523,0.55,'triangle',0.090,0.005); tone(523,0.55,'sine',0.038,0.005);
+  setTimeout(()=>{ tone(659,0.45,'triangle',0.065,0.005); tone(659,0.45,'sine',0.026,0.005); },95);
+  setTimeout(()=>{ tone(784,0.35,'triangle',0.042,0.004); tone(784,0.35,'sine',0.017,0.004); },185);
+}
+const PENTA = [523,587,659,784,880,1047,1175];
+function playChime(freq) { tone(freq,1.1,'sine',0.058,0.006); setTimeout(()=>tone(freq*2,0.7,'sine',0.020,0.005),30); }
+function playVibraphone() {
+  const c=ac(); if(c.state!=='running') return; const t=c.currentTime;
+  const osc=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),mg=c.createGain();
+  osc.type='sine'; osc.frequency.value=523; lfo.frequency.value=5.5; lg.gain.value=0.018;
+  mg.gain.setValueAtTime(0,t); mg.gain.linearRampToValueAtTime(0.055,t+0.012); mg.gain.exponentialRampToValueAtTime(0.0001,t+1.8);
+  lfo.connect(lg); lg.connect(mg.gain); osc.connect(mg); mg.connect(c.destination);
+  osc.start(t); osc.stop(t+1.85); lfo.start(t); lfo.stop(t+1.85);
+  setTimeout(()=>{
+    const c2=ac(); if(c2.state!=='running') return; const t2=c2.currentTime;
+    const o2=c2.createOscillator(),l2=c2.createOscillator(),lg2=c2.createGain(),g2=c2.createGain();
+    o2.type='sine'; o2.frequency.value=659; l2.frequency.value=5.5; lg2.gain.value=0.012;
+    g2.gain.setValueAtTime(0,t2); g2.gain.linearRampToValueAtTime(0.040,t2+0.010); g2.gain.exponentialRampToValueAtTime(0.0001,t2+1.5);
+    l2.connect(lg2); lg2.connect(g2.gain); o2.connect(g2); g2.connect(c2.destination);
+    o2.start(t2); o2.stop(t2+1.55); l2.start(t2); l2.stop(t2+1.55);
+  },90);
+}
+function playMusicBox() {
+  [1047,1319,1568,1319,1047,1175,1319].forEach((f,i)=>setTimeout(()=>{ tone(f,0.35,'sine',0.048,0.004); tone(f*2,0.20,'sine',0.012,0.003); },i*70));
+}
+function playGuitar() {
+  const c=ac(); if(c.state!=='running') return; const t=c.currentTime;
+  const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
+  o.type='sawtooth'; o.frequency.value=196; f.type='lowpass'; f.frequency.value=2000;
+  g.gain.setValueAtTime(0.065,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
+  o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.2);
+  tone(196,1.2,'sine',0.055,0.004); tone(392,1.0,'sine',0.030,0.006); tone(587,0.7,'sine',0.016,0.005);
+  setTimeout(()=>{ toneLP(247,1.0,'sawtooth',0.048,0.004,1800); tone(247,1.0,'sine',0.042,0.004); },80);
+}
+function playCrystalBowl() {
+  const c=ac(); if(c.state!=='running') return; const t=c.currentTime;
+  [[256,0.068,0.45,2.2],[384,0.030,0.6,2.0],[512,0.016,0.8,1.8]].forEach(([f,g,ri,ro])=>{
+    const osc=c.createOscillator(),gn=c.createGain(); osc.type='sine'; osc.frequency.value=f;
+    gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(g,t+ri); gn.gain.exponentialRampToValueAtTime(0.0001,t+ro);
+    osc.connect(gn); gn.connect(c.destination); osc.start(t); osc.stop(t+ro+0.1);
+  });
+}
+function playXylophone() {
+  [784,1047,1319,1047,1568].forEach((f,i)=>setTimeout(()=>{ tone(f,0.28,'triangle',0.085,0.003); tone(f,0.22,'sine',0.030,0.003); },i*60));
+}
+function playBell() {
+  const base=220;
+  [[1,0.065,2.0],[2.76,0.040,1.6],[5.4,0.022,1.2],[8.9,0.012,0.8]].forEach(([m,g,d])=>tone(base*m,d,'sine',g,0.007));
+  setTimeout(()=>{ tone(base*1.5,1.8,'sine',0.035,0.008); tone(base*4.1,1.2,'sine',0.018,0.006); },120);
+}
+function playSynthArp() {
+  [261,329,392,523,659,784,1047].forEach((f,i)=>setTimeout(()=>{ toneLP(f,0.22,'square',0.042,0.004,1200); tone(f,0.18,'sine',0.018,0.004); },i*55));
+}
+function playFlute() {
+  noiseB(0.35,0.018,1200);
+  tone(523,0.9,'sine',0.062,0.055);
+  setTimeout(()=>tone(1047,0.7,'sine',0.020,0.045),40);
+  setTimeout(()=>{ noiseB(0.25,0.012,1400); tone(659,0.75,'sine',0.040,0.050); },350);
+}
+
+// ── M: Soft Pad Chord — all notes swell in simultaneously, no attack transient ─
+function playSoftPad() {
+  tone(261, 2.2, 'sine', 0.055, 0.280);
+  tone(330, 2.2, 'sine', 0.042, 0.310);
+  tone(392, 2.0, 'sine', 0.032, 0.330);
+  tone(523, 1.8, 'sine', 0.018, 0.360);
+}
+// ── N: Cello Pizzicato — deep warm pluck, triangle at low register ────────────
+function playCelloPizz() {
+  tone(131, 1.0, 'triangle', 0.095, 0.008);
+  tone(131, 1.3, 'sine',     0.042, 0.012);
+  tone(261, 0.8, 'sine',     0.020, 0.010);
+  setTimeout(() => { tone(196, 0.9, 'triangle', 0.065, 0.008); tone(196, 1.1, 'sine', 0.028, 0.012); }, 95);
+}
+// ── O: Organ Chord — square wave lowpassed, all notes together ────────────────
+function playOrgan() {
+  toneLP(131, 1.8, 'square', 0.040, 0.045, 600);
+  toneLP(261, 1.8, 'square', 0.055, 0.042, 800);
+  toneLP(392, 1.6, 'square', 0.040, 0.048, 800);
+  toneLP(523, 1.4, 'square', 0.025, 0.052, 800);
+}
+// ── P: Warm Strings — detuned sine pairs = ensemble beating effect ────────────
+function playWarmStrings() {
+  tone(196,   2.4, 'sine', 0.052, 0.200);
+  tone(197.5, 2.4, 'sine', 0.038, 0.210);
+  tone(294,   2.2, 'sine', 0.036, 0.220);
+  tone(295.5, 2.2, 'sine', 0.026, 0.230);
+  tone(392,   2.0, 'sine', 0.020, 0.240);
+  tone(393.5, 2.0, 'sine', 0.015, 0.250);
+}
+
+const soundFns = { A:playPiano, B:playHarp, C:playMarimba, D:null, E:playVibraphone, F:playMusicBox, G:playGuitar, H:playCrystalBowl, I:playXylophone, J:playBell, K:playSynthArp, L:playFlute, M:playSoftPad, N:playCelloPizz, O:playOrgan, P:playWarmStrings };
+
+// ── Zone sound system ─────────────────────────────────────────────────────────
+const zoneStates = {};
+'ABCDEFGHIJKLMNOP'.split('').forEach(opt => {
+  zoneStates[opt] = { lastZone: -1, lastTime: 0, throttle: (opt==='J'||opt==='M'||opt==='O'||opt==='P') ? 260 : 130 };
+});
+
+function computeZone(opt, xR, yR) {
+  switch(opt) {
+    case 'A': return Math.min(7, Math.floor(xR * 8));
+    case 'B': return Math.min(7, Math.floor(xR * 8));
+    case 'C': return Math.min(6, Math.floor(xR * 7));
+    case 'D': return Math.min(6, Math.floor(xR * 7));
+    case 'E': return Math.min(6, Math.floor(xR * 7));
+    case 'F': return Math.min(7, Math.floor(xR * 8));
+    case 'G': {
+      const yZone = Math.min(3, Math.floor(yR * 4));
+      const xZone = Math.min(2, Math.floor(xR * 3));
+      return yZone * 3 + xZone;
+    }
+    case 'H': return Math.min(4, Math.floor(yR * 5));
+    case 'I': return Math.min(5, Math.floor(xR * 6));
+    case 'J': return Math.min(3, Math.floor(xR * 4));
+    case 'K': return Math.min(9, Math.floor(xR * 10));
+    case 'L': return Math.min(4, Math.floor(yR * 5));
+    case 'M': return Math.min(5, Math.floor(xR * 6));  // C major, 6 zones
+    case 'N': return Math.min(5, Math.floor(xR * 6));  // bass strings
+    case 'O': return Math.min(4, Math.floor(xR * 5));  // 5 organ root notes
+    case 'P': return Math.min(4, Math.floor(yR * 5));  // Y = pitch (low to high)
+    default: return 0;
+  }
+}
+
+function playZoneSound(opt, xR, yR, zone) {
+  switch(opt) {
+    case 'A': {
+      const PIANO_SCALE = [261,294,330,349,392,440,494,523];
+      const freq = PIANO_SCALE[Math.min(zone, PIANO_SCALE.length-1)];
+      tone(freq,0.5,'triangle',0.055,0.006);
+      tone(freq,0.7,'sine',0.032,0.010);
+      setTimeout(()=>tone(freq*2,0.4,'sine',0.010,0.006),40);
+      break;
+    }
+    case 'B': {
+      const HARP_SCALE = [349,392,440,523,587,659,698,784];
+      const freq = HARP_SCALE[Math.min(zone, HARP_SCALE.length-1)];
+      tone(freq,0.9,'sine',0.048,0.009);
+      setTimeout(()=>tone(freq*2,0.5,'sine',0.014,0.007),60);
+      break;
+    }
+    case 'C': {
+      const MARIMBA_SCALE = [523,587,659,698,784,880,988];
+      const freq = MARIMBA_SCALE[Math.min(zone, MARIMBA_SCALE.length-1)];
+      tone(freq,0.38,'triangle',0.072,0.005);
+      tone(freq,0.38,'sine',0.028,0.005);
+      break;
+    }
+    case 'D': {
+      const freq = PENTA[Math.min(zone, PENTA.length-1)];
+      playChime(freq);
+      break;
+    }
+    case 'E': {
+      const VIBRA_SCALE = [294,330,370,392,440,494,554];
+      const freq = VIBRA_SCALE[Math.min(zone, VIBRA_SCALE.length-1)];
+      tone(freq,1.1,'sine',0.048,0.014);
+      tone(freq*1.005,1.0,'sine',0.028,0.013);
+      break;
+    }
+    case 'F': {
+      const MBOX_SCALE = [1047,1175,1319,1568,1760,1976,1319,1047];
+      const freq = MBOX_SCALE[Math.min(zone, MBOX_SCALE.length-1)];
+      tone(freq,0.32,'sine',0.050,0.004);
+      setTimeout(()=>tone(freq*2,0.18,'sine',0.012,0.003),20);
+      break;
+    }
+    case 'G': {
+      const GUITAR_STRINGS = [165,220,294,392];
+      const FRET_MULT = [1.0, 1.059, 1.122];
+      const yZone = Math.min(3, Math.floor(yR * 4));
+      const xZone = Math.min(2, Math.floor(xR * 3));
+      const freq = GUITAR_STRINGS[yZone] * FRET_MULT[xZone];
+      toneLP(freq,0.15,'sawtooth',0.055,0.004,1800);
+      tone(freq,1.0,'sine',0.042,0.004);
+      break;
+    }
+    case 'H': {
+      const BOWL_FREQS = [256,288,320,384,432];
+      const freq = BOWL_FREQS[Math.min(zone, BOWL_FREQS.length-1)];
+      tone(freq,1.8,'sine',0.055,0.180);
+      tone(freq*1.5,1.4,'sine',0.022,0.250);
+      break;
+    }
+    case 'I': {
+      const XYLO_SCALE = [659,784,880,1047,1175,1319];
+      const freq = XYLO_SCALE[Math.min(zone, XYLO_SCALE.length-1)];
+      tone(freq,0.26,'triangle',0.082,0.003);
+      tone(freq,0.20,'sine',0.028,0.003);
+      break;
+    }
+    case 'J': {
+      const BELL_FREQS = [165,196,220,247];
+      const freq = BELL_FREQS[Math.min(zone, BELL_FREQS.length-1)];
+      tone(freq,2.2,'sine',0.058,0.008);
+      tone(freq*2.76,1.6,'sine',0.028,0.007);
+      tone(freq*5.4,0.9,'sine',0.012,0.006);
+      break;
+    }
+    case 'K': {
+      const SYNTH_SCALE = [261,294,330,349,392,440,494,523,587,659];
+      const freq = SYNTH_SCALE[Math.min(zone, SYNTH_SCALE.length-1)];
+      toneLP(freq,0.20,'square',0.040,0.004,1200);
+      tone(freq,0.16,'sine',0.016,0.004);
+      break;
+    }
+    case 'L': {
+      const FLUTE_FREQS = [523,587,659,698,784];
+      const freq = FLUTE_FREQS[Math.min(zone, FLUTE_FREQS.length-1)];
+      tone(freq,0.85,'sine',0.058,0.060);
+      noiseB(0.20,0.012,freq*1.5);
+      break;
+    }
+    case 'M': {  // Soft pad — slow swell single note + third above
+      const PAD_SCALE = [261,294,330,349,392,440];
+      const freq = PAD_SCALE[zone];
+      tone(freq, 2.0,'sine',0.050,0.260);
+      tone(freq*1.25, 1.8,'sine',0.030,0.290);
+      tone(freq*1.5,  1.6,'sine',0.016,0.310);
+      break;
+    }
+    case 'N': {  // Cello pizz — bass scale
+      const CELLO_SCALE = [98,110,131,147,165,196];
+      const freq = CELLO_SCALE[zone];
+      tone(freq,   1.1,'triangle',0.090,0.008);
+      tone(freq,   1.4,'sine',    0.040,0.012);
+      tone(freq*2, 0.8,'sine',    0.018,0.010);
+      break;
+    }
+    case 'O': {  // Organ — 5 root chords
+      const ORGAN_ROOTS = [131,165,196,220,261];
+      const f = ORGAN_ROOTS[zone];
+      toneLP(f,   1.6,'square',0.042,0.042,600);
+      toneLP(f*2, 1.6,'square',0.052,0.045,800);
+      toneLP(f*3, 1.4,'square',0.030,0.048,800);
+      break;
+    }
+    case 'P': {  // Warm strings — Y = pitch
+      const STR_FREQS = [196,220,261,294,330];
+      const f = STR_FREQS[zone];
+      tone(f,     2.2,'sine',0.050,0.200);
+      tone(f*1.01,2.2,'sine',0.036,0.210);
+      tone(f*1.5, 2.0,'sine',0.022,0.220);
+      break;
+    }
+  }
+}
+
+// ── Geometry engine ───────────────────────────────────────────────────────────
+const BLUE='#4285F4', RED='#EA4335', YELLOW='#FBBC05', GREEN='#34A853';
+const COLORS=[BLUE,RED,YELLOW,GREEN];
+
+const renderers = {};   // opt -> { canvas, ctx2d, state, render(t,mx,my,active) }
+const activeCards = {}; // opt -> bool (mouse is over)
+let rafId = null;
+
+function initRenderer(card, opt) {
+  const canvas = card.querySelector('canvas');
+  const cx = canvas.getContext('2d');
+  const state = {};
+  let render;
+
+  switch(opt) {
+
+    // A: Piano — ripple waves from mouse
+    case 'A': {
+      state.ripples = [];
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        if (Math.random() < 0.18) state.ripples.push({ x: e.clientX-r.left, y: e.clientY-r.top, r: 0, a: 0.7, c: COLORS[Math.floor(Math.random()*4)] });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        state.ripples = state.ripples.filter(rp => rp.a > 0.01);
+        state.ripples.forEach(rp => {
+          cx.beginPath(); cx.arc(rp.x, rp.y, rp.r, 0, Math.PI*2);
+          cx.strokeStyle = rp.c + Math.round(rp.a*255).toString(16).padStart(2,'0');
+          cx.lineWidth = 1.5; cx.stroke();
+          rp.r += 2.5; rp.a *= 0.93;
+        });
+        if (active && mx >= 0) {
+          cx.beginPath(); cx.arc(mx, my, 6, 0, Math.PI*2);
+          cx.fillStyle = BLUE+'88'; cx.fill();
+        }
+      };
+      break;
+    }
+
+    // B: Harp — vertical strings that pluck
+    case 'B': {
+      state.strings = Array.from({length:9}, (_,i) => ({ phase: 0, amp: 0 }));
+      state.lastMx = -1;
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const mx = e.clientX - r.left;
+        const si = Math.floor(mx / r.width * state.strings.length);
+        if (si >= 0 && si < state.strings.length) {
+          state.strings[si].amp = 14;
+          state.strings[si].phase = 0;
+        }
+        state.lastMx = mx;
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        state.strings.forEach((s, i) => {
+          const x = (i + 0.5) / state.strings.length * w;
+          cx.beginPath();
+          if (s.amp > 0.3) {
+            for (let y = 0; y <= h; y += 3) {
+              const wave = s.amp * Math.sin((y / h) * Math.PI) * Math.sin(s.phase + y * 0.05);
+              if (y === 0) cx.moveTo(x + wave, y);
+              else cx.lineTo(x + wave, y);
+            }
+            s.phase += 0.25; s.amp *= 0.94;
+          } else {
+            cx.moveTo(x, 0); cx.lineTo(x, h);
+          }
+          const alpha = active ? (s.amp > 0.3 ? 0.9 : 0.15) : 0.07;
+          cx.strokeStyle = `rgba(66,133,244,${alpha})`; cx.lineWidth = 1.2; cx.stroke();
+        });
+      };
+      break;
+    }
+
+    // C: Marimba — vertical bars that bounce
+    case 'C': {
+      const N = 7;
+      state.bars = Array.from({length:N}, (_,i) => ({ h: 0, target: 0, c: COLORS[i%4] }));
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const xi = Math.floor((e.clientX-r.left) / r.width * N);
+        state.bars.forEach((b,i) => {
+          const dist = Math.abs(i - xi);
+          b.target = Math.max(b.target, (1 - dist/3) * 0.7);
+        });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        const bw = w/N;
+        state.bars.forEach((b,i) => {
+          b.h += (b.target - b.h) * 0.14;
+          b.target *= 0.88;
+          const bh = b.h * h * 0.65;
+          const alpha = active ? Math.max(0.15, b.h) : 0.06;
+          cx.fillStyle = b.c + Math.round(alpha*255).toString(16).padStart(2,'0');
+          cx.beginPath();
+          cx.roundRect(i*bw+2, h-bh, bw-4, bh, 3);
+          cx.fill();
+        });
+      };
+      break;
+    }
+
+    // D: Wind Chimes — floating particles drift up
+    case 'D': {
+      state.particles = [];
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        if (Math.random() < 0.35) {
+          state.particles.push({ x: e.clientX-r.left, y: e.clientY-r.top, vx:(Math.random()-0.5)*1.2, vy:-1.5-Math.random()*1.5, r:2+Math.random()*3, a:0.8, c:COLORS[Math.floor(Math.random()*4)] });
+        }
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        state.particles = state.particles.filter(p => p.a > 0.02);
+        state.particles.forEach(p => {
+          cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          cx.fillStyle = p.c + Math.round(p.a*255).toString(16).padStart(2,'0');
+          cx.fill(); p.x+=p.vx; p.y+=p.vy; p.a*=0.96; p.r*=0.98;
+        });
+      };
+      break;
+    }
+
+    // E: Vibraphone — pulsing concentric rings from center
+    case 'E': {
+      state.rings = [];
+      state.t = 0;
+      card.addEventListener('mouseenter', () => { state.rings = []; });
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        if (Math.random() < 0.06) state.rings.push({ x:e.clientX-r.left, y:e.clientY-r.top, r:0, a:0.6 });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height; state.t += 0.05;
+        cx.clearRect(0,0,w,h);
+        // ambient pulse from center
+        if (active) {
+          for (let i = 0; i < 3; i++) {
+            const pr = ((state.t * 40 + i * 40) % 120);
+            const pa = (1 - pr/120) * 0.25;
+            cx.beginPath(); cx.arc(w/2, h/2, pr, 0, Math.PI*2);
+            cx.strokeStyle = `rgba(66,133,244,${pa})`; cx.lineWidth=1.5; cx.stroke();
+          }
+        }
+        state.rings = state.rings.filter(r => r.a > 0.01);
+        state.rings.forEach(r => {
+          cx.beginPath(); cx.arc(r.x, r.y, r.r, 0, Math.PI*2);
+          cx.strokeStyle = YELLOW + Math.round(r.a*255).toString(16).padStart(2,'0');
+          cx.lineWidth=1.8; cx.stroke(); r.r+=1.8; r.a*=0.95;
+        });
+      };
+      break;
+    }
+
+    // F: Music Box — sparkle stars near mouse
+    case 'F': {
+      state.stars = [];
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        if (Math.random() < 0.28) {
+          const ang = Math.random()*Math.PI*2, d = Math.random()*30;
+          state.stars.push({ x:e.clientX-r.left+Math.cos(ang)*d, y:e.clientY-r.top+Math.sin(ang)*d, size:1+Math.random()*3, a:1.0, rot:Math.random()*Math.PI, c:COLORS[Math.floor(Math.random()*4)] });
+        }
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        state.stars = state.stars.filter(s => s.a > 0.02);
+        state.stars.forEach(s => {
+          cx.save(); cx.translate(s.x, s.y); cx.rotate(s.rot);
+          cx.globalAlpha = s.a;
+          cx.fillStyle = s.c;
+          // 4-point star
+          cx.beginPath();
+          for (let i=0; i<8; i++) {
+            const r2 = i%2===0 ? s.size : s.size*0.4;
+            const a = (i/8)*Math.PI*2;
+            i===0 ? cx.moveTo(Math.cos(a)*r2, Math.sin(a)*r2) : cx.lineTo(Math.cos(a)*r2, Math.sin(a)*r2);
+          }
+          cx.closePath(); cx.fill();
+          cx.restore();
+          s.a *= 0.94; s.rot += 0.04; s.size *= 0.98;
+        });
+      };
+      break;
+    }
+
+    // G: Guitar — horizontal string that gets plucked
+    case 'G': {
+      state.strings = Array.from({length:4}, (_,i) => ({ y: 0, amp: 0, phase: 0, c: COLORS[i] }));
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const my2 = e.clientY - r.top;
+        state.strings.forEach((s, i) => {
+          const sy = (i+1) / (state.strings.length+1) * r.height;
+          const dist = Math.abs(my2 - sy);
+          if (dist < 28) s.amp = Math.max(s.amp, (1 - dist/28) * 18);
+          s.y = sy;
+        });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        state.strings.forEach(s => {
+          if (!s.y) s.y = h/2;
+          cx.beginPath();
+          for (let x=0; x<=w; x+=3) {
+            const wave = s.amp>0.2 ? s.amp * Math.sin((x/w)*Math.PI) * Math.sin(s.phase + x*0.04) : 0;
+            x===0 ? cx.moveTo(x, s.y+wave) : cx.lineTo(x, s.y+wave);
+          }
+          const alpha = active ? (s.amp>0.2 ? 0.85 : 0.18) : 0.08;
+          cx.strokeStyle = s.c + Math.round(alpha*255).toString(16).padStart(2,'0');
+          cx.lineWidth = 1.5; cx.stroke();
+          if (s.amp > 0.2) { s.phase += 0.22; s.amp *= 0.93; }
+        });
+      };
+      break;
+    }
+
+    // H: Crystal Bowl — slow expanding rings from mouse
+    case 'H': {
+      state.rings = [];
+      state.t = 0;
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        if (Math.random() < 0.04) state.rings.push({ x:e.clientX-r.left, y:e.clientY-r.top, r:0, a:0.5 });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height; state.t+=0.018;
+        cx.clearRect(0,0,w,h);
+        // slow ambient glow at center
+        if (active) {
+          const grd = cx.createRadialGradient(w/2,h/2,0,w/2,h/2,60+Math.sin(state.t)*12);
+          grd.addColorStop(0,'rgba(100,60,255,0.12)'); grd.addColorStop(1,'rgba(0,0,0,0)');
+          cx.fillStyle=grd; cx.fillRect(0,0,w,h);
+        }
+        state.rings = state.rings.filter(r=>r.a>0.005);
+        state.rings.forEach(r => {
+          cx.beginPath(); cx.arc(r.x,r.y,r.r,0,Math.PI*2);
+          cx.strokeStyle=`rgba(160,100,255,${r.a})`; cx.lineWidth=2; cx.stroke();
+          r.r+=0.8; r.a*=0.985;
+        });
+      };
+      break;
+    }
+
+    // I: Xylophone — colored bars + bouncing dots
+    case 'I': {
+      const N=5;
+      state.bars=[]; state.dots=[];
+      state.bars = Array.from({length:N},(_,i)=>({ h:0, c:COLORS[i%4] }));
+      card.addEventListener('mousemove', e => {
+        const r=card.getBoundingClientRect();
+        const xi=Math.floor((e.clientX-r.left)/r.width*N);
+        if(xi>=0&&xi<N) {
+          state.bars[xi].h=1;
+          state.dots.push({ x:(xi+0.5)/N*r.width, y:r.height, vy:-8-Math.random()*5, a:1, c:state.bars[xi].c });
+        }
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        const bw=w/N;
+        state.bars.forEach((b,i)=>{
+          b.h*=0.85;
+          const bh=b.h*h*0.7;
+          cx.fillStyle=b.c+(active?'55':'22');
+          cx.beginPath(); cx.roundRect(i*bw+3,h-bh,bw-6,bh,3); cx.fill();
+        });
+        state.dots=state.dots.filter(d=>d.a>0.02);
+        state.dots.forEach(d=>{
+          cx.beginPath(); cx.arc(d.x,d.y,3,0,Math.PI*2);
+          cx.fillStyle=d.c+Math.round(d.a*255).toString(16).padStart(2,'0');
+          cx.fill(); d.y+=d.vy; d.vy+=0.6; d.a*=0.93;
+        });
+      };
+      break;
+    }
+
+    // J: Bell Tower — large expanding rings
+    case 'J': {
+      state.rings=[];
+      card.addEventListener('mouseenter', e => {
+        const r=card.getBoundingClientRect();
+        state.rings.push({x:r.width/2, y:r.height/2, r:8, a:0.8, w:2.5, c:YELLOW});
+        setTimeout(()=>state.rings.push({x:r.width/2,y:r.height/2,r:8,a:0.6,w:2,c:COLORS[0]}),120);
+      });
+      card.addEventListener('mousemove', e => {
+        const r=card.getBoundingClientRect();
+        if(Math.random()<0.04) state.rings.push({x:e.clientX-r.left, y:e.clientY-r.top, r:4, a:0.55, w:1.5, c:COLORS[Math.floor(Math.random()*4)]});
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        state.rings=state.rings.filter(r=>r.a>0.005);
+        state.rings.forEach(r=>{
+          cx.beginPath(); cx.arc(r.x,r.y,r.r,0,Math.PI*2);
+          cx.strokeStyle=r.c+Math.round(r.a*255).toString(16).padStart(2,'0');
+          cx.lineWidth=r.w; cx.stroke(); r.r+=1.2; r.a*=0.972; r.w*=0.99;
+        });
+      };
+      break;
+    }
+
+    // K: Synth Arp — grid of dots lighting up from mouse
+    case 'K': {
+      const COLS=10, ROWS=5;
+      state.grid=Array.from({length:ROWS},()=>Array.from({length:COLS},()=>({a:0})));
+      state.wave=0;
+      card.addEventListener('mousemove', e => {
+        const r=card.getBoundingClientRect();
+        const xi=Math.floor((e.clientX-r.left)/r.width*COLS);
+        const yi=Math.floor((e.clientY-r.top)/r.height*ROWS);
+        state.grid.forEach((row,ry)=>row.forEach((cell,cx2)=>{
+          const d=Math.sqrt((cx2-xi)**2+(ry-yi)**2);
+          cell.a=Math.max(cell.a, Math.max(0,(1-d/4)));
+        }));
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height;
+        cx.clearRect(0,0,w,h);
+        const cw=w/COLS, ch=h/ROWS;
+        state.grid.forEach((row,ry)=>row.forEach((cell,xi)=>{
+          cell.a*=0.90;
+          const alpha = (active ? cell.a : cell.a*0.3) + (active ? 0.06 : 0.02);
+          cx.beginPath(); cx.arc(xi*cw+cw/2, ry*ch+ch/2, 2.5, 0, Math.PI*2);
+          const col = COLORS[(xi+ry)%4];
+          cx.fillStyle=col+Math.round(Math.min(1,alpha)*255).toString(16).padStart(2,'0');
+          cx.fill();
+        }));
+      };
+      break;
+    }
+
+    // L: Flute — flowing bezier breath curves
+    case 'L': {
+      state.curves=[];
+      state.t=0;
+      card.addEventListener('mousemove', e => {
+        const r=card.getBoundingClientRect();
+        if(Math.random()<0.15) state.curves.push({ y:e.clientY-r.top, phase:Math.random()*Math.PI*2, amp:12+Math.random()*18, a:0.55, spd:0.8+Math.random()*0.6, c:COLORS[Math.floor(Math.random()*4)] });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height; state.t+=0.04;
+        cx.clearRect(0,0,w,h);
+        state.curves=state.curves.filter(c=>c.a>0.02);
+        state.curves.forEach(cv=>{
+          cx.beginPath();
+          for(let x=0;x<=w;x+=4){
+            const y=cv.y + cv.amp*Math.sin(x/w*Math.PI*3 + cv.phase + state.t*cv.spd);
+            x===0?cx.moveTo(x,y):cx.lineTo(x,y);
+          }
+          cx.strokeStyle=cv.c+Math.round(cv.a*255).toString(16).padStart(2,'0');
+          cx.lineWidth=1.5; cx.stroke();
+          cv.a*=0.97; cv.phase+=0.03;
+        });
+      };
+      break;
+    }
+
+    // M: Soft Pad — translucent orbs slowly blooming from mouse
+    case 'M': {
+      state.orbs = []; state.t = 0;
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        if (Math.random() < 0.07) state.orbs.push({ x:e.clientX-r.left, y:e.clientY-r.top, r:0, a:0.35, c:COLORS[Math.floor(Math.random()*4)] });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height; state.t+=0.012;
+        cx.clearRect(0,0,w,h);
+        if (active && mx>=0) {
+          const grd=cx.createRadialGradient(mx,my,0,mx,my,80+Math.sin(state.t)*10);
+          grd.addColorStop(0,'rgba(66,133,244,0.10)'); grd.addColorStop(1,'rgba(0,0,0,0)');
+          cx.fillStyle=grd; cx.fillRect(0,0,w,h);
+        }
+        state.orbs=state.orbs.filter(o=>o.a>0.005);
+        state.orbs.forEach(o=>{
+          const grd=cx.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);
+          grd.addColorStop(0,o.c+Math.round(o.a*255).toString(16).padStart(2,'0'));
+          grd.addColorStop(1,'rgba(0,0,0,0)');
+          cx.fillStyle=grd; cx.beginPath(); cx.arc(o.x,o.y,o.r,0,Math.PI*2); cx.fill();
+          o.r+=1.4; o.a*=0.978;
+        });
+      };
+      break;
+    }
+
+    // N: Cello Pizzicato — deep resonant wave from bottom
+    case 'N': {
+      state.waves=[]; state.t=0;
+      card.addEventListener('mousemove', e => {
+        const r=card.getBoundingClientRect();
+        if (Math.random()<0.12) state.waves.push({ y:e.clientY-r.top, amp:20+Math.random()*16, phase:Math.random()*Math.PI*2, a:0.7, freq:0.018+Math.random()*0.010, c:COLORS[Math.floor(Math.random()*4)] });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height; state.t+=0.03;
+        cx.clearRect(0,0,w,h);
+        state.waves=state.waves.filter(wv=>wv.a>0.02);
+        state.waves.forEach(wv=>{
+          cx.beginPath();
+          for(let x=0;x<=w;x+=3){
+            const y=wv.y+wv.amp*Math.sin(x*wv.freq+wv.phase+state.t);
+            x===0?cx.moveTo(x,y):cx.lineTo(x,y);
+          }
+          cx.strokeStyle=wv.c+Math.round(wv.a*255).toString(16).padStart(2,'0');
+          cx.lineWidth=2; cx.stroke(); wv.a*=0.975; wv.amp*=0.995;
+        });
+      };
+      break;
+    }
+
+    // O: Organ — glowing vertical pipe columns
+    case 'O': {
+      const NCOLS=7;
+      state.cols=Array.from({length:NCOLS},(_,i)=>({glow:0,c:COLORS[i%4]})); state.t=0;
+      card.addEventListener('mousemove', e => {
+        const r=card.getBoundingClientRect();
+        const xi=Math.floor((e.clientX-r.left)/r.width*NCOLS);
+        state.cols.forEach((col,i)=>{ const d=Math.abs(i-xi); col.glow=Math.max(col.glow,(1-d/3)*0.9); });
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height; state.t+=0.04;
+        cx.clearRect(0,0,w,h);
+        const cw=w/NCOLS;
+        state.cols.forEach((col,i)=>{
+          col.glow*=0.94;
+          const alpha=(active?col.glow:col.glow*0.4)+0.04;
+          const grd=cx.createLinearGradient(i*cw,h,i*cw,0);
+          grd.addColorStop(0,col.c+Math.round(Math.min(1,alpha*1.5)*255).toString(16).padStart(2,'0'));
+          grd.addColorStop(1,'rgba(0,0,0,0)');
+          cx.fillStyle=grd; cx.fillRect(i*cw+2,0,cw-4,h);
+        });
+      };
+      break;
+    }
+
+    // P: Warm Strings — multiple silk-like layered curves
+    case 'P': {
+      state.silks=[]; state.t=0;
+      card.addEventListener('mousemove', e => {
+        const r=card.getBoundingClientRect();
+        if (Math.random()<0.10) {
+          const yBase=e.clientY-r.top;
+          for(let i=0;i<3;i++) state.silks.push({ y:yBase+i*8-8, amp:8+Math.random()*10, phase:Math.random()*Math.PI*2, a:0.45-i*0.08, spd:0.4+Math.random()*0.3, c:COLORS[i%4] });
+        }
+      });
+      render = (t, mx, my, active) => {
+        const w=canvas.width, h=canvas.height; state.t+=0.025;
+        cx.clearRect(0,0,w,h);
+        state.silks=state.silks.filter(s=>s.a>0.015);
+        state.silks.forEach(s=>{
+          cx.beginPath();
+          for(let x=0;x<=w;x+=4){
+            const y=s.y+s.amp*Math.sin(x/w*Math.PI*2+s.phase+state.t*s.spd);
+            x===0?cx.moveTo(x,y):cx.lineTo(x,y);
+          }
+          cx.strokeStyle=s.c+Math.round(s.a*255).toString(16).padStart(2,'0');
+          cx.lineWidth=1.8; cx.stroke(); s.a*=0.978; s.phase+=0.015;
+        });
+      };
+      break;
+    }
+  }
+
+  return { canvas, cx, state, render };
+}
+
+// ── Ripple ────────────────────────────────────────────────────────────────────
+function addRipple(card, e) {
+  const r=card.getBoundingClientRect(), size=Math.max(r.width,r.height);
+  const el=document.createElement('div'); el.className='ripple';
+  el.style.width=el.style.height=size+'px';
+  el.style.left=(e.clientX-r.left-size/2)+'px'; el.style.top=(e.clientY-r.top-size/2)+'px';
+  card.appendChild(el); setTimeout(()=>el.remove(),600);
+}
+
+// ── Init all cards ────────────────────────────────────────────────────────────
+document.querySelectorAll('.card').forEach(card => {
+  const opt = card.dataset.option;
+
+  // Size canvas to card
+  const canvas = card.querySelector('canvas');
+  const ro = new ResizeObserver(() => {
+    canvas.width = card.offsetWidth;
+    canvas.height = card.offsetHeight;
+  });
+  ro.observe(card);
+
+  const renderer = initRenderer(card, opt);
+  renderers[opt] = renderer;
+
+  card.addEventListener('mouseenter', () => {
+    activeCards[opt] = true;
+    zoneStates[opt].lastZone = -1;
+    if (!unlocked) return;
+    if (opt === 'D') return;
+    soundFns[opt]?.();
+  });
+  card.addEventListener('mouseleave', () => { activeCards[opt] = false; });
+
+  card.addEventListener('mousemove', e => {
+    if (!unlocked) return;
+    const now = Date.now();
+    const zs = zoneStates[opt];
+    if (now - zs.lastTime < zs.throttle) return;
+    const r = card.getBoundingClientRect();
+    const xR = (e.clientX - r.left) / r.width;
+    const yR = (e.clientY - r.top) / r.height;
+    const zone = computeZone(opt, xR, yR);
+    if (zone !== zs.lastZone) {
+      playZoneSound(opt, xR, yR, zone);
+      zs.lastZone = zone;
+      zs.lastTime = now;
+    }
+  });
+
+  card.addEventListener('click', e => {
+    unlock(); addRipple(card, e);
+    if (opt==='D') playChime(PENTA[3]); else { soundFns[opt]?.(); }
+    document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
+    card.classList.add('active');
+  });
+});
+
+// ── Global animation loop ─────────────────────────────────────────────────────
+function loop(t) {
+  rafId = requestAnimationFrame(loop);
+  document.querySelectorAll('.card').forEach(card => {
+    const opt = card.dataset.option;
+    const rdr = renderers[opt];
+    if (!rdr) return;
+    const active = !!activeCards[opt];
+    // get mouse pos relative to card
+    rdr.render(t, rdr._mx ?? -1, rdr._my ?? -1, active);
+  });
+}
+
+// Track mouse per card for render
+document.querySelectorAll('.card').forEach(card => {
+  const opt = card.dataset.option;
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    if (renderers[opt]) { renderers[opt]._mx = e.clientX-r.left; renderers[opt]._my = e.clientY-r.top; }
+  });
+  card.addEventListener('mouseleave', () => {
+    if (renderers[opt]) { renderers[opt]._mx = -1; renderers[opt]._my = -1; }
+  });
+});
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

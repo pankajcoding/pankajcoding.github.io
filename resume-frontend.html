@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pankaj Kumar - Resume</title>
+<meta name="description" content="If your app can be dark theme, why can't your resume be? Interactive resume with dark, light, and terminal themes.">
+<meta property="og:title" content="Pankaj Kumar — Software Engineer @ Google">
+<meta property="og:description" content="Pankaj Kumar — Software Engineer at Google, Assured Workloads. Interactive resume with dark, light &amp; terminal themes. Switch modes, pick a palette.">
+<meta property="og:url" content="https://pankajcoding.github.io/resume.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://pankajcoding.github.io/images/avatar.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pankaj Kumar — Software Engineer @ Google">
+<meta name="twitter:description" content="Pankaj Kumar — Software Engineer at Google, Assured Workloads. Interactive resume with dark, light &amp; terminal themes.">
+<meta name="twitter:image" content="https://pankajcoding.github.io/images/avatar.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@page{size:A4;margin:0}
+@media print{@page{margin:12mm 14mm 12mm}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:var(--pb)!important}.tb{display:none!important}.pg{box-shadow:none!important;margin:0!important;padding:0!important}.jh,.jx{page-break-inside:avoid;break-after:avoid-page}.jl p{page-break-inside:avoid}.st{break-after:avoid-page}.es{font-size:15px}}
+:root{--a:#1a56db;--h:#111;--b:#333;--m:#666;--l:#5e5e5e;--ln:#e0e0e0;--hl:#1a56db;--bl:#1a56db;--cb:#f7f9ff;--cbd:#1a56db;--ct:#1a56db;--pb:#fff;--sp:#ccc}
+body{font-family:'IBM Plex Sans',sans-serif;background:#bbb;color:var(--b);line-height:1.5;transition:background 0.35s ease}
+.pg,.pg *{transition:background 0.35s ease,color 0.35s ease,border-color 0.35s ease,box-shadow 0.35s ease}
+.tb{position:fixed;top:0;left:0;right:0;background:rgba(8,8,10,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.06);padding:7px 20px;display:flex;align-items:center;justify-content:center;gap:14px;z-index:100;box-shadow:0 1px 0 rgba(255,255,255,0.03),0 4px 24px rgba(0,0,0,.4);flex-wrap:wrap}
+.tg{display:flex;align-items:center;gap:8px}
+.tl{color:#777;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.mt{display:flex;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:2px;gap:2px}
+.mb{padding:4px 11px;background:0 0;color:#666;border:none;border-radius:6px;font-family:'IBM Plex Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all .18s ease;display:flex;align-items:center;gap:5px}
+.mb:hover{color:#aaa}
+.mb.on{background:rgba(255,255,255,0.13);color:#eee;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.cp{display:flex;align-items:center;gap:4px}
+.cb{display:flex;align-items:center;gap:5px;padding:4px 9px 4px 7px;border:1px solid rgba(255,255,255,0.1);border-radius:6px;background:0 0;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;transition:all .15s ease}
+.cb:hover{border-color:rgba(255,255,255,0.25);background:rgba(255,255,255,0.07)}
+.cb.on{border-color:rgba(255,255,255,0.4);background:rgba(255,255,255,0.12)}
+.cd{width:10px;height:10px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.cl{font-size:10px;font-weight:600;color:#777;letter-spacing:.3px;transition:color .15s}
+.cb:hover .cl{color:#bbb}
+.cb.on .cl{color:#eee}
+.bs{width:1px;height:20px;background:rgba(255,255,255,0.12)}
+.pb{padding:5px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;background:rgba(255,255,255,0.06);color:#777;font-family:'IBM Plex Sans',sans-serif;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.8px;text-transform:uppercase;transition:all .18s ease;display:flex;align-items:center;gap:6px}
+.pb:hover{background:rgba(255,255,255,0.14);color:#eee;border-color:rgba(255,255,255,0.28)}
+.pg{width:210mm;min-height:297mm;margin:52px auto 20px;background:var(--pb);padding:32px 40px 30px;box-shadow:0 6px 32px rgba(0,0,0,.22),0 1px 4px rgba(0,0,0,.10)}
+.hd{text-align:center;margin-bottom:2px}
+.nm{font-family:'DM Serif Display',serif;font-size:28px;font-weight:400;color:var(--h);letter-spacing:.5px}
+.cr{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--m);flex-wrap:wrap;letter-spacing:.3px}
+.cr .sp{color:var(--sp)}
+.cr a{color:var(--a);text-decoration:none;font-weight:500}.pli{display:inline-block;vertical-align:middle;margin-right:3px;margin-bottom:1px}.pli path{stroke-dasharray:70}.pli polyline{stroke-dasharray:20}.pli line{stroke-dasharray:25}.cr a:hover .pli path{animation:drw-p .8s ease-in-out both}.cr a:hover .pli polyline{animation:drw-q .35s ease-in-out .8s both}.cr a:hover .pli line{animation:drw-l .4s ease-in-out 1.15s both}@keyframes drw-p{from{stroke-dashoffset:70}to{stroke-dashoffset:0}}@keyframes drw-q{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}@keyframes drw-l{from{stroke-dashoffset:25}to{stroke-dashoffset:0}}
+.hl{height:1px;background:var(--hl);margin-top:10px;margin-bottom:12px;opacity:.6}
+.sm{font-size:13px;font-weight:400;color:var(--b);line-height:1.7;margin-bottom:14px}
+.dl{height:1px;background:var(--ln);margin:6px 0;opacity:.5}
+.st{font-size:14.5px;font-weight:700;color:var(--a);margin-top:4px;margin-bottom:9px;display:flex;align-items:center;gap:10px}
+.st::after{content:'';flex:1;height:1px;background:var(--ln);opacity:.6}
+.jb{margin-bottom:14px}
+.jh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.jc{font-size:13px;font-weight:600;color:var(--h);letter-spacing:.1px}
+.jc span{font-weight:500;color:var(--b)}
+.jd{font-size:11.5px;font-weight:300;color:var(--l);white-space:nowrap;letter-spacing:.2px}
+.jx{font-size:12.5px;font-weight:400;color:var(--ct);line-height:1.6;margin-bottom:6px;padding:5px 10px;background:var(--cb);border:1px solid color-mix(in srgb,var(--a) 18%,transparent);border-radius:7px}
+.jl p{font-size:12.5px;color:var(--b);line-height:1.6;margin-bottom:4px;padding-left:14px;position:relative}
+.jl p::before{content:'';position:absolute;left:2px;top:7px;width:3.5px;height:3.5px;border-radius:50%;background:var(--bl);opacity:.7}
+.jl strong{font-weight:700;color:var(--h)}
+.sr{font-size:12.5px;color:var(--b);line-height:1.6;margin-bottom:3px}
+.sr strong{font-weight:600;color:var(--h)}
+.er{display:flex;justify-content:space-between;align-items:baseline}
+.es{font-size:14px;font-weight:600;color:var(--h)}
+.ey{font-size:11.5px;font-weight:300;color:var(--l)}
+.ed{font-size:12.5px;color:var(--m);margin-bottom:4px}
+.rc{font-size:12.5px;color:var(--b);line-height:1.7;letter-spacing:.1px}
+.rc strong{font-weight:600;color:var(--h)}
+.ph{display:flex;justify-content:space-between;align-items:baseline}
+.pn{font-size:13px;font-weight:600;color:var(--h)}
+.pd2{font-size:11.5px;font-weight:300;color:var(--l)}
+.pdc{font-size:12.5px;color:var(--b);line-height:1.6;padding-left:14px;position:relative;margin-top:2px}
+.pdc::before{content:'';position:absolute;left:2px;top:7px;width:3.5px;height:3.5px;border-radius:50%;background:var(--bl);opacity:.7}
+/* ── Terminal mode ── */
+body.tm-mode{font-family:'IBM Plex Mono',monospace}
+body.tm-mode::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px)}
+body.tm-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.72) 100%)}
+body.tm-mode .pg{box-shadow:0 0 0 1px var(--tm-glow,rgba(0,255,65,.28)),0 0 48px var(--tm-glow,rgba(0,255,65,.1))!important;border:1px solid var(--a)}
+body.tm-mode .nm{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:700;letter-spacing:.07em;text-shadow:0 0 20px var(--tm-glow,rgba(0,255,65,.5)),0 0 40px var(--tm-glow,rgba(0,255,65,.2))}
+body.tm-mode .st::before{content:'> ';opacity:.45;font-weight:400}
+body.tm-mode .jx{border-style:dashed;border-radius:4px}
+body.tm-mode .jl p::before,body.tm-mode .pdc::before{background:var(--bl)}
+body.tm-mode .cr a{color:var(--a)}
+body.tm-mode .hl{opacity:1}
+body.tm-mode ::selection{background:var(--a);color:var(--pb)}
+body.demo-mode .tb{display:none!important}body.tm-mode .nm::after{content:'█';margin-left:5px;font-size:.8em;color:var(--a);animation:tm-blink 1s step-end infinite;vertical-align:middle}
+@keyframes tm-blink{0%,100%{opacity:1}50%{opacity:0}}
+#boot-overlay{position:fixed;inset:0;z-index:99999;background:var(--pb,#020c02);font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.9;color:var(--a,#00ff41);padding:20px;display:none;flex-direction:column;justify-content:center;align-items:center}
+#boot-lines{width:100%;max-width:540px}
+</style>
+</head>
+<body>
+<div id="boot-overlay"><div id="boot-lines"></div></div>
+<div class="tb">
+<div class="tg"><span class="tl">Mode</span>
+<div class="mt">
+<button class="mb on" data-mode="light" onclick="sM('light')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>Light</button>
+<button class="mb" data-mode="dark" onclick="sM('dark')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>
+<button class="mb" data-mode="terminal" onclick="sM('terminal')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Terminal</button>
+</div></div>
+<div class="bs" id="colorsep"></div>
+<div class="tg" id="colorgroup"><span class="tl">Color</span><div class="cp" id="cp"></div></div>
+<div class="bs"></div>
+<button class="pb" onclick="window.print()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print</button></div>
+
+<div class="pg">
+<div class="hd">
+<div class="nm">Pankaj Kumar</div>
+<div class="cr"><span>Bengaluru, India</span><span class="sp">&#183;</span><span>+91 9647928659</span><span class="sp">&#183;</span><a href="mailto:pankajgoogl@gmail.com">pankajgoogl@gmail.com</a><span class="sp">&#183;</span><a href="https://pankajcoding.github.io/" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="pli"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>pankajcoding.github.io</a><span class="sp">&#183;</span><a href="https://www.linkedin.com/in/pankaj-kumar-linked/" target="_blank">LinkedIn</a></div>
+</div>
+<div class="hl"></div>
+<div class="sm">Frontend engineer with 6+ years building enterprise-scale web platforms used by 1,000+ banks and merchants in 50+ countries. Drove a 75% page load improvement (LCP 5.2s → 1.2s) on a $500M-revenue product, architected a microfrontend migration with Webpack Module Federation, and shipped WCAG 2.2 AA accessible UIs. Currently a Software Engineer at Google. Passionate about performance, reusable component architecture, and user-facing experiences at scale.</div>
+
+<div class="dl"></div>
+<div class="st">Experience</div>
+
+<div class="jb">
+<div class="jh"><div class="jc">Google <span>| Software Engineer</span></div><div class="jd">Jun 2026 - Present | Bengaluru, India</div></div>
+<div class="jx">Assured Workloads - Google Cloud's compliance framework enabling regulated customers to run workloads under specific regulatory, sovereignty, and security controls.</div>
+<div class="jl">
+<p><strong>Led latency scaling of compliance-monitoring pages</strong> for Google Cloud Assured Workloads orgs with 1.5M+ violation records. Traced bottlenecks across Angular, GraphQL, Java and Spanner, and shipped 9 flag-guarded fixes that cut page load from 29s to 4s.</p>
+<p><strong>Rewrote the core Spanner aggregation query</strong>, cutting median latency 23&#215; (25.6s &#8594; 1.1s) at 1M+ rows. Replaced 31 per-day chart queries with one range query (98% less database work) and moved per-row counting into Spanner (4.5s &#8594; 0.25s). Built a parity toolkit that caught a 13-16&#215; query-planner regression before rollout.</p>
+<p><strong>Delivered compliance-console features end to end</strong> (split violation counts with deep links to filtered views, framework release filtering) across Angular, GraphQL, Java and API protos, behind feature flags. Authored 4 design docs covering latency, notifications, telemetry and ETL.</p>
+</div></div>
+
+<div class="jb">
+<div class="jh"><div class="jc">Mastercard <span>| Senior Software Engineer</span></div><div class="jd">Mar 2024 - Jun 2026 | Pune, India</div></div>
+<div class="jx">Operational Reports - Mastercard's flagship reporting platform used by 1,000+ banks and merchants in 50+ countries to access transaction data, settlement reports, and financial reconciliation. Serves up to 10M line-item reports per cycle, driving $500M+ in annual revenue.</div>
+<div class="jl">
+<p><strong>Owned the frontend architecture</strong> for the OR platform end-to-end. Designed and shipped major features including one-click report checkout, advanced catalog search with filters, and WCAG 2.2 AA accessibility compliance - directly improving daily workflows for thousands of enterprise users.</p>
+<p><strong>Drove a 75% page load improvement</strong> (Largest Contentful Paint from 5.2s to 1.2s) by profiling critical rendering bottlenecks and implementing a layered optimization strategy: Brotli compression, route-level code splitting, lazy loading of below-fold modules, image format migration, and edge caching.</p>
+<p><strong>Architected migration to microfrontend architecture</strong> using Webpack Module Federation, decomposing a monolithic React app into independently deployable modules. Reduced CI/CD build times from 8+ minutes to under 90 seconds and enabled parallel team development across 3 squads.</p>
+<p><strong>Built and maintained a reusable React component library</strong> of 60+ components adopted by 5+ teams across Mastercard, standardizing UI patterns across the platform and accelerating feature delivery.</p>
+<p><strong>Designed and shipped an AI-powered support chatbot</strong> (Angular, Python, Hugging Face LLMs) enabling natural-language queries on reconciliation data. Reduced L1 support tickets by ~30% by enabling self-service for the top 15 most-asked queries.</p>
+<p><strong>Built the product's first analytics dashboard</strong> (React + Spring Boot + Chart.js) tracking feature adoption rates, search query patterns, and customer journeys. Insights contributed to a 20% year-over-year revenue increase.</p>
+<p><strong>Implemented OTP-based authentication</strong> with Spring Boot Security and JWT token rotation, replacing legacy session-based auth for enterprise clients handling PCI-sensitive financial data across 50+ countries.</p>
+<p><strong>Mentored 10-12 junior engineers and interns</strong> through structured bootcamps on React, JavaScript, and frontend performance. Established weekly code review culture that improved PR quality and reduced production bugs. Introduced component and E2E testing standards (Jest, React Testing Library, Cypress), raising coverage from ~40% to 80%+.</p>
+</div></div>
+
+<div class="jb">
+<div class="jh"><div class="jc">Mastercard <span>| Software Engineer 2</span></div><div class="jd">Aug 2020 - Mar 2024 | Pune, India</div></div>
+<div class="jx">Worked across Operational Reports (enterprise transaction reporting) and internal developer platforms (tooling to accelerate report onboarding, testing, and compliance).</div>
+<div class="jl">
+<p><strong>Designed and built an internal report onboarding tool</strong> (React + Spring Boot) automating configuration, validation, and deployment. Replaced 2-3 week manual process with a 2-day workflow. Saves 600+ engineering hours annually.</p>
+<p><strong>Contributed to the core reporting engine</strong> rendering up to 10 million line items per report. Optimized client-side pagination, virtual scrolling, and data chunking for a platform generating $500M+ in annual revenue.</p>
+<p><strong>Won Mastercard's company-wide hackathon</strong> building Index Hub - a self-service marketing insights platform. Built in 48 hours, later championed by leadership for productionization.</p>
+<p><strong>Integrated GraphQL alongside REST APIs</strong> for selective data fetching, reducing average API payload size by 40% and improving dashboard load times.</p>
+<p><strong>Led PCI DSS certification</strong> and drove architecture redesign for Indian data localization (RBI mandate), enabling Mastercard to onboard Indian banks as OR customers for the first time.</p>
+</div></div>
+
+<div class="p2">
+<div class="st">Education</div>
+<div class="er"><div class="es">Indian Institute of Technology (IIT) Kharagpur</div><div class="ey">2020</div></div>
+<div class="ed">M.Tech + B.Tech (Hons.) Dual Degree, Computer Science &amp; Engineering</div>
+
+<div class="dl"></div>
+<div class="st">Technical Skills</div>
+<div class="sr"><strong>Languages:</strong> JavaScript (ES6+), TypeScript, HTML, CSS, Python, Java</div>
+<div class="sr"><strong>Frontend:</strong> React, Redux, Angular, TypeScript, Module Federation, TailwindCSS, Webpack, Vite, Chart.js</div>
+<div class="sr"><strong>Backend:</strong> Node.js, Express.js, Spring Boot, GraphQL, REST APIs, JWT/OAuth</div>
+<div class="sr"><strong>Data &amp; Tools:</strong> MySQL, MongoDB, Git, CI/CD pipelines</div>
+<div class="sr"><strong>Testing &amp; Quality:</strong> Jest, React Testing Library, Cypress, ESLint, Lighthouse</div>
+<div class="sr"><strong>Expertise:</strong> Web performance (Core Web Vitals, profiling, monitoring), microfrontend architecture, reusable component libraries &amp; design systems, accessible UI (WCAG 2.2), AI-powered tools</div>
+
+<div class="dl"></div>
+<div class="st">Projects</div>
+<div class="jb">
+<div class="ph"><div class="pn"><a href="https://pankajcoding.github.io/tracker" target="_blank" style="color:inherit;text-decoration:none">Deep Work Tracker <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--a)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-bottom:1px"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a></div><div class="pd2">2026</div></div>
+<div class="pdc">Built and actively use a full-stack deep work tracker (React, Firebase, Chart.js) that helps identify peak productivity patterns through focus heatmaps, distraction rankings, and session analytics. Features Pomodoro/stopwatch modes, real-time cross-device sync via Firebase, and Picture-in-Picture API for seamless background tracking.</div>
+</div>
+
+<div class="jb">
+<div class="ph"><div class="pn">Code Helper | VS Code Extension</div><div class="pd2">Jun – Jul 2024</div></div>
+<div class="pdc">Identified developers spending 30+ minutes per feature on component documentation lookup. Built a VS Code extension with IntelliSense auto-complete and drag-and-drop code generation. TypeScript, React, VS Code API. Adopted by multiple teams, reducing component integration time by ~60%.</div>
+</div>
+
+<div class="dl"></div>
+<div class="st">Recognition</div>
+<div class="rc"><strong>KVPY National Research Fellow</strong> &#183; <strong>Mastercard Sandbox Challenge Winner</strong> &#183; <strong>Mastercard D&amp;S Hackathon Winner</strong> &#183; <strong>Operational Insights Innovation Award</strong></div>
+</div>
+</div>
+
+<script>
+var T={
+light:{
+  blue:    {l:'Blue',   d:'#1a56db',a:'#1a56db',cb:'#f7f9ff',ct:'#1a56db',pb:'#fff',h:'#111',b:'#333',m:'#666',li:'#5e5e5e',ln:'#e0e0e0',sp:'#ccc'},
+  violet:  {l:'Violet', d:'#7c3aed',a:'#7c3aed',cb:'#f5f3ff',ct:'#6d28d9',pb:'#fff',h:'#111',b:'#333',m:'#666',li:'#5e5e5e',ln:'#e0e0e0',sp:'#ccc'},
+  rose:    {l:'Rose',   d:'#9f1239',a:'#9f1239',cb:'#fff1f2',ct:'#881337',pb:'#fff',h:'#111',b:'#333',m:'#666',li:'#5e5e5e',ln:'#e0e0e0',sp:'#ccc'},
+  gold:    {l:'Gold',   d:'#b45309',a:'#92400e',cb:'#fff8f0',ct:'#c2410c',pb:'#fff',h:'#111',b:'#333',m:'#666',li:'#5e5e5e',ln:'#e0e0e0',sp:'#ccc'},
+  emerald: {l:'Emerald',d:'#059669',a:'#059669',cb:'#ecfdf5',ct:'#047857',pb:'#fff',h:'#111',b:'#333',m:'#666',li:'#5e5e5e',ln:'#e0e0e0',sp:'#ccc'},
+  carbon:  {l:'Carbon', d:'#111',   a:'#111',   cb:'#f2f2f2',ct:'#333',   pb:'#fff',h:'#000',b:'#111',m:'#555',li:'#5e5e5e',ln:'#ddd',   sp:'#ccc'}
+},
+dark:{
+  blue:    {l:'Blue',   d:'#4d8af0',a:'#3b7de8',cb:'#080d1a', ct:'#6b9cf7',pb:'#040810',h:'#e8f0fe',b:'#b0c8e8',m:'#6878a8',li:'#485878',ln:'#0e1828',sp:'#1a2840'},
+  violet:  {l:'Violet', d:'#9a85c4',a:'#604890',cb:'#0e0a14', ct:'#9a88c8',pb:'#080610',h:'#ede8f8',b:'#c0b8d8',m:'#8a88a8',li:'#6a6888',ln:'#121018',sp:'#1a1828'},
+  rose:    {l:'Rose',   d:'#e05c8a',a:'#c04878',cb:'#180810', ct:'#cc6080',pb:'#0c0608',h:'#f8e8ee',b:'#d0b8c0',m:'#907080',li:'#705060',ln:'#1e0e16',sp:'#2a1820'},
+  gold:    {l:'Gold',   d:'#c9952a',a:'#a07828',cb:'#120e04', ct:'#b88030',pb:'#080602',h:'#f5eedc',b:'#c8b890',m:'#907850',li:'#706040',ln:'#181408',sp:'#242010'},
+  emerald: {l:'Emerald',d:'#34b87a',a:'#259960',cb:'#030f09', ct:'#40c885',pb:'#020805',h:'#e0f8ee',b:'#a0d0b8',m:'#508868',li:'#387050',ln:'#081810',sp:'#102818'},
+  carbon:  {l:'Carbon', d:'#fff',   a:'#fff',   cb:'#111111',ct:'#ccc',   pb:'#000',h:'#fff',b:'#eeeeee',m:'#aaaaaa',li:'#777777',ln:'#222222',sp:'#333333'}
+},
+terminal:{
+  green:   {l:'Green',  d:'#00ff41',a:'#00cc33',cb:'#041a06', ct:'#00ff41',pb:'#020c02',h:'#00ff41',b:'#00cc33',m:'#008a1e',li:'#005e16',ln:'rgba(0,255,65,0.2)',  sp:'rgba(0,255,65,0.25)',  gw:'rgba(0,255,65,0.45)'}
+}};
+var XMAP={light:{carbon:'carbon',gold:'gold',blue:'blue',emerald:'emerald',rose:'rose',violet:'violet'},dark:{carbon:'carbon',rose:'rose',gold:'gold',blue:'blue',emerald:'emerald',violet:'violet'},terminal:{green:'green'}};
+var cM='light',cC='blue';
+function rS(){var p=document.getElementById('cp'),c=T[cM];p.innerHTML='';for(var k in c){var v=c[k],btn=document.createElement('button');btn.className='cb'+(k===cC?' on':'');btn.onclick=(function(key){return function(){sC(key)}})(k);btn.innerHTML='<span class="cd" style="background:'+v.d+'"></span><span class="cl">'+v.l+'</span>';p.appendChild(btn)}}
+function sM(m){var prev=cM;cM=m;document.querySelectorAll('.mb').forEach(function(b){b.classList.toggle('on',b.dataset.mode===m)});if(!T[m][cC])cC=Object.keys(T[m])[0];var bgMap={light:'#bbb',dark:'#333',terminal:'#000'};document.body.style.background=bgMap[m]||'#bbb';document.body.classList.toggle('tm-mode',m==='terminal');var cg=document.getElementById('colorgroup'),cs=document.getElementById('colorsep');if(cg)cg.style.display=m==='terminal'?'none':'';if(cs)cs.style.display=m==='terminal'?'none':'';rS();aT();updateHash();if(m==='terminal'&&prev!=='terminal')runBoot();}
+function sC(c){cC=c;rS();aT();updateHash();}
+function updateHash(){history.replaceState(null,'','#'+(cM==='terminal'?'terminal':cM+'_'+cC));}
+function aT(){var r=document.documentElement,c=T[cM][cC],am=c.a;r.style.setProperty('--a',c.d||c.a);r.style.setProperty('--h',c.h);r.style.setProperty('--b',c.b);r.style.setProperty('--m',c.m);r.style.setProperty('--l',c.li);r.style.setProperty('--ln',c.ln);r.style.setProperty('--hl',am);r.style.setProperty('--bl',am);r.style.setProperty('--cb',c.cb);r.style.setProperty('--cbd',am);r.style.setProperty('--ct',c.ct);r.style.setProperty('--pb',c.pb);r.style.setProperty('--sp',c.sp);if(c.gw)r.style.setProperty('--tm-glow',c.gw);}
+function runBoot(){
+  var ov=document.getElementById('boot-overlay'),bl=document.getElementById('boot-lines'),pg=document.querySelector('.pg');
+  var lines=['PANKAJ KUMAR RESUME  v1.0','──────────────────────────────────','','CPU  ·  Fullstack Engineer @ Mastercard','MEM  ·  6+ yrs · IIT Kharagpur CS','','[  OK  ]  Loading profile','[  OK  ]  Mounting /experience','[  OK  ]  Indexing /skills','[  OK  ]  Rendering display','','> resume --interactive --color=auto'];
+  var delays=[0,50,30,100,80,35,110,85,75,90,50,130];
+  bl.innerHTML='';ov.style.cssText='display:flex;opacity:1;transition:none';
+  var t=0;
+  lines.forEach(function(txt,i){t+=delays[i]||80;setTimeout(function(){var d=document.createElement('div');d.textContent=txt||'\u00a0';bl.appendChild(d);},t);});
+  // fade out text then overlay, then show resume
+  setTimeout(function(){bl.style.transition='opacity 0.22s ease';bl.style.opacity='0';},t+280);
+  setTimeout(function(){ov.style.transition='opacity 0.3s ease';ov.style.opacity='0';},t+480);
+  setTimeout(function(){ov.style.display='none';ov.style.transition='';bl.style.opacity='';bl.style.transition='';},t+800);
+}
+(function(){var hash=location.hash.replace('#','').toLowerCase();if(hash){if(hash==='terminal'){cM='terminal';cC='green';}else{var p=hash.split('_');if(p.length===2&&T[p[0]]&&T[p[0]][p[1]]){cM=p[0];cC=p[1];}}}var bgMap={light:'#bbb',dark:'#333',terminal:'#000'};document.body.style.background=bgMap[cM]||'#bbb';document.body.classList.toggle('tm-mode',cM==='terminal');var cg=document.getElementById('colorgroup'),cs=document.getElementById('colorsep');if(cg)cg.style.display=cM==='terminal'?'none':'';if(cs)cs.style.display=cM==='terminal'?'none':'';document.querySelectorAll('.mb').forEach(function(b){b.classList.toggle('on',b.dataset.mode===cM)});rS();aT();updateHash();})();
+function startDemo(){
+  document.body.classList.remove('demo-ready');
+  document.body.classList.add('demo-mode');
+  var el=document.documentElement;
+  if(el.requestFullscreen)el.requestFullscreen();
+  else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+  setTimeout(runDemo, 8000);
+}
+function runDemo(){
+  var seq=[
+    {m:'light', c:'blue',    wait:1800},
+    {m:'dark',  c:'blue',    wait:2000},
+    {m:'dark',  c:'emerald', wait:1600},
+    {m:'dark',  c:'violet',  wait:1600},
+    {m:'dark',  c:'rose',    wait:1600},
+    {m:'terminal',c:'green', wait:0}
+  ];
+  var i=0;
+  function next(){
+    if(i>=seq.length)return;
+    var s=seq[i++];
+    if(cM!==s.m){cM=s.m;document.querySelectorAll('.mb').forEach(function(b){b.classList.toggle('on',b.dataset.mode===cM)});var bgMap={light:'#bbb',dark:'#333',terminal:'#000'};document.body.style.background=bgMap[cM]||'#bbb';document.body.classList.toggle('tm-mode',cM==='terminal');var cg=document.getElementById('colorgroup'),cs=document.getElementById('colorsep');if(cg)cg.style.display=cM==='terminal'?'none':'';if(cs)cs.style.display=cM==='terminal'?'none':'';}
+    if(s.c&&cC!==s.c){cC=s.c;rS();}
+    aT();updateHash();
+    if(cM==='terminal'){runBoot();}
+    if(s.wait)setTimeout(next,s.wait);
+  }
+  setTimeout(next,1000);
+}
+</script>
+</body>
+</html>

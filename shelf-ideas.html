@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tinkering shelf · scratch pad</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #F5EFE3; --card: #FFFDF8; --ink: #1C1917; --body: #44403A; --muted: #6B645A;
+    --line: #CFC3AE; --sand: #EADCC4; --red: #C42B2B; --green: #17703F;
+    --spring: cubic-bezier(.3, 1.45, .5, 1);
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--paper); color: var(--ink); line-height: 1.6; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 6px; }
+
+  .pad-bar { position: sticky; top: 0; z-index: 50; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 24px; background: var(--ink); color: var(--paper); font-size: 14px; }
+  .pad-bar strong { font-family: 'Syne', sans-serif; margin-right: 12px; }
+  .pad-bar button { font: inherit; cursor: pointer; border: 1px solid #4A433A; background: transparent; color: #D6CEC2; padding: 6px 14px; border-radius: 999px; }
+  .pad-bar button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .pad-bar .replay { margin-left: auto; }
+
+  .v { display: none; }
+  .v.on { display: block; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 88px 32px 120px; }
+  .head { display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: flex-end; justify-content: space-between; margin-bottom: 40px; }
+  h2 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(38px, 4.6vw, 58px); letter-spacing: -.035em; line-height: 1; }
+  h2 .dot { color: var(--red); }
+  .intro { max-width: 360px; color: var(--muted); font-size: 15px; }
+  .note { margin-top: 56px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); max-width: 760px; }
+  .note b { color: var(--ink); }
+
+  /* ================= A · the shelf is the index ================= */
+  .shelf { position: relative; padding-top: 24px; }
+  .objs { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; gap: 8px; padding: 0 24px; position: relative; z-index: 2; }
+  .obj { position: relative; display: flex; justify-content: center; cursor: pointer; }
+  .obj svg { width: 100%; max-width: 150px; height: auto; overflow: visible; display: block; }
+  .o-cards .c1, .o-clock .hand, .o-chat .bub, .o-chat .dt, .o-plant .leaves, .o-plant .bud { transform-box: fill-box; }
+  .plank { height: 14px; background: var(--ink); border-radius: 3px; position: relative; z-index: 1; }
+  .plank::after { content: ''; position: absolute; left: 0; right: 0; top: 14px; height: 6px; background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(28,25,23,.12) 18px 20px); }
+  .brackets { display: flex; justify-content: space-between; padding: 0 8%; height: 34px; }
+  .brackets i { width: 34px; height: 34px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 18% 100%, 0 100%); }
+  .brackets i:last-child { transform: scaleX(-1); }
+
+  /* hanging tag: appears on hover / focus, swings in from its string */
+  .tag { position: absolute; top: calc(100% + 14px); left: 50%; width: 168px; margin-left: -84px; padding: 10px 12px 10px 26px;
+    background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px 12px 12px 6px; box-shadow: 3px 3px 0 var(--ink);
+    transform-origin: 50% -14px; opacity: 0; pointer-events: none; z-index: 5; text-align: left; }
+  .tag::before { content: ''; position: absolute; left: 50%; top: -15px; width: 1.5px; height: 14px; background: var(--ink); }
+  .tag::after { content: ''; position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); }
+  .tag b { display: block; font-family: 'Syne', sans-serif; font-size: 16px; line-height: 1.2; }
+  .tag span { font-size: 13px; color: var(--muted); }
+  .obj:hover .tag, .obj:focus-visible .tag { opacity: 1; animation: swing 1.1s ease-out both; }
+  @keyframes swing { 0% { transform: rotate(-16deg); } 30% { transform: rotate(10deg); } 55% { transform: rotate(-5deg); } 78% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
+
+  /* one orchestrated entrance: objects drop onto the shelf, once */
+  .shelf.armed .obj { opacity: 0; transform: translateY(-70px); }
+  .shelf.in .obj { animation: drop .7s var(--spring) both; animation-delay: calc(var(--i) * 110ms); }
+  @keyframes drop { 0% { opacity: 0; transform: translateY(-70px) rotate(-4deg); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  .shelf.in .plank { animation: thunk .9s ease-out .25s both; }
+  @keyframes thunk { 0%,100% { transform: none; } 20% { transform: translateY(2px); } 40% { transform: translateY(-1px); } }
+
+  /* per-object reactions */
+  .o-cards .c1 { transition: transform .45s var(--spring); transform-origin: center; }
+  .o-cards:hover .c1, .o-cards:focus-visible .c1 { transform: translate(14px, -40px) rotate(9deg); }
+  .o-clock .hand { transform-origin: 50% 100%; }
+  .o-clock:hover .hand, .o-clock:focus-visible .hand { animation: spin 1.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .o-clock .prog { transition: stroke-dashoffset 1.2s ease; }
+  .o-clock:hover .prog, .o-clock:focus-visible .prog { stroke-dashoffset: 0; }
+  .o-graph .n, .o-graph .e { transition: fill .2s, stroke .2s; }
+  .o-graph:hover .n, .o-graph:focus-visible .n { animation: visit .35s both; animation-delay: calc(var(--d) * 260ms); }
+  .o-graph:hover .e, .o-graph:focus-visible .e { animation: walk .35s both; animation-delay: calc(var(--d) * 260ms - 120ms); }
+  @keyframes visit { to { fill: #C42B2B; } }
+  @keyframes walk { to { stroke: #C42B2B; } }
+  .o-chat .bub { transform-origin: 50% 100%; transition: transform .4s var(--spring); }
+  .o-chat:hover .bub, .o-chat:focus-visible .bub { transform: rotate(-6deg); }
+  .o-chat:hover .dt, .o-chat:focus-visible .dt { animation: hop .6s ease-in-out infinite; animation-delay: calc(var(--k) * 120ms); }
+  @keyframes hop { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-7px); } }
+  .o-term .typed { clip-path: inset(0 100% 0 0); }
+  .o-term:hover .typed, .o-term:focus-visible .typed { animation: type .9s steps(7) forwards; }
+  @keyframes type { to { clip-path: inset(0 0 0 0); } }
+  .o-term .menu { opacity: 0; transform: translateY(-4px); transition: opacity .2s .95s, transform .2s .95s; }
+  .o-term:hover .menu, .o-term:focus-visible .menu { opacity: 1; transform: none; }
+  .o-term .caret { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .o-plant .leaves { transform-origin: 50% 100%; }
+  .o-plant:hover .leaves, .o-plant:focus-visible .leaves { animation: sway 1.4s ease-in-out; }
+  @keyframes sway { 25% { transform: rotate(-7deg); } 60% { transform: rotate(5deg); } 100% { transform: rotate(0); } }
+  .o-plant .bud { transform-origin: 50% 100%; transform: scale(0); transition: transform .5s var(--spring) .3s; }
+  .o-plant:hover .bud, .o-plant:focus-visible .bud { transform: scale(1); }
+
+  /* jump targets below the shelf */
+  .targets { margin-top: 96px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .t { padding: 20px 22px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); scroll-margin-top: 90px; }
+  .t b { font-family: 'Syne', sans-serif; font-size: 20px; display: block; }
+  .t span { color: var(--muted); font-size: 14px; }
+  .t.flash { animation: flash 1.4s ease-out; }
+  @keyframes flash { 0%,30% { box-shadow: 4px 4px 0 var(--red), 0 0 0 6px rgba(196,43,43,.18); border-color: var(--red); } 100% { box-shadow: 4px 4px 0 var(--ink), 0 0 0 0 rgba(196,43,43,0); } }
+
+  /* ================= B · shelves are the layout ================= */
+  .rack { display: flex; flex-direction: column; gap: 72px; }
+  .row-items { display: grid; gap: 28px; align-items: end; padding: 0 20px; }
+  .row-items.big { grid-template-columns: 1fr 1fr; }
+  .row-items.small { grid-template-columns: repeat(3, 1fr); }
+  .box { position: relative; background: var(--card); border: 1.5px solid var(--ink); border-radius: 18px 18px 6px 6px; overflow: hidden;
+    transition: transform .4s var(--spring); }
+  .box:hover, .box:focus-visible { transform: translateY(-12px) rotate(-.6deg); }
+  .box .media { height: 150px; background: var(--ink); color: #B8AE9F; font-family: 'JetBrains Mono', monospace; font-size: 12px; display: flex; align-items: flex-end; padding: 12px 14px; }
+  .row-items.small .box .media { height: 110px; }
+  .box .body { padding: 16px 18px 18px; }
+  .box b { font-family: 'Syne', sans-serif; font-size: 22px; display: block; line-height: 1.2; }
+  .box span { font-size: 14px; color: var(--muted); }
+  .ground { position: relative; }
+  .ground .lift { position: absolute; left: 0; right: 0; bottom: 100%; height: 10px; }
+  .shelf-b { position: relative; height: 14px; background: var(--ink); border-radius: 3px; }
+  .plate { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); padding: 0 14px; height: 24px; line-height: 22px; background: var(--sand);
+    border: 1.5px solid var(--ink); border-radius: 4px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .shadowfoot { position: absolute; bottom: -2px; left: 10%; right: 10%; height: 8px; border-radius: 50%; background: rgba(28,25,23,.0); transition: background .4s; }
+  .box:hover + .shadowfoot { background: rgba(28,25,23,.18); }
+  .slot { position: relative; }
+
+  /* ================= C · pegboard of tags ================= */
+  .board { position: relative; border: 1.5px solid var(--ink); border-radius: 20px; padding: 48px 40px 64px; background-color: var(--sand);
+    background-image: radial-gradient(circle at 12px 12px, rgba(28,25,23,.35) 2.2px, transparent 2.6px); background-size: 24px 24px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px 32px; }
+  .hang { position: relative; padding-top: 34px; display: flex; justify-content: center; filter: drop-shadow(4px 4px 0 #1C1917); }
+  .hang:last-child { filter: none; }
+  .hook { position: absolute; top: 0; left: 50%; width: 16px; height: 30px; margin-left: -8px; border: 3px solid var(--ink); border-top: 0; border-radius: 0 0 10px 10px; border-left-color: transparent; }
+  .hook::before { content: ''; position: absolute; top: -6px; left: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .ptag { position: relative; width: 230px; padding: 30px 18px 18px; background: var(--card); border: 1.5px solid var(--ink);
+    clip-path: polygon(22% 0, 78% 0, 100% 14%, 100% 100%, 0 100%, 0 14%); transform-origin: 50% -20px; }
+  .ptag::before { content: ''; position: absolute; top: 9px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--sand); }
+  .hang:hover .ptag, .hang:focus-visible .ptag { animation: swing 1.2s ease-out; }
+  .ptag svg { width: 34px; height: 34px; }
+  .ptag b { display: block; font-family: 'Syne', sans-serif; font-size: 19px; line-height: 1.2; margin-top: 10px; }
+  .ptag span { font-size: 13px; color: var(--muted); }
+  .ptag.live { border-color: var(--ink); }
+  .ptag .chip { position: absolute; right: 12px; top: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+
+  @media (max-width: 900px) {
+    .objs { grid-template-columns: repeat(3, 1fr); row-gap: 72px; }
+    .row-items.big, .row-items.small, .board { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .shelf.armed .obj { opacity: 1; transform: none; }
+    .obj:hover .tag, .obj:focus-visible .tag { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="pad-bar" role="toolbar" aria-label="Shelf ideas">
+  <strong>Tinkering shelf · scratch pad</strong>
+  <button data-v="a" aria-pressed="true">A · The shelf is the index</button>
+  <button data-v="b" aria-pressed="false">B · Shelves are the layout</button>
+  <button data-v="c" aria-pressed="false">C · Pegboard</button>
+  <button class="replay" id="replay">Replay entrance</button>
+</div>
+
+<!-- ================= A ================= -->
+<section class="v on" id="v-a">
+  <div class="wrap">
+    <div class="head">
+      <h2>The tinkering shelf<span class="dot">.</span></h2>
+      <p class="intro">Small tools for problems I actually had. Point at anything on the shelf to see what it is, and click to jump to it.</p>
+    </div>
+
+    <div class="shelf armed" id="shelfA">
+      <div class="objs">
+        <a class="obj o-cards" href="#p-sf" style="--i:0" aria-label="SmritiForge, Chrome extension">
+          <svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#1C1917" stroke-width="2" stroke-linejoin="round">
+            <rect x="24" y="82" width="96" height="62" rx="6" fill="#EADCC4" transform="rotate(-7 72 113)"></rect>
+            <g><rect x="30" y="84" width="96" height="62" rx="6" fill="#FFFDF8" transform="rotate(4 78 115)"></rect>
+              <path d="M66 115l8 8 16-17" fill="none" stroke="#17703F" stroke-width="4" stroke-linecap="round"></path></g>
+            <g class="c1"><rect x="26" y="86" width="98" height="62" rx="6" fill="#FFFDF8"></rect>
+              <path d="M38 100h40" stroke="#CFC3AE" stroke-width="3" stroke-linecap="round"></path>
+              <text x="75" y="134" text-anchor="middle" font-family="Syne, sans-serif" font-weight="800" font-size="30" fill="#C42B2B" stroke="none">?</text></g>
+          </g></svg>
+          <span class="tag"><b>SmritiForge</b><span>Chrome extension</span></span>
+        </a>
+
+        <a class="obj o-clock" href="#p-dw" style="--i:1" aria-label="Deep Work Tracker, web app">
+          <svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#1C1917" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M50 148l10-16M100 148l-10-16" fill="none"></path>
+            <rect x="65" y="40" width="20" height="10" rx="3" fill="#1C1917"></rect>
+            <circle cx="75" cy="94" r="44" fill="#FFFDF8"></circle>
+            <circle class="prog" cx="75" cy="94" r="35" fill="none" stroke="#C42B2B" stroke-width="7" stroke-dasharray="220" stroke-dashoffset="60" transform="rotate(-90 75 94)" stroke-linecap="butt"></circle>
+            <line class="hand" x1="75" y1="94" x2="75" y2="68" stroke-width="3.5"></line>
+            <circle cx="75" cy="94" r="4" fill="#1C1917"></circle>
+          </g></svg>
+          <span class="tag"><b>Deep Work Tracker</b><span>Web app</span></span>
+        </a>
+
+        <a class="obj o-graph" href="#p-gv" style="--i:2" aria-label="Graph Algorithms Visualizer">
+          <svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#1C1917" stroke-width="2.5" stroke-linecap="round">
+            <rect x="46" y="138" width="58" height="10" rx="3" fill="#1C1917"></rect>
+            <line x1="75" y1="138" x2="75" y2="118"></line>
+            <line class="e" style="--d:1" x1="75" y1="110" x2="44" y2="80"></line>
+            <line class="e" style="--d:1" x1="75" y1="110" x2="108" y2="80"></line>
+            <line class="e" style="--d:2" x1="44" y1="80" x2="28" y2="46"></line>
+            <line class="e" style="--d:2" x1="44" y1="80" x2="66" y2="44"></line>
+            <line class="e" style="--d:2" x1="108" y1="80" x2="120" y2="44"></line>
+            <circle class="n" style="--d:0" cx="75" cy="110" r="9" fill="#FFFDF8"></circle>
+            <circle class="n" style="--d:1" cx="44" cy="80" r="9" fill="#FFFDF8"></circle>
+            <circle class="n" style="--d:1" cx="108" cy="80" r="9" fill="#FFFDF8"></circle>
+            <circle class="n" style="--d:2" cx="28" cy="44" r="9" fill="#FFFDF8"></circle>
+            <circle class="n" style="--d:2" cx="66" cy="44" r="9" fill="#FFFDF8"></circle>
+            <circle class="n" style="--d:2" cx="120" cy="44" r="9" fill="#FFFDF8"></circle>
+          </g></svg>
+          <span class="tag"><b>Graph Visualizer</b><span>BFS, MST, shortest paths</span></span>
+        </a>
+
+        <a class="obj o-chat" href="#p-ch" style="--i:3" aria-label="LLM FAQ Chatbot">
+          <svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#1C1917" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="52" y="140" width="46" height="8" rx="3" fill="#1C1917"></rect>
+            <line x1="75" y1="140" x2="75" y2="112"></line>
+            <g class="bub"><path d="M28 44h94a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10H86l-11 10-11-10H28a10 10 0 0 1-10-10V54a10 10 0 0 1 10-10z" fill="#FFFDF8"></path>
+              <circle class="dt" style="--k:0" cx="53" cy="74" r="6" fill="#1C1917"></circle>
+              <circle class="dt" style="--k:1" cx="75" cy="74" r="6" fill="#1C1917"></circle>
+              <circle class="dt" style="--k:2" cx="97" cy="74" r="6" fill="#C42B2B"></circle></g>
+          </g></svg>
+          <span class="tag"><b>LLM FAQ Chatbot</b><span>Python, OpenAI, React</span></span>
+        </a>
+
+        <a class="obj o-term" href="#p-ch2" style="--i:4" aria-label="Code Helper for VS Code">
+          <svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#1C1917" stroke-width="2.5" stroke-linejoin="round">
+            <rect x="48" y="138" width="54" height="10" rx="3" fill="#1C1917"></rect>
+            <rect x="64" y="120" width="22" height="18" fill="#CFC3AE"></rect>
+            <rect x="14" y="36" width="122" height="86" rx="9" fill="#1C1917"></rect>
+            <text x="26" y="66" font-family="JetBrains Mono, monospace" font-size="13" fill="#E8604F" stroke="none">&gt;</text>
+            <text class="typed" x="40" y="66" font-family="JetBrains Mono, monospace" font-size="13" fill="#F5EFE3" stroke="none">&lt;Button</text>
+            <rect class="caret" x="40" y="72" width="8" height="2" fill="#F5EFE3" stroke="none"></rect>
+            <g class="menu" stroke="none"><rect x="56" y="76" width="66" height="36" rx="4" fill="#2E2A26"></rect>
+              <rect x="56" y="76" width="66" height="12" rx="4" fill="#4A2A26"></rect>
+              <text x="62" y="85" font-family="JetBrains Mono, monospace" font-size="8" fill="#F5EFE3">primary</text>
+              <text x="62" y="97" font-family="JetBrains Mono, monospace" font-size="8" fill="#B8AE9F">secondary</text>
+              <text x="62" y="108" font-family="JetBrains Mono, monospace" font-size="8" fill="#B8AE9F">ghost</text></g>
+          </g></svg>
+          <span class="tag"><b>Code Helper</b><span>VS Code extension</span></span>
+        </a>
+
+        <a class="obj o-plant" href="#p-next" style="--i:5" aria-label="Whatever I build next">
+          <svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#1C1917" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+            <g class="leaves">
+              <path d="M75 108c0-22-4-40-20-56M75 108c0-18 8-34 24-44" fill="none" stroke="#17703F"></path>
+              <ellipse cx="52" cy="54" rx="14" ry="7" transform="rotate(-42 52 54)" fill="#17703F"></ellipse>
+              <ellipse cx="102" cy="62" rx="14" ry="7" transform="rotate(28 102 62)" fill="#17703F"></ellipse>
+              <g class="bud"><line x1="75" y1="108" x2="76" y2="40" stroke="#17703F"></line><circle cx="76" cy="36" r="7" fill="#C42B2B"></circle></g>
+            </g>
+            <path d="M44 104h62l-9 44H53z" fill="#EADCC4"></path>
+            <path d="M40 104h70" fill="none"></path>
+          </g></svg>
+          <span class="tag"><b>Next idea</b><span>Still growing</span></span>
+        </a>
+      </div>
+      <div class="plank"></div>
+      <div class="brackets" aria-hidden="true"><i></i><i></i></div>
+    </div>
+
+    <div class="targets">
+      <div class="t" id="p-sf"><b>SmritiForge</b><span>Lead card goes here (real page)</span></div>
+      <div class="t" id="p-dw"><b>Deep Work Tracker</b><span>Lead card goes here</span></div>
+      <div class="t" id="p-gv"><b>Graph Algorithms Visualizer</b><span>Experiment card</span></div>
+      <div class="t" id="p-ch"><b>LLM FAQ Chatbot</b><span>Experiment card</span></div>
+      <div class="t" id="p-ch2"><b>Code Helper for VS Code</b><span>Experiment card</span></div>
+      <div class="t" id="p-next"><b>Next idea</b><span>A quiet "what I'm tinkering with now" note, or a link to GitHub</span></div>
+    </div>
+    <p class="note"><b>A · The shelf is the index.</b> Each object stands for one project. They drop onto the shelf once when it scrolls into view. Hovering one makes it react in its own way: the top index card lifts to show a ✓, the timer runs, the graph lights up in BFS order, the chat dots hop, and the terminal types <code>&lt;Button</code> and shows suggestions. A labelled tag also swings down from the shelf. Clicking jumps to that project's card, which flashes red so you can see where you landed.</p>
+  </div>
+</section>
+
+<!-- ================= B ================= -->
+<section class="v" id="v-b">
+  <div class="wrap">
+    <div class="head">
+      <h2>The tinkering shelf<span class="dot">.</span></h2>
+      <p class="intro">Small tools for problems I actually had. The ones people can use sit on the top shelf.</p>
+    </div>
+    <div class="rack">
+      <div class="ground">
+        <div class="row-items big">
+          <div class="slot"><a class="box" href="#"><div class="media">smritiforge · review</div><div class="body"><b>SmritiForge</b><span>Chrome extension for spaced repetition</span></div></a><span class="shadowfoot"></span></div>
+          <div class="slot"><a class="box" href="#"><div class="media">pankajcoding.github.io/tracker</div><div class="body"><b>Deep Work Tracker</b><span>Focus timer, journal and stats</span></div></a><span class="shadowfoot"></span></div>
+        </div>
+        <div class="shelf-b"><span class="plate">Shipped</span></div>
+      </div>
+      <div class="ground">
+        <div class="row-items small">
+          <div class="slot"><a class="box" href="#"><div class="media">graphviz</div><div class="body"><b>Graph Visualizer</b><span>D3.js, SVG</span></div></a><span class="shadowfoot"></span></div>
+          <div class="slot"><a class="box" href="#"><div class="media">faq-bot</div><div class="body"><b>LLM FAQ Chatbot</b><span>Python, OpenAI</span></div></a><span class="shadowfoot"></span></div>
+          <div class="slot"><a class="box" href="#"><div class="media">Button.tsx</div><div class="body"><b>Code Helper</b><span>VS Code extension</span></div></a><span class="shadowfoot"></span></div>
+        </div>
+        <div class="shelf-b"><span class="plate">Experiments</span></div>
+      </div>
+    </div>
+    <p class="note"><b>B · Shelves are the layout.</b> No separate illustration: the project cards themselves sit on two ink planks, with a small label plate on each shelf ("Shipped", "Experiments") in place of the divider lines. Hovering a card lifts it off the shelf and a shadow appears where it stood. It's the quietest option and works with the full cards you already have on artboard E.</p>
+  </div>
+</section>
+
+<!-- ================= C ================= -->
+<section class="v" id="v-c">
+  <div class="wrap">
+    <div class="head">
+      <h2>The tinkering shelf<span class="dot">.</span></h2>
+      <p class="intro">Small tools for problems I actually had. Everything's hung where I can reach it.</p>
+    </div>
+    <div class="board">
+      <a class="hang" href="#"><span class="hook" aria-hidden="true"></span><span class="ptag"><span class="chip" title="Live"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1C1917" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="15" height="11" rx="2" fill="#EADCC4"></rect><rect x="6" y="4" width="15" height="11" rx="2" fill="#FFFDF8"></rect><path d="M11 9.5l2 2 3.5-3.5" stroke="#C42B2B"></path></svg>
+        <b>SmritiForge</b><span>Chrome extension, live</span></span></a>
+      <a class="hang" href="#"><span class="hook" aria-hidden="true"></span><span class="ptag"><span class="chip" title="Live"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1C1917" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="#FFFDF8"></circle><path d="M12 13V9M10 3h4" stroke="#C42B2B"></path></svg>
+        <b>Deep Work Tracker</b><span>Web app, live</span></span></a>
+      <a class="hang" href="#"><span class="hook" aria-hidden="true"></span><span class="ptag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1C1917" stroke-width="2" aria-hidden="true"><path d="M12 17 6 10M12 17l6-7M6 10 4 4M6 10l4-6"></path><circle cx="12" cy="18" r="2.5" fill="#C42B2B"></circle><circle cx="6" cy="10" r="2.5" fill="#FFFDF8"></circle><circle cx="18" cy="10" r="2.5" fill="#FFFDF8"></circle></svg>
+        <b>Graph Visualizer</b><span>Experiment</span></span></a>
+      <a class="hang" href="#"><span class="hook" aria-hidden="true"></span><span class="ptag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1C1917" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H10l-4 4v-4H4z" fill="#FFFDF8"></path><path d="M8 10h.01M12 10h.01M16 10h.01" stroke="#C42B2B" stroke-width="3" stroke-linecap="round"></path></svg>
+        <b>LLM FAQ Chatbot</b><span>Experiment</span></span></a>
+      <a class="hang" href="#"><span class="hook" aria-hidden="true"></span><span class="ptag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1C1917" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2" fill="#1C1917"></rect><path d="M7 9l3 2-3 2" stroke="#E8604F"></path><path d="M12 13h4" stroke="#F5EFE3"></path></svg>
+        <b>Code Helper</b><span>Experiment</span></span></a>
+      <a class="hang" href="#"><span class="hook" aria-hidden="true"></span><span class="ptag" style="background:transparent;border-style:dashed;box-shadow:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#6B645A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <b>Empty hook</b><span>For the next thing</span></span></a>
+    </div>
+    <p class="note"><b>C · Pegboard.</b> A workshop pegboard in sand with real peg holes. Each project is a hanging tag on its own hook, and hovering one swings it on the hook. The empty, dashed hook at the end says "more to come" without words like "coming soon". This version has the most character, but tags hold less than cards, so it would work as a header/index above the full cards rather than replacing them.</p>
+  </div>
+</section>
+
+<script>
+  // tabs
+  const tabs = document.querySelectorAll('.pad-bar [data-v]');
+  tabs.forEach(b => b.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.querySelectorAll('.v').forEach(s => s.classList.toggle('on', s.id === 'v-' + b.dataset.v));
+    if (b.dataset.v === 'a') arm();
+  }));
+
+  // A: drop objects onto the shelf once, when the shelf scrolls into view
+  const shelf = document.getElementById('shelfA');
+  function arm() {
+    shelf.classList.remove('in'); shelf.classList.add('armed');
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { shelf.classList.add('in'); shelf.classList.remove('armed'); io.disconnect(); }
+    }, { threshold: .4 });
+    io.observe(shelf);
+  }
+  arm();
+  document.getElementById('replay').addEventListener('click', () => {
+    shelf.classList.remove('in'); shelf.classList.add('armed'); void shelf.offsetWidth;
+    requestAnimationFrame(() => { shelf.classList.add('in'); shelf.classList.remove('armed'); });
+  });
+
+  // A: click an object -> jump to its card and flash it
+  document.querySelectorAll('.obj').forEach(o => o.addEventListener('click', e => {
+    const t = document.querySelector(o.getAttribute('href'));
+    if (!t) return;
+    e.preventDefault();
+    t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
+  }));
+  document.querySelectorAll('.box, .hang').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+</script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Skills · the library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<style>
+  :root { --bg: #0f1117; --card: #1a1b23; --card2: #15161d; --border: #2a2b35; --text: #fff; --muted: #9fa6b6; --faint: #6b7182; --accent: #14B8A6; --blue: #6ea0f7; }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 24px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 'DM Sans', system-ui, sans-serif; }
+  body::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(600px 300px at 15% -5%, rgba(20,184,166,.10), transparent 70%), radial-gradient(500px 280px at 95% 0%, rgba(110,160,247,.08), transparent 70%); }
+  .wrap { position: relative; max-width: 1180px; margin: 0 auto; padding: 40px 24px 96px; }
+  a { color: var(--blue); }
+  code { font: .88em 'JetBrains Mono', monospace; background: #23253a; padding: 1px 5px; border-radius: 4px; }
+  .kicker { font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .kicker a { color: inherit; text-decoration: none; } .kicker a:hover { color: var(--text); }
+  [hidden] { display: none !important; }
+
+  /* ---------- library ---------- */
+  .hero { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+  .hero h1 { font: 800 clamp(34px, 5vw, 52px)/1.02 'Syne', sans-serif; margin: 10px 0 12px; letter-spacing: -.01em; }
+  .hero p { color: var(--muted); margin: 0; max-width: 620px; }
+  .stats { display: flex; gap: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; min-width: 92px; }
+  .stat b { display: block; font: 700 24px/1.1 'Syne', sans-serif; }
+  .stat span { font: 11px 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+
+  .tools { position: sticky; top: 0; z-index: 5; padding: 14px 0; margin-bottom: 8px; background: linear-gradient(var(--bg) 75%, transparent); display: flex; flex-direction: column; gap: 12px; }
+  .search { position: relative; }
+  .search svg { position: absolute; left: 16px; top: 50%; translate: 0 -50%; color: var(--faint); }
+  .search input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 14px; color: var(--text); font: 16px 'DM Sans', sans-serif; padding: 14px 56px 14px 46px; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(20,184,166,.15); }
+  .search input::placeholder { color: var(--faint); }
+  .search kbd { position: absolute; right: 14px; top: 50%; translate: 0 -50%; font: 12px 'JetBrains Mono', monospace; color: var(--faint); border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { all: unset; cursor: pointer; font: 13px 'JetBrains Mono', monospace; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; transition: color .15s, border-color .15s, background .15s; }
+  .chip:hover, .chip:focus-visible { color: var(--text); border-color: #3a3c4a; }
+  .chip[aria-pressed="true"] { color: #0f1117; background: var(--accent); border-color: var(--accent); }
+  .chip i { font-style: normal; opacity: .6; margin-left: 4px; }
+
+  .count { font: 12px 'JetBrains Mono', monospace; color: var(--faint); margin: 4px 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; transition: transform .18s, border-color .18s, box-shadow .18s; }
+  .card:hover, .card:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--hue) 55%, var(--border)); box-shadow: 0 14px 34px -18px var(--hue); outline: none; }
+  .card .top { display: flex; align-items: center; gap: 12px; }
+  .mono { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font: 700 15px 'Syne', sans-serif; color: var(--hue); background: color-mix(in srgb, var(--hue) 14%, transparent); border: 1px solid color-mix(in srgb, var(--hue) 30%, transparent); }
+  .card h2 { font: 700 17px/1.25 'Syne', sans-serif; margin: 0; word-break: break-word; }
+  .card .desc { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font: 11px 'JetBrains Mono', monospace; color: var(--muted); background: #22232e; border-radius: 6px; padding: 2px 7px; }
+  .files-n { font: 12px 'JetBrains Mono', monospace; color: var(--faint); white-space: nowrap; }
+  mark { background: rgba(20,184,166,.25); color: inherit; border-radius: 3px; }
+  .card.ghost { min-height: 190px; background: linear-gradient(100deg, var(--card) 40%, #20212b 50%, var(--card) 60%) 0 0 / 300% 100%; animation: shimmer 1.4s infinite linear; }
+  @keyframes shimmer { to { background-position: -150% 0; } }
+  .none { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 60px 20px; border: 1px dashed var(--border); border-radius: 16px; }
+
+  /* ---------- one skill ---------- */
+  .reader { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 36px; margin-top: 18px; }
+  @media (max-width: 820px) { .reader { grid-template-columns: 1fr; } aside { position: static !important; } }
+  aside { align-self: start; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .back { all: unset; cursor: pointer; font: 13px 'JetBrains Mono', monospace; color: var(--muted); } .back:hover { color: var(--text); }
+  .about { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+  .about .top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .about h2 { font: 700 17px/1.25 'Syne', sans-serif; margin: 0; word-break: break-word; }
+  .about p { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+  .filelist { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .filelist a { font: 13px 'JetBrains Mono', monospace; color: var(--muted); padding: 5px 8px; border-radius: 6px; text-decoration: none; word-break: break-all; }
+  .filelist a:hover, .filelist a:focus-visible { color: var(--text); background: #23253a; outline: none; }
+  .filelist a[aria-current="page"] { color: var(--text); background: #20223a; box-shadow: inset 2px 0 0 var(--accent); }
+  .copy { all: unset; cursor: pointer; font: 12px 'JetBrains Mono', monospace; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; text-align: center; }
+  .copy:hover { color: var(--text); border-color: #3a3c4a; }
+
+  article { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px 36px 36px; min-width: 0; }
+  @media (max-width: 600px) { article { padding: 22px 20px; } }
+  article .path { font: 12px 'JetBrains Mono', monospace; color: var(--accent); margin-bottom: 14px; }
+  article h1 { font: 700 28px/1.15 'Syne', sans-serif; margin: 0 0 14px; } article h2 { font: 600 21px 'Syne', sans-serif; margin-top: 32px; } article h3 { font: 600 16px 'Syne', sans-serif; margin-top: 24px; }
+  article pre { background: var(--card2); padding: 14px; border-radius: 10px; overflow: auto; } article pre code { background: none; padding: 0; }
+  article table { border-collapse: collapse; width: 100%; font-size: 14px; display: block; overflow-x: auto; }
+  article th, article td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+  article th { background: var(--card2); }
+  article blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--muted); }
+  .meta { background: var(--card2); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+  .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .pager a { font: 13px 'JetBrains Mono', monospace; color: var(--muted); text-decoration: none; } .pager a:hover { color: var(--text); }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- library: every skill as a card -->
+  <section id="library">
+    <div class="hero">
+      <div>
+        <div class="kicker"><a href="../">pankajcoding.github.io</a> / skills</div>
+        <h1>The Skill Library</h1>
+        <p>Research and decisions saved for Claude, so later work stays consistent. Claude loads them from <code>.claude/skills</code>, which points to this folder.</p>
+      </div>
+      <div class="stats"><div class="stat"><b id="n-skills">–</b><span>skills</span></div><div class="stat"><b id="n-files">–</b><span>files</span></div></div>
+    </div>
+    <div class="tools">
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search skills, descriptions, tags, files…" autocomplete="off" aria-label="Search skills">
+        <kbd>/</kbd>
+      </label>
+      <div class="chips" id="chips" role="group" aria-label="Filter by tag"></div>
+    </div>
+    <div class="count" id="count" aria-live="polite"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- reader: one skill and its files -->
+  <section id="reader" hidden>
+    <div class="kicker"><a href="../">pankajcoding.github.io</a> / <a href="#">skills</a> / <span id="crumb"></span></div>
+    <div class="reader">
+      <aside>
+        <button class="back" type="button" id="back">← All skills</button>
+        <div class="about" id="about"></div>
+      </aside>
+      <article id="doc"></article>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ======================================================================
+   Add a new skill here: its folder name, the files inside it (SKILL.md
+   first) and a few tags. Name and description come from SKILL.md itself.
+   ====================================================================== */
+const SKILLS = [
+  { dir: 'tracker-journal-design', tags: ['tracker', 'design', 'research'],
+    files: ['SKILL.md', 'references/prompts.md', 'references/entry-types.md', 'references/icons.md', 'references/dictation.md'] },
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// SKILL.md starts with a --- block holding name and description
+const front = md => {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n?/);
+  const meta = {};
+  if (m) m[1].split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+  return { meta, body: m ? md.slice(m[0].length) : md };
+};
+// each skill gets its own steady colour and two-letter mark from its name
+const hue = s => `hsl(${[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 70% 62%)`;
+const initials = s => s.split(/[-_\s]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+const mono = s => `<span class="mono" style="--hue:${hue(s)}" aria-hidden="true">${esc(initials(s))}</span>`;
+
+let tag = '';
+const state = { q: '' };
+
+/* ---------------- library ---------------- */
+function highlight(text, q) {
+  const t = esc(text);
+  if (!q) return t;
+  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;')})`, 'gi');
+  return t.replace(re, '<mark>$1</mark>');
+}
+
+function drawChips() {
+  const counts = {};
+  SKILLS.forEach(s => (s.tags || []).forEach(t => counts[t] = (counts[t] || 0) + 1));
+  const all = Object.keys(counts).sort();
+  $('chips').innerHTML = [`<button class="chip" type="button" data-tag="" aria-pressed="${!tag}">all<i>${SKILLS.length}</i></button>`,
+    ...all.map(t => `<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${tag === t}">${esc(t)}<i>${counts[t]}</i></button>`)].join('');
+}
+
+function drawGrid() {
+  const q = state.q.trim().toLowerCase();
+  const shown = SKILLS
+    .filter(s => !tag || (s.tags || []).includes(tag))
+    .filter(s => !q || [s.name, s.description, s.dir, ...(s.tags || []), ...s.files].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  $('count').textContent = `${shown.length} of ${SKILLS.length} skill${SKILLS.length === 1 ? '' : 's'}${tag ? ` · tagged ${tag}` : ''}${q ? ` · matching “${state.q.trim()}”` : ''}`;
+  $('grid').innerHTML = shown.length ? shown.map(s => `
+    <a class="card" href="#${esc(s.dir)}" style="--hue:${hue(s.dir)}">
+      <div class="top">${mono(s.dir)}<h2>${highlight(s.name, q)}</h2></div>
+      <p class="desc">${highlight(s.description || 'No description yet.', q)}</p>
+      <div class="foot"><div class="tags">${(s.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <span class="files-n">${s.files.length} file${s.files.length === 1 ? '' : 's'}</span></div>
+    </a>`).join('')
+    : `<div class="none">No skills match. <button class="chip" type="button" id="clear">Clear search</button></div>`;
+}
+
+$('q').addEventListener('input', e => { state.q = e.target.value; drawGrid(); });
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  tag = b.dataset.tag; drawChips(); drawGrid();
+});
+$('grid').addEventListener('click', e => {
+  if (e.target.id !== 'clear') return;
+  $('q').value = state.q = ''; tag = ''; drawChips(); drawGrid(); $('q').focus();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !$('library').hidden && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); }
+  if (e.key === 'Escape' && !$('reader').hidden) location.hash = '';
+});
+
+/* ---------------- reader ---------------- */
+const cache = {};
+const get = path => cache[path] ??= fetch(path).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+
+async function read(skill, file) {
+  const path = `${skill.dir}/${file}`;
+  const i = skill.files.indexOf(file);
+  $('crumb').textContent = skill.name;
+  document.title = `${skill.name} · Skills`;
+  $('about').innerHTML = `
+    <div class="top">${mono(skill.dir)}<h2>${esc(skill.name)}</h2></div>
+    <p>${esc(skill.description || '')}</p>
+    <div class="tags">${(skill.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <nav class="filelist" aria-label="Files">${skill.files.map(f =>
+      `<a href="#${esc(skill.dir)}/${esc(f)}" ${f === file ? 'aria-current="page"' : ''}>${esc(f)}</a>`).join('')}</nav>`;
+  try {
+    const { meta, body } = front(await get(path));
+    // links inside a file are relative to that file's folder; .md links open here
+    const base = path.slice(0, path.lastIndexOf('/') + 1);
+    const html = marked.parse(body).replace(/href="(?!https?:|#|mailto:)([^"]+)"/g, (_, h) => {
+      const full = new URL(base + h, location.origin + '/x/').pathname.slice(3);
+      return full.endsWith('.md') ? `href="#${full}"` : `href="${base}${h}"`;
+    });
+    const prev = skill.files[i - 1], next = skill.files[i + 1];
+    $('doc').innerHTML = `<div class="path">skills/${esc(path)}</div>${meta.description ? `<div class="meta">${esc(meta.description)}</div>` : ''}${html}
+      ${prev || next ? `<div class="pager">${prev ? `<a href="#${esc(skill.dir)}/${esc(prev)}">← ${esc(prev)}</a>` : '<span></span>'}${next ? `<a href="#${esc(skill.dir)}/${esc(next)}">${esc(next)} →</a>` : ''}</div>` : ''}`;
+  } catch (e) { $('doc').innerHTML = `<p class="empty">Couldn’t load ${esc(path)} (${esc(e.message)}).</p>`; }
+}
+
+$('back').addEventListener('click', () => { location.hash = ''; });
+
+/* ---------------- routing: #  ·  #skill  ·  #skill/file ---------------- */
+let lastScroll = 0;
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const skill = h && SKILLS.find(s => h === s.dir || h.startsWith(s.dir + '/'));
+  if (!skill) {
+    document.title = 'Skills · the library';
+    $('reader').hidden = true; $('library').hidden = false;
+    scrollTo(0, lastScroll);
+    return;
+  }
+  if (!$('library').hidden) lastScroll = scrollY;
+  const file = skill.files.includes(h.slice(skill.dir.length + 1)) ? h.slice(skill.dir.length + 1) : skill.files[0];
+  $('library').hidden = true; $('reader').hidden = false;
+  scrollTo(0, 0);
+  read(skill, file);
+}
+addEventListener('hashchange', route);
+
+(async () => {
+  $('grid').innerHTML = SKILLS.map(() => '<div class="card ghost"></div>').join('');
+  $('n-skills').textContent = SKILLS.length;
+  $('n-files').textContent = SKILLS.reduce((n, s) => n + s.files.length, 0);
+  drawChips();
+  await Promise.all(SKILLS.map(async s => {
+    try { const { name, description } = front(await get(`${s.dir}/SKILL.md`)).meta; Object.assign(s, { name, description }); } catch { /* listed without a description */ }
+    s.name ||= s.dir;
+  }));
+  drawGrid();
+  route();
+})();
+</script>
+</body>
+</html>
