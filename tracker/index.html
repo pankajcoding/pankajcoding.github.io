@@ -17,6 +17,7 @@
         if (tp.light) root.setAttribute('data-theme', 'light');
         if (tp.gradient === true) root.setAttribute('data-gradient', '');
         if (tp.gradient === true && tp.accent && tp.accent !== 'solid') root.setAttribute('data-accent', tp.accent);
+        if (tp.face && tp.face !== 'classic') root.setAttribute('data-face', tp.face);
         if (tp.meta) document.getElementById('themeColorMeta').setAttribute('content', tp.meta);
         if (tp.fontUrl) {
           var fl = document.createElement('link');
@@ -281,6 +282,37 @@
       color: var(--text);
       line-height: 1;
       text-shadow: 0 0 30px color-mix(in srgb, var(--blue) 15%, transparent);
+    }
+
+    /* Dots watch face (themePrefs.face = 'dots'): a thin ring with a glow and no tip, dot ticks (buildTicks),
+       lighter digits. Placed before the focus-mode sizes, which still win in focus mode. */
+    [data-face="dots"] .ring-bg,
+    [data-face="dots"] .ring-glow,
+    [data-face="dots"] .ring-progress { stroke-width: 3; }
+    [data-face="dots"] .ring-glow { display: block; opacity: 0.45; }
+    [data-face="dots"] .ring-tip { display: none; }
+    /* the accent arc's band follows the 3-unit stroke (r 112 of 260 = 86.15% of the half-size) */
+    [data-face="dots"] .ring-arc {
+      -webkit-mask: radial-gradient(closest-side, transparent calc(85% - .6px), #000 85%, #000 87.3%, transparent calc(87.3% + .6px));
+      mask: radial-gradient(closest-side, transparent calc(85% - .6px), #000 85%, #000 87.3%, transparent calc(87.3% + .6px));
+    }
+    [data-face="dots"] .timer-display { font-size: 31px; font-weight: 300; letter-spacing: 0; }
+
+    /* Minimal watch face (themePrefs.face = 'minimal'): a thin ring with no glow, tip or dial disc, no tick marks,
+       and bare DM Sans digits with no state label. Numerals at the quarters stay. */
+    [data-face="minimal"] .ring-bg,
+    [data-face="minimal"] .ring-progress { stroke-width: 4; }
+    [data-face="minimal"] .ring-glow,
+    [data-face="minimal"] .ring-tip,
+    [data-face="minimal"] .dial-disc,
+    [data-face="minimal"] .timer-state-label { display: none; }
+    [data-face="minimal"] .ring-arc {
+      -webkit-mask: radial-gradient(closest-side, transparent calc(84.6% - .6px), #000 84.6%, #000 87.7%, transparent calc(87.7% + .6px));
+      mask: radial-gradient(closest-side, transparent calc(84.6% - .6px), #000 84.6%, #000 87.7%, transparent calc(87.7% + .6px));
+    }
+    [data-face="minimal"] .timer-display {
+      font-family: 'DM Sans', sans-serif; font-size: 56px; font-weight: 300; letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
     }
 
     .timer-state-label {
@@ -1056,6 +1088,8 @@
     .theme-acc-opt:hover { border-color: var(--muted); }
     .theme-acc-opt.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
     .theme-acc-sw { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .face-faces { grid-template-columns: repeat(3, 1fr); margin-bottom: 6px; }
+    .face-colours { grid-template-columns: repeat(5, 1fr); }
     /* Cards: a background-image over their own --card colour, so their solid fill and borders are unchanged */
     [data-gradient] :is(.session-card, .month-card, .st-card) {
       background-image: linear-gradient(160deg, color-mix(in oklab, var(--blue) var(--card-wash), transparent), transparent 55%);
@@ -2635,7 +2669,7 @@
           </linearGradient>
         </defs>
         <!-- Dial background -->
-        <circle cx="130" cy="130" r="128" style="fill: var(--dial-inner)" />
+        <circle class="dial-disc" cx="130" cy="130" r="128" style="fill: var(--dial-inner)" />
         <!-- Tick marks -->
         <g id="ticks"></g>
         <!-- Track ring -->
@@ -2800,6 +2834,10 @@
         <span>Follow system light / dark<small id="themeFollowHint"></small></span>
         <input type="checkbox" id="themeFollow">
       </label>
+      <div class="theme-group-label" style="margin-top:18px">Watch face</div>
+      <div class="theme-acc-opts face-faces" id="faceOpts" role="group" aria-label="Watch face"></div>
+      <div class="theme-group-label">Watch colour · the ring and digits, any theme</div>
+      <div class="theme-acc-opts face-colours" id="faceColourOpts" role="group" aria-label="Watch colour"></div>
       <div class="theme-group-label" style="margin-top:18px">Focus mode · synced to your account</div>
       <label class="theme-follow">
         <span>Hide numbers<small>While a session runs in focus mode, show only the ring and the line at the top.</small></span>
@@ -3491,6 +3529,10 @@ const THEMES = {
 let activeTheme = null;
 // Accent styles for the theme picker's Gradient option: the main timer button and the timer ring.
 const ACCENTS = { solid: 'Solid', sheen: 'Sheen', analogous: 'Analogous', goal: 'Goal' };
+// Watch face: its shape (themePrefs.face) and one colour override for every face (themePrefs.faceColor; 'theme' keeps the theme's ring colour)
+const WATCH_FACES = { classic: 'Classic', dots: 'Dots', minimal: 'Minimal' };
+const FACE_COLORS = { theme: ['Theme', null], ember: ['Ember', '#ff7a3d'], violet: ['Violet', '#9b8cff'], pink: ['Pink', '#ff3ea5'], teal: ['Teal', '#2ec4c4'] };
+let faceTint = null;   // the colour in use from FACE_COLORS, set by applyTheme (setRingColor also runs before themePrefs exists)
 const RELATIVE_COLOR = CSS.supports('color', 'oklch(from red l c h)');
 // [from, to] for a base colour (a hex or var(); the result goes into CSS); keep in step with the [data-accent] CSS
 const ACCENT_PAIR = {
@@ -3523,22 +3565,37 @@ ringGlow.style.strokeDasharray = `${RING_CIRC}`;
 ringGlow.style.strokeDashoffset = `${RING_CIRC}`;
 
 // Generate tick marks — 12 short lines INSIDE the ring arc, plus 15/30/45/60 numerals
-(function buildTicks() {
+// Rebuilt when the watch face changes (applyTheme). Classic: 12 short lines. Dots: 60 dots, every 5th larger.
+function buildTicks() {
   const g = $('ticks');
+  g.replaceChildren();
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  for (let i = 0; i < 60; i += 5) {
+  const dots = document.documentElement.dataset.face === 'dots';
+  const minimal = document.documentElement.dataset.face === 'minimal';   // no tick marks at all (numerals stay)
+  for (let i = 0; i < 60; i += dots ? 1 : 5) {
     const angle = (i / 60) * 2 * Math.PI;   // the svg is rotated -90°, so angle 0 is the top
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const outerR = RING_R - 5.5;            // just clear of the arc stroke
     const innerR = outerR - 5.5;
-    const line = document.createElementNS(SVG_NS, 'line');
-    line.setAttribute('x1', CX + outerR * cos); line.setAttribute('y1', CY + outerR * sin);
-    line.setAttribute('x2', CX + innerR * cos); line.setAttribute('y2', CY + innerR * sin);
-    // CSS vars (not computed values) so the ticks follow theme switches; faded slightly toward the page
-    line.style.stroke = 'color-mix(in srgb, var(--tick-major) 80%, var(--bg))';
-    line.setAttribute('stroke-width', '2');
-    line.setAttribute('stroke-linecap', 'round');
-    g.appendChild(line);
+    if (dots) {
+      // centred on a tick 0.9× the classic length, anchored at the outer end
+      const r = outerR - 5.5 * 0.9 / 2;
+      const dot = document.createElementNS(SVG_NS, 'circle');
+      dot.setAttribute('cx', CX + r * cos); dot.setAttribute('cy', CY + r * sin);
+      dot.setAttribute('r', i % 5 === 0 ? 1.8 : 1.1);
+      // halfway from the tick colour toward the muted text colour; CSS vars so it follows theme switches
+      dot.style.fill = 'color-mix(in srgb, var(--tick-major) 50%, var(--muted))';
+      g.appendChild(dot);
+    } else if (!minimal) {
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', CX + outerR * cos); line.setAttribute('y1', CY + outerR * sin);
+      line.setAttribute('x2', CX + innerR * cos); line.setAttribute('y2', CY + innerR * sin);
+      // CSS vars (not computed values) so the ticks follow theme switches; faded slightly toward the page
+      line.style.stroke = 'color-mix(in srgb, var(--tick-major) 80%, var(--bg))';
+      line.setAttribute('stroke-width', '2');
+      line.setAttribute('stroke-linecap', 'round');
+      g.appendChild(line);
+    }
     if (i % 15 === 0) {
       const r = innerR - 10, x = CX + r * cos, y = CY + r * sin;
       const num = document.createElementNS(SVG_NS, 'text');
@@ -3549,11 +3606,21 @@ ringGlow.style.strokeDashoffset = `${RING_CIRC}`;
       num.setAttribute('font-size', '11');
       num.style.fontFamily = "Georgia, 'Times New Roman', serif";
       num.style.fill = 'var(--muted)';
+      num.dataset.q = i;
       num.textContent = i === 0 ? 60 : i;
       g.appendChild(num);
     }
   }
-})();
+}
+buildTicks();
+
+// The numerals read as minutes at each quarter of the ring: a 25 min pomodoro gets 6 / 13 / 19 / 25, the stopwatch 15 / 30 / 45 / 60
+function setDialNumerals() {
+  const span = timerMode === 'pomodoro' ? pomodoroDuration : HOUR_S;
+  document.querySelectorAll('#ticks text').forEach(t => {
+    t.textContent = Math.round((Number(t.dataset.q) || 60) * span / 3600);
+  });
+}
 
 // ─── Timer state ─────────────────────────────────────────────────────────────
 let timerState = 'idle'; // idle | running | paused
@@ -3568,6 +3635,7 @@ const MIN_SESSION_SECS = 5 * 60; // 5 minutes
 let startTs = null;      // performance.now() snapshot when last started/resumed
 let timerStartedAt = null; // Date for Firestore
 let activeSid = null;      // id of the running/paused session, shared across devices
+setDialNumerals();
 const endedSids = new Set(); // sessions this device ended — never re-adopt them
 let runStartedWall = 0;    // Date.now() when the current run started (elapsed = time before it)
 let lastTickAt = 0;        // Date.now() of the last tick — a big gap means the device slept
@@ -6054,6 +6122,7 @@ function adoptRemoteTimer(r) {
   activeSid = r.sid;
   timerMode = r.mode;
   pomodoroDuration = r.pomoDuration;
+  setDialNumerals();
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === r.mode));
   $('pomodoroControls').style.display = r.mode === 'pomodoro' ? 'flex' : 'none';
   document.querySelectorAll('.pill').forEach(p => p.classList.toggle('selected', parseInt(p.dataset.mins) * 60 === r.pomoDuration));
@@ -6238,7 +6307,9 @@ function updateRing(secs) {
 
 function setRingColor(state) {
   const t = activeTheme || THEMES.current;
-  const c = t.ring[state] || t.ring.idle;
+  // the watch-face colour replaces the theme's ring colour; paused keeps the theme's quiet one
+  const tint = state !== 'paused' ? faceTint : null;
+  const c = tint || t.ring[state] || t.ring.idle;
   // paused stays one quiet colour in every accent style
   const pair = state !== 'paused' && ACCENT_PAIR[document.documentElement.dataset.accent];
   let tip = c;
@@ -6249,7 +6320,7 @@ function setRingColor(state) {
     ringProgress.style.stroke = ringGlow.style.stroke = 'transparent';
     tip = b;
   } else {
-    const stroke = state === 'running' && t.gradient ? 'url(#ringGrad)' : c;
+    const stroke = state === 'running' && t.gradient && !tint ? 'url(#ringGrad)' : c;
     ringProgress.style.stroke = stroke;
     ringGlow.style.stroke = stroke;
   }
@@ -6826,6 +6897,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     if (timerState !== 'idle') return;
     timerMode = btn.dataset.mode;
+    setDialNumerals();
     document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const isPomo = timerMode === 'pomodoro';
@@ -6852,6 +6924,7 @@ document.querySelectorAll('.pill').forEach(pill => {
     document.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
     pill.classList.add('selected');
     pomodoroDuration = parseInt(pill.dataset.mins) * 60;
+    setDialNumerals();
     updateDisplay(0);
   });
 });
@@ -7557,7 +7630,7 @@ const paperPrefs = () => {
   };
 };
 function loadThemePrefs() {
-  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none' };
+  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', face: 'classic', faceColor: 'theme' };
   try {
     const p = JSON.parse(localStorage.getItem(THEME_PREFS_KEY));
     if (p && THEMES[p.id]) return { ...base, ...p };
@@ -7574,6 +7647,9 @@ function applyTheme(id) {
   for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v);
   if (t.kind === 'light') root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
   root.dataset.palette = id;
+  const face = WATCH_FACES[themePrefs.face] ? themePrefs.face : 'classic';
+  if (root.dataset.face !== face) { root.dataset.face = face; buildTicks(); setDialNumerals(); }
+  faceTint = FACE_COLORS[themePrefs.faceColor]?.[1] || null;
   const gradient = themePrefs.gradient === true;
   if (gradient) root.setAttribute('data-gradient', ''); else root.removeAttribute('data-gradient');
   const accent = gradient && ACCENT_PAIR[themePrefs.accent] ? themePrefs.accent : 'solid';
@@ -7588,7 +7664,7 @@ function applyTheme(id) {
     if (link.href !== t.fontUrl) link.href = t.fontUrl;
   }
   themeColorMeta.content = t.meta;
-  try { localStorage.setItem('dwt_theme_paint', JSON.stringify({ vars: t.vars, light: t.kind === 'light', meta: t.meta, fontUrl: t.fontUrl, gradient, accent })); } catch { }
+  try { localStorage.setItem('dwt_theme_paint', JSON.stringify({ vars: t.vars, light: t.kind === 'light', meta: t.meta, fontUrl: t.fontUrl, gradient, accent, face })); } catch { }
   activeTheme = t;
   setRingColor(timerState);
   syncPipTheme();
@@ -7711,6 +7787,25 @@ function renderThemePicker() {
     b.addEventListener('click', () => setThemePrefs({ ...themePrefs, accent: v }));
     accOpts.appendChild(b);
   });
+  const faceOpts = $('faceOpts'), colourOpts = $('faceColourOpts');
+  const faceOpt = (label, on, onPick, colour) => {
+    const b = document.createElement('button');
+    b.className = 'theme-acc-opt' + (on ? ' on' : '');
+    b.setAttribute('aria-pressed', on);
+    if (colour !== undefined) {
+      const sw = document.createElement('span');
+      sw.className = 'theme-acc-sw';
+      sw.style.background = colour || 'var(--blue)';
+      b.append(sw);
+    }
+    b.append(label);
+    b.addEventListener('click', onPick);
+    return b;
+  };
+  faceOpts.replaceChildren(...Object.entries(WATCH_FACES).map(([v, label]) =>
+    faceOpt(label, (WATCH_FACES[themePrefs.face] ? themePrefs.face : 'classic') === v, () => setThemePrefs({ ...themePrefs, face: v }))));
+  colourOpts.replaceChildren(...Object.entries(FACE_COLORS).map(([v, [label, colour]]) =>
+    faceOpt(label, (themePrefs.faceColor || 'theme') === v, () => setThemePrefs({ ...themePrefs, faceColor: v }), colour)));
   $('themeFollow').checked = themePrefs.follow;
   $('themeFollowHint').textContent = themePrefs.follow
     ? `Night: ${THEMES[themePrefs.dark].name} · Day: ${THEMES[themePrefs.light].name}. Tap a theme to set it for night or day.`
