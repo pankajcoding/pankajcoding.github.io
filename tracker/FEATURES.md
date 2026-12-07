@@ -87,7 +87,7 @@ Uses the active theme's colours and fonts and updates live when the theme change
 - Each card: time range, duration, type badge, editable label (tap to edit inline)
 - A session is dated by when it **started**, not when it was saved — rating it (or recovering it) the next day keeps it on the original day
 - A finished session waiting in the reflection modal is kept in crash recovery, so closing the tab before rating doesn't lose it. The backup is removed only once the save has landed, so a failed save is offered again next time the tracker opens
-- **One backup slot:** the crash backup (`localStorage[dwt_crash_recovery]`) holds one session, and START writes the new session into it. So if the "Unsaved session … Save it →" banner is still up when you press START, that session is saved first (as if you had pressed Save it), instead of being overwritten
+- **One backup slot:** the crash backup (`localStorage[dwt_crash_recovery]`) holds one session, and START writes the new session into it. So while the "Unsaved session … Save it →" banner is up, START is refused with a toast ("Save or dismiss the unsaved session first") and nothing is overwritten; Save it or dismiss the banner, then START
 - **Bulk delete:** long-press any session card to enter select mode → tick multiple → DELETE
 
 **Data saved per session:**

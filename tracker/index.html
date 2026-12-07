@@ -6424,6 +6424,8 @@ async function notifyPomodoroDone(session) {
 
 function startTimer() {
   if (sdIsClosed()) sdReopen();   // e.g. START in the picture-in-picture window after the day was closed
+  // The crash backup holds one session, and this start would overwrite an unsaved one: refuse until it is saved or dismissed
+  if ($('recoveryCard').style.display !== 'none') { showToast('⚠️', 'Save or dismiss the unsaved session first', ''); return; }
   timerState = 'running';
   elapsed = 0;
   pomodoroComplete = false;
