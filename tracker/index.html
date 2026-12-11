@@ -5728,21 +5728,25 @@ function checkCrashRecovery() {
   const startTime = new Date(raw.startedAt);
   const timeStr = startTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const label = raw.label ? ` · "${raw.label}"` : '';
+  // It finished (endedAt is set) and only its reflection was never filled in, so it's saved without asking
+  if (raw.endedAt) { saveRecoveredSession(raw); return; }
+
   $('recoveryCardText').textContent = `Unsaved session: ${mins} min${label} started at ${timeStr}`;
 
   const card = $('recoveryCard');
   card.style.display = 'flex';
 
-  $('recoveryCardSave').onclick = async () => {
-    card.style.display = 'none';
-    const endedAt = new Date(raw.endedAt || raw.startedAt + raw.elapsed * 1000);
-    // ifAbsent: another tab may already have saved it with its reflection — keep that one, don't add a second
-    if (!(await saveSession(raw.elapsed, raw.label, new Date(raw.startedAt), endedAt, raw.mode, raw.extra || null, raw.sid, true))) return;
-    clearCrashHeartbeat(raw.sid);
-    renderStats();
-    showToast('💾', 'Session recovered', fmtHM(raw.elapsed) + ' saved');
-  };
+  $('recoveryCardSave').onclick = () => { card.style.display = 'none'; saveRecoveredSession(raw); };
   $('recoveryCardDismiss').onclick = () => { card.style.display = 'none'; clearCrashHeartbeat(); };
+}
+
+async function saveRecoveredSession(raw) {
+  const endedAt = new Date(raw.endedAt || raw.startedAt + raw.elapsed * 1000);
+  // ifAbsent: another tab may already have saved it with its reflection — keep that one, don't add a second
+  if (!(await saveSession(raw.elapsed, raw.label, new Date(raw.startedAt), endedAt, raw.mode, raw.extra || null, raw.sid, true))) return;
+  clearCrashHeartbeat(raw.sid);
+  renderStats();
+  showToast('💾', 'Session recovered', fmtHM(raw.elapsed) + ' saved');
 }
 
 // ─── Revisit trigger ──────────────────────────────────────────────────────────
@@ -6021,6 +6025,13 @@ function clearCrashHeartbeat(sid) {
   localStorage.removeItem(CRASH_KEY);
 }
 
+// For a timer that ended elsewhere: tabs share the backup slot, so one holding a finished session
+// (endedAt set, its reflection open in another tab) is left for that tab to save
+function clearRunningHeartbeat() {
+  try { if (JSON.parse(localStorage.getItem(CRASH_KEY))?.endedAt) return; } catch { }
+  localStorage.removeItem(CRASH_KEY);
+}
+
 // Saves a finished session; its backup copy is removed only once the save has landed
 function saveSessionKeepingBackup(ps, reflection = null) {
   persistPendingSession(ps);
@@ -6117,6 +6128,7 @@ function applyRemoteTimer(r, slept = false) {
 }
 
 function adoptRemoteTimer(r) {
+  settlePendingSession();
   const wasIdle = timerState === 'idle';
   clearInterval(intervalId);
   activeSid = r.sid;
@@ -6156,7 +6168,7 @@ function endLocalTimer() {
   elapsed = 0;
   if (activeSid) endedSids.add(activeSid);   // never re-adopt it if a stale tab pushes it again
   activeSid = null;
-  clearCrashHeartbeat();
+  clearRunningHeartbeat();
   resetRingToIdle();
   timerLabel.textContent = 'idle';
   document.title = 'Deep Work Tracker';
@@ -6426,6 +6438,7 @@ function startTimer() {
   if (sdIsClosed()) sdReopen();   // e.g. START in the picture-in-picture window after the day was closed
   // The crash backup holds one session, and this start would overwrite an unsaved one: refuse until it is saved or dismissed
   if ($('recoveryCard').style.display !== 'none') { showToast('⚠️', 'Save or dismiss the unsaved session first', ''); return; }
+  settlePendingSession();
   timerState = 'running';
   elapsed = 0;
   pomodoroComplete = false;
@@ -6955,7 +6968,7 @@ async function autoCompletePomodoro() {
   renderButtons();
 
   if (!(await claimTimerEnd())) {
-    clearCrashHeartbeat();
+    clearRunningHeartbeat();
     showToast('🔄', 'Pomodoro saved on another device');
     return;
   }
@@ -8210,6 +8223,17 @@ async function commitPendingSession(reflection = null) {
   renderStats();
   setTimeout(() => showBreakSuggestionSheet(ps.durationSecs), 350);
   return date;
+}
+
+// A new session is starting (START in the floating window, or one started on another device) while the last one's
+// reflection is still open: save that one as it is, since the new one would otherwise replace it unsaved
+function settlePendingSession() {
+  if (!pendingSession) return;
+  const ps = pendingSession;
+  pendingSession = null;
+  hideReflection();
+  saveSessionKeepingBackup(ps, ps.extra || null);
+  renderStats();
 }
 
 // ─── Break System ─────────────────────────────────────────────────────────────

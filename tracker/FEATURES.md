@@ -86,7 +86,11 @@ Uses the active theme's colours and fonts and updates live when the theme change
 - Today's sessions list below the timer, sorted newest-first. An open tab switches to the new day's list after midnight (checked every 30 s)
 - Each card: time range, duration, type badge, editable label (tap to edit inline)
 - A session is dated by when it **started**, not when it was saved — rating it (or recovering it) the next day keeps it on the original day
-- A finished session waiting in the reflection modal is kept in crash recovery, so closing the tab before rating doesn't lose it. The backup is removed only once the save has landed, so a failed save is offered again next time the tracker opens
+- A finished session waiting in the reflection modal is kept in crash recovery, so closing the tab before rating doesn't lose it. The backup is removed only once the save has landed
+- **A finished session is always recorded,** reflection or not: if the tab closes or reloads with the reflection open (or its save failed), the next time the tracker opens it saves the session without asking ("💾 Session recovered") — the backup has an `endedAt`, so nothing about it is uncertain. Opening the tracker in a second tab while the first still shows the reflection does the same; rating it in the first tab afterwards updates that one record (same `sid`)
+- **A new session never replaces an unsaved one:** if a session starts while the last one's reflection is still open (START in the floating window, or a session started on another device), the waiting session is saved as it is and the reflection closes
+- Another tab or device ending the timer clears this browser's backup only if it holds a running session, never a finished one whose reflection is open in another tab
+- The "Unsaved session … Save it →" banner is only for a session that was still **running** when the tab closed (its end time is a guess), and can be saved or dismissed
 - **One backup slot:** the crash backup (`localStorage[dwt_crash_recovery]`) holds one session, and START writes the new session into it. So while the "Unsaved session … Save it →" banner is up, START is refused with a toast ("Save or dismiss the unsaved session first") and nothing is overwritten; Save it or dismiss the banner, then START
 - **Bulk delete:** long-press any session card to enter select mode → tick multiple → DELETE
 
@@ -111,7 +115,7 @@ Appears automatically after every completed session.
 | What's next? | Text input, 200 chars | Pre-filled hint with previous intention |
 
 SAVE stores all fields on the session. SKIP saves session with no reflection data.  
-Tapping the backdrop = SKIP.
+Tapping the backdrop = SKIP. Leaving it unanswered never loses the session: closing the tab, or starting the next session, saves it without reflection data (see Session Tracking).
 
 ---
 
