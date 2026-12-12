@@ -1,0 +1,853 @@
+'use strict';
+// Journal: writing box, Journal tab, live formatting, undo, rich editor (Crepe).
+
+// ─── Journal ─────────────────────────────────────────────────────────────────
+
+function parseTags(text) {
+  const matches = (text || '').match(/#[a-zA-Z][a-zA-Z0-9_]*/g) || [];
+  return [...new Set(matches.map(t => t.slice(1).toLowerCase()))];
+}
+
+// Returns the entry straight away (the Firestore write finishes in the background)
+function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null }) {
+  if (!text) return;
+  const now = Date.now();
+  const tags = parseTags(text);
+  const entry = { text, type, sessionId, date, tags, resolved: false,
+    startedAt: startedAt ?? null, endedAt: endedAt ?? null,
+    isTodo, todoCompleted, ...(prompt ? { prompt, promptCat } : {}) };
+  if (!uid || !db) return;
+  gaEvent('journal_entry_saved', { type, todo: isTodo, prompt: !!prompt });
+  // Shown straight away; a Firestore entry gets its id (needed to edit or delete it) once the write lands
+  const local = { ...entry, id: '', ts: now };
+  if (date === todayStr()) journalEntries.unshift(local);
+  if (jrAll) jrAll.unshift(local);
+  renderJournalEntries(); renderJournalTab();
+  (async () => {
+    try {
+      const fsEntry = { ...entry, timestamp: Timestamp.fromDate(new Date(now)) };
+      if (startedAt) fsEntry.startedAt = Timestamp.fromDate(new Date(startedAt));
+      if (endedAt)   fsEntry.endedAt   = Timestamp.fromDate(new Date(endedAt));
+      const ref = await addDoc(collection(db, 'users', uid, 'journal'), fsEntry);
+      local.id = ref.id;
+      if (local.cancelled) { removeJournalEntryFromStore(ref.id); return; }   // undone before the write landed
+      renderJournalEntries(); renderJournalTab();
+    } catch (err) { showError('Couldn’t save the note: ' + err.message); }
+  })();
+  return local;
+}
+
+function journalFromDoc(d) {
+  const data = d.data();
+  return { id: d.id, ...data,
+    ts: data.timestamp?.toMillis?.() ?? 0,
+    startedAt: data.startedAt?.toMillis?.() ?? null,
+    endedAt:   data.endedAt?.toMillis?.()   ?? null,
+  };
+}
+
+// Today's entries for the Timer screen. Runs on sign-in, so it also drops the Journal tab's copy.
+async function loadJournalEntries() {
+  jrAll = null;
+  loadShutdowns();
+  if ($('panel-journal').classList.contains('active')) loadJournalAll();
+  const today = todayStr();
+  const isCarry = e => e.isTodo && !e.todoCompleted && e.date < today;
+  if (!uid || !db) return;
+  const col = collection(db, 'users', uid, 'journal');
+  try {
+    const snap = await getDocs(query(col, where('date', '==', today)));
+    journalEntries = snap.docs.map(journalFromDoc).filter(isNoteEntry).sort((a, b) => b.ts - a.ts);
+    renderJournalEntries();
+  } catch (err) { console.error('loadJournalEntries:', err); }
+  try {
+    const snap = await getDocs(query(col, where('isTodo', '==', true), where('todoCompleted', '==', false)));
+    carryTodos = snap.docs.map(journalFromDoc).filter(isCarry).sort((a, b) => a.ts - b.ts);
+    renderJournalEntries(); renderJournalTab();
+  } catch (err) { console.error('load open to-dos:', err); }
+}
+
+function journalNavLabelFor(v) {
+  if (v === 'today' || v === todayStr()) return 'Today';
+  if (v === 'all') return 'All';
+  const d = new Date(v + 'T00:00:00');
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  if (v === dateStr(yesterday)) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+// Panel beside the clock: open to-dos (with ones left from earlier days), the current pomodoro, a link to the Journal tab
+const TP_TODO_MAX = 8;
+function renderJournalEntries() {
+  renderShutdownState();
+  const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
+  const carried = carryTodos.filter(e => e.isTodo);
+  // Items sent to Later at shutdown wait in the Journal (Open to-dos filter), not beside the clock
+  const later = [...carried, ...today].filter(e => !e.todoCompleted && e.later);
+  const open = [...carried.filter(e => !e.todoCompleted && !e.later), ...today.filter(e => !e.todoCompleted && !e.later)];
+  const done = [...carried, ...today].filter(e => e.todoCompleted && !e.letGo);
+  const shown = open.slice(0, TP_TODO_MAX);
+  if ($('journalSection').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
+  $('tpTodoCount').textContent = open.length ? `${open.length} open` : '';
+  $('tpTodos').innerHTML = [...shown, ...done].map(e => jrRowHtml(e, { compact: true })).join('')
+    + (open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>`
+      : later.length ? `<button class="tp-more" data-more>${later.length} in Later →</button>` : '')
+    + (open.length || done.length ? '' : `<div class="tp-empty">Nothing to do yet.</div>`);
+  renderTpNow();
+  const notes = journalEntries.filter(e => !e.isTodo).length;
+  $('journalOpenLink').textContent = notes ? `Open journal · ${notes} note${notes === 1 ? '' : 's'} today →` : 'Open journal →';
+}
+
+// While the timer runs: what's being worked on and everything written since it started.
+// When idle: only the "Next up" from the last session, if one was set.
+function renderTpNow() {
+  const el = $('tpNow');
+  const sec = $('journalSection');
+  const live = timerState !== 'idle' && timerStartedAt;
+  sec.classList.toggle('running', !!live);
+  wrRefreshCtx();
+  if (el.querySelector('.jr-edit')) return;
+  if (live) {
+    const start = timerStartedAt.getTime();
+    const icon = timerMode === 'pomodoro' ? '🍅' : '⏱';
+    const label = labelInput.value.trim() || (timerMode === 'pomodoro' ? 'Pomodoro' : 'Stopwatch');
+    const mins = Math.floor(currentElapsed() / 60);
+    const end = timerMode === 'pomodoro' && timerState === 'running' ? ` – ${jrClock(Date.now() + (pomodoroDuration - currentElapsed()) * 1000)}` : '';
+    // the intention saved from the label at start would only repeat the title
+    const notes = journalEntries.filter(e => !e.isTodo && (e.ts || 0) >= start - 5000 && !(e.type === 'pre' && e.text === label))
+      .sort((a, b) => a.ts - b.ts);
+    el.className = 'tp-now';
+    el.innerHTML = `<div class="tp-now-top"><span class="tp-now-title">${icon} ${escHtml(label)}</span>
+      <span class="tp-now-meta" id="tpNowMeta">${jrClock(start)}${end} · ${timerState === 'paused' ? 'paused' : `${mins} min in`}</span></div>
+      ${notes.length ? notes.map(e => jrRowHtml(e, { compact: true })).join('') : `<div class="tp-now-sub">Notes you write now show up here.</div>`}`;
+    el.hidden = false;
+    return;
+  }
+  const nextUp = todaySessions[0]?.nextUp;
+  if (!nextUp) { el.hidden = true; el.innerHTML = ''; return; }
+  el.className = 'tp-now idle';
+  el.innerHTML = `<div class="tp-now-sub">Next up: <b>${escHtml(nextUp)}</b></div>
+      <button class="tp-now-start" data-next="${escHtml(nextUp)}">Start this →</button>`;
+  el.hidden = false;
+}
+
+// Takes an entry off screen; returns what was removed so it can be put back
+function dropJournalEntry(id) {
+  const gone = { j: journalEntries.find(e => e.id === id), a: jrAll?.find(e => e.id === id), c: carryTodos.find(e => e.id === id) };
+  const keep = e => e.id !== id && !e.cancelled;
+  journalEntries = journalEntries.filter(keep);
+  carryTodos = carryTodos.filter(keep);
+  if (jrAll) jrAll = jrAll.filter(keep);
+  renderJournalEntries(); renderJournalTab();
+  return gone;
+}
+
+function restoreJournalEntry(gone) {
+  const newest = (a, b) => b.ts - a.ts;
+  if (gone.j) journalEntries = [...journalEntries, gone.j].sort(newest);
+  if (gone.a && jrAll) jrAll = [...jrAll, gone.a].sort(newest);
+  if (gone.c) carryTodos = [...carryTodos, gone.c].sort((a, b) => a.ts - b.ts);
+  renderJournalEntries(); renderJournalTab();
+}
+
+// Delete waits for the Undo toast to go away before touching storage
+function deleteJournalEntry(id) {
+  const entry = jrFind(id);
+  if (!entry) return;
+  const gone = dropJournalEntry(id);
+  const words = entry.text.replace(/\s+/g, ' ').trim();
+  showUndo(`Deleted “${words.length > 40 ? words.slice(0, 40) + '…' : words}”`,
+    () => restoreJournalEntry(gone),
+    () => removeJournalEntryFromStore(id));
+}
+
+async function removeJournalEntryFromStore(id) {
+  if (!uid || !db) return;
+  try { await deleteDoc(doc(db, 'users', uid, 'journal', id)); } catch (err) { showError('Couldn’t delete the note: ' + err.message); }
+}
+
+$('tpTodos').addEventListener('click', e => {
+  if (e.target.closest('[data-more]')) { jrFilter = 'todo'; jrQuery = ''; $('jrSearch').value = ''; showJournalDay(todayStr()); jrGo(1, true); return; }
+  jrEntryClick(e, false);
+});
+$('tpNow').addEventListener('click', e => {
+  const b = e.target.closest('.tp-now-start');
+  if (b) { labelInput.value = b.dataset.next; labelInput.focus(); return; }
+  jrEntryClick(e, false);
+});
+$('tpAddTodo').addEventListener('click', () => tpWriter.open('todo'));
+
+async function toggleTodoComplete(id, completed) {
+  jrLists().forEach(list => list.forEach(e => { if (e.id === id) e.todoCompleted = completed; }));
+  renderJournalEntries(); renderJournalTab();
+  if (!uid || !db) return;
+  try { await updateDoc(doc(db, 'users', uid, 'journal', id), { todoCompleted: completed }); }
+  catch (err) { showError('Couldn’t save the to-do: ' + err.message); }
+}
+
+async function editJournalEntry(id, text, type, prompt) {
+  const tags = parseTags(text);
+  const isTodo = type === 'todo';
+  const patch = { text, tags, type, isTodo, ...(prompt !== undefined ? { prompt: prompt?.q || null, promptCat: prompt?.c || null } : {}) };
+  jrLists().forEach(list => list.forEach(e => { if (e.id === id) Object.assign(e, patch); }));
+  const e = jrFind(id);   // an older note turned into a to-do joins the carried-over list
+  if (e && isTodo && !e.todoCompleted && e.date < todayStr() && !carryTodos.some(c => c.id === id))
+    carryTodos = [...carryTodos, e].sort((a, b) => a.ts - b.ts);
+  renderJournalEntries(); renderJournalTab();
+  if (!uid || !db) return;
+  try { await updateDoc(doc(db, 'users', uid, 'journal', id), patch); }
+  catch { showError("Couldn't save the edit — try again"); }
+}
+
+// ─── Journal tab ─────────────────────────────────────────────────────────────
+// Day pane (week strip, writing box, timeline with 🍅 dividers) and List & search pane.
+// Phones swipe between them; wide screens show both side by side (CSS).
+const JR_KIND = { quick: ['Note', 'var(--blue)'], idea: ['Idea', 'var(--c-idea)'], insight: ['Insight', 'var(--c-insight)'], learning: ['Learning', 'var(--c-learn)'], question: ['Question', 'var(--c-question)'],
+  pre: ['Intention', 'var(--green)'], post: ['Reflection', 'var(--yellow)'], win: ['Win', 'var(--c-win)'], gratitude: ['Gratitude', 'var(--c-grat)'], diary: ['Diary', 'var(--c-diary)'], todo: ['To-do', 'var(--c-todo)'] };
+// One icon per type. No bulb: the bulb is the writing box's question button.
+// Note: a page · Idea: a flask (something to try) · Insight: dots joined into a warm spark (connecting the dots, then it clicks) · Question: a question mark in a circle ·
+// Learning: an open book · Intention: a target · Reflection: a clock turning back · Win: a trophy · Gratitude: a heart · Diary: a closed notebook with a ribbon bookmark · To-do: a ticked box
+const JR_ICON = {
+  quick: '<rect class="jr-ic-tint" x="3" y="1.8" width="10" height="12.4" rx="2"/><rect x="3" y="1.8" width="10" height="12.4" rx="2"/><path class="jr-ic-hl" d="M5.6 5.6h4.8M5.6 8.2h4.8M5.6 10.8h2.8"/>',
+  idea: '<path class="jr-ic-tint" d="M4.4 10.2h7.2l1.1 2.4a1 1 0 0 1-.9 1.4H4.2a1 1 0 0 1-.9-1.4z"/><path d="M6 1.8h4M6.6 1.8v4L3.3 12.6A1 1 0 0 0 4.2 14h7.6a1 1 0 0 0 .9-1.4L9.4 5.8v-4"/><circle class="jr-ic-hi" cx="6.9" cy="12" r=".8"/><circle class="jr-ic-hi" cx="9.3" cy="11.5" r=".65"/><circle class="jr-ic-hi" cx="8.3" cy="8.5" r=".55"/>',
+  insight: '<path d="M3 12.8 6.4 7.8 9.8 9.6" stroke-width="1.4"/><circle class="jr-ic-dot" cx="3" cy="12.8" r="1.5"/><circle class="jr-ic-dot" cx="6.4" cy="7.8" r="1.5"/><circle class="jr-ic-dot" cx="9.8" cy="9.6" r="1.5"/><path class="jr-ic-spark" d="M12.4 1.6 13.3 3.5 15.2 4.4 13.3 5.3 12.4 7.2 11.5 5.3 9.6 4.4 11.5 3.5z"/>',
+  question: '<circle class="jr-ic-tint" cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="6.2"/><path class="jr-ic-hl" d="M6.2 6.4a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.3v.2M8 11.6v.1"/>',
+  learning: '<path class="jr-ic-tint" d="M8 4.2C6.6 3.2 4.8 2.8 2.4 3v9.4c2.4-.2 4.2.2 5.6 1.2zM8 4.2c1.4-1 3.2-1.4 5.6-1.2v9.4c-2.4-.2-4.2.2-5.6 1.2z"/><path d="M8 4.2C6.6 3.2 4.8 2.8 2.4 3v9.4c2.4-.2 4.2.2 5.6 1.2 1.4-1 3.2-1.4 5.6-1.2V3c-2.4-.2-4.2.2-5.6 1.2zM8 4.2v9.4"/><path class="jr-ic-lines" d="M4.3 6h1.9M4.3 8.4h1.9M9.8 6h1.9M9.8 8.4h1.9"/>',
+  pre: '<circle class="jr-ic-tint" cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="3.2"/><circle class="jr-ic-hf" cx="8" cy="8" r="1.3"/>',
+  post: '<circle class="jr-ic-tint" cx="8.2" cy="8.6" r="5.2"/><path d="M2.6 8.5a5.5 5.5 0 1 0 1.8-4.6"/><path d="M2.4 2.2v3h3"/><path class="jr-ic-hl" d="M8 5.6v2.8l1.9 1.3"/>',
+  win: '<path class="jr-ic-tint" d="M5 2.5h6V6a3 3 0 0 1-6 0z"/><path d="M5 2.5h6V6a3 3 0 0 1-6 0z"/><path d="M5 3.8H2.8v.7A2.3 2.3 0 0 0 5 6.8M11 3.8h2.2v.7A2.3 2.3 0 0 1 11 6.8M8 9v3M5.5 13.5h5"/><path class="jr-ic-hf" d="M8 3.8 8.5 4.8 9.5 5.3 8.5 5.8 8 6.8 7.5 5.8 6.5 5.3 7.5 4.8z"/>',
+  gratitude: '<path class="jr-ic-tint" d="M8 13.4S2.3 10.2 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 4.1-5.7 7.3-5.7 7.3z"/><path d="M8 13.4S2.3 10.2 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 4.1-5.7 7.3-5.7 7.3z"/><path class="jr-ic-hl" d="M4.6 6.5a1.7 1.7 0 0 1 1.3-1.4"/>',
+  diary: '<rect class="jr-ic-tint" x="3.2" y="1.8" width="9.8" height="12.4" rx="1.6"/><rect x="3.2" y="1.8" width="9.8" height="12.4" rx="1.6"/><path d="M5.8 1.8v12.4"/><path class="jr-ic-hf" d="M9.4 1.8h2.2v5.4l-1.1-1-1.1 1z"/>',
+  todo: '<rect class="jr-ic-tint" x="2.5" y="2.5" width="11" height="11" rx="2.6"/><rect x="2.5" y="2.5" width="11" height="11" rx="2.6"/><path class="jr-ic-hl" d="M5.4 8.2 7.2 10l3.4-3.7"/>',
+};
+const jrIcon = t => `<svg class="jr-ic" viewBox="0 0 16 16" aria-hidden="true">${JR_ICON[t] || JR_ICON.quick}</svg>`;
+// What the pills offer, in Tab order: Note is no pill picked; Intention and Reflection have no pill (sessions, parking and shutdown save them)
+const JR_PICK = Object.keys(JR_KIND).filter(k => k !== 'pre' && k !== 'post');
+const jrKind = e => JR_KIND[e.isTodo ? 'todo' : e.type] || [e.type, 'var(--muted)'];
+const jrList = () => jrAll || journalEntries;
+const jrOffset = date => Math.round((new Date(todayStr() + 'T12:00:00') - new Date(date + 'T12:00:00')) / 864e5);
+const jrDateAt = off => { const d = new Date(); d.setDate(d.getDate() - off); return dateStr(d); };
+const jrClock = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+const jrIsWide = () => window.matchMedia('(min-width: 800px)').matches;
+const jrTsMs = v => v == null ? null : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds != null ? v.seconds * 1000 : null;
+let jrFlash = null;
+
+function jrDayLabel(date) {
+  const off = jrOffset(date);
+  if (off === 0) return 'Today';
+  if (off === 1) return 'Yesterday';
+  const d = new Date(date + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric',
+    year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+}
+
+// Shows a note's plain text formatted: "- " / "1. " list lines, **bold**, *italic*, links, #tags, search matches
+function jrRichText(text, q) {
+  const re = q ? new RegExp(escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+  const unesc = s => s.replace(/\\([\\`*_{}[\]()#+\-.!|>~=<])/g, '$1');   // the editor saves \* for a plain *
+  const hl = s => { const safe = escHtml(unesc(s)); return re ? safe.replace(re, m => `<mark>${m}</mark>`) : safe; };
+  const fmt = s => s.split(/(\*\*[^*\n]+\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*|~~[^~\n]+~~|`[^`\n]+`|#[a-zA-Z][a-zA-Z0-9_]*)/g).map(p => {
+    if (/^\*\*[^*]/.test(p) && p.endsWith('**') && p.length > 4) return `<b>${hl(p.slice(2, -2))}</b>`;
+    if (/^\*[^*\s]/.test(p) && p.endsWith('*') && p.length > 2) return `<i>${hl(p.slice(1, -1))}</i>`;
+    if (/^~~.+~~$/.test(p)) return `<s>${hl(p.slice(2, -2))}</s>`;
+    if (/^`.+`$/.test(p)) return `<code>${hl(p.slice(1, -1))}</code>`;
+    if (/^#[a-zA-Z]/.test(p)) return `<span class="jr-tag">${hl(p)}</span>`;
+    return hl(p);
+  }).join('');
+  const inline = s => {
+    const linkRe = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"]/g;
+    let out = '', last = 0, m;
+    while ((m = linkRe.exec(s))) {
+      const url = m[2] || m[0];
+      const label = m[1] || url.replace(/^https?:\/\/(www\.)?/, '');
+      out += fmt(s.slice(last, m.index)) + `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">${hl(label)}</a>`;
+      last = linkRe.lastIndex;
+    }
+    return out + fmt(s.slice(last));
+  };
+  return (text || '').split('\n').map(line => {
+    if (line.trim() === '<br />') return '<div><br></div>';
+    if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return '<div class="jr-hr"></div>';
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) return `<div class="jr-h jr-h${Math.min(h[1].length, 3)}">${inline(h[2])}</div>`;
+    const quote = line.match(/^>\s?(.*)$/);
+    if (quote) return `<div class="jr-q">${inline(quote[1]) || '<br>'}</div>`;
+    const m = line.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)$/);
+    if (!m) return `<div>${inline(line) || '<br>'}</div>`;
+    const task = m[3].match(/^\[([ xX])\]\s+(.*)$/);
+    const mark = task ? (task[1] === ' ' ? '☐' : '☑') : /^\d/.test(m[2]) ? escHtml(m[2]) : '•';
+    const body = task ? task[2] : m[3];
+    return `<div class="jr-li${task && task[1] !== ' ' ? ' jr-done' : ''}" style="--lv:${Math.floor(m[1].replace(/\t/g, '  ').length / 2)}"><span class="jr-mk">${mark}</span>${inline(body)}</div>`;
+  }).join('');
+}
+
+// compact: the panel beside the clock (no kind/time line; carried to-dos get their date)
+function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
+  const [label, color] = jrKind(e);
+  const done = e.isTodo && e.todoCompleted;
+  const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
+  const kind = `<span class="jr-kind">${jrIcon(e.isTodo ? 'todo' : e.type)}${escHtml(label)}</span>`;
+  const meta = !compact ? `${kind}<span>${when}</span>`
+    : e.isTodo ? (e.date < todayStr() && !(e.plannedFor && e.plannedFor <= todayStr()) ? `<span class="tp-carried">${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')
+      + (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
+    : `${kind}<span>${when}</span>`;
+  const left = e.isTodo
+    ? `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`
+    : `<span class="jr-bar"></span>`;
+  return `<div class="jr-entry${link ? ' link' : ''}${e.id && !e.isTodo ? ' opens' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>
+    ${left}
+    <div class="jr-body">
+      ${e.prompt ? `<div class="jr-prompt">${escHtml(e.prompt)}</div>` : ''}
+      <div class="jr-text${done ? ' done' : ''}">${jrRichText(e.text, q)}</div>
+      <div class="jr-meta">${meta}</div>
+    </div>
+    <button class="journal-entry-del jr-del" aria-label="Delete entry">×</button>
+  </div>`;
+}
+
+async function jrSessionsFor(date) {
+  if (date === todayStr()) return todaySessions;
+  if (jrSessionCache[date]) return jrSessionCache[date];
+  let list = [];
+  if (uid && db) {
+    try { list = (await getDocs(query(sessionsCol(), where('date', '==', date)))).docs.map(d => d.data()).filter(isFinished); }
+    catch { return []; }
+  }
+  return (jrSessionCache[date] = list);
+}
+
+function renderJrDay() {
+  const today = todayStr();
+  if (jrSel > today) jrSel = today;
+  const sel = jrOffset(jrSel), end = Math.max(0, sel - 3);   // the strip keeps the chosen day in view
+  const has = new Set(jrList().map(e => e.date));
+  let strip = '';
+  for (let off = end + 6; off >= end; off--) {
+    const date = jrDateAt(off), d = new Date(date + 'T12:00:00');
+    strip += `<button class="jr-ds${off === sel ? ' on' : ''}" data-date="${date}" aria-label="${jrDayLabel(date)}"${off === sel ? ' aria-current="date"' : ''}>
+      <small>${'SMTWTFS'[d.getDay()]}</small><b>${d.getDate()}</b><i class="${has.has(date) ? 'has' : ''}"></i></button>`;
+  }
+  $('jrStrip').innerHTML = strip;
+  const full = new Date(jrSel + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  $('jrDayTitle').textContent = sel <= 1 ? `${jrDayLabel(jrSel)} · ${full}` : jrDayLabel(jrSel);
+
+  const isToday = jrSel === today;
+  $('jrComposer').hidden = !isToday;
+  const open = isToday ? carryTodos.filter(e => e.isTodo && !e.todoCompleted) : [];
+  $('jrCarry').hidden = !open.length;
+  if (open.length) $('jrCarry').innerHTML = `<span>↩ ${open.length} open to-do${open.length > 1 ? 's' : ''} from earlier days</span><b>Show</b>`;
+
+  jrAutoGrow($('jrText'));   // a restored draft can only be measured once the box is visible
+
+  const want = jrSel;
+  const cached = isToday ? todaySessions : jrSessionCache[want];
+  drawJrTimeline(cached || []);
+  if (!cached) jrSessionsFor(want).then(s => { if (jrSel === want) drawJrTimeline(s); });
+}
+
+function drawJrTimeline(sessions) {
+  if ($('jrTimeline').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
+  const entries = jrList().filter(e => e.date === jrSel);
+  const items = entries.map(e => ({ t: e.startedAt || e.ts || 0, html: jrRowHtml(e) }));
+  sessions.forEach(s => {
+    const start = jrTsMs(s.startedAt);
+    if (!start) return;
+    items.push({ t: start, html: `<div class="jr-session${s.voided ? ' void' : ''}">${s.type === 'pomodoro' ? '🍅' : '⏱'} ${fmtTimeRange(s.startedAt, s.endedAt)} · ${fmtHM(s.duration || 0)}${s.voided ? ' · parked' : ''}</div>` });
+  });
+  items.sort((a, b) => a.t - b.t);
+  $('jrDayCount').textContent = `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`
+    + (sessions.length ? ` · ${sessions.length} session${sessions.length === 1 ? '' : 's'}` : '');
+  $('jrTimeline').innerHTML = items.length ? items.map(i => i.html).join('')
+    : `<div class="journal-empty">${jrSel === todayStr() ? 'Nothing written yet today.' : 'Nothing written this day.'}</div>`;
+}
+
+const jrIsIdea = e => e.type === 'idea' || (e.tags || []).some(t => t === 'idea' || t === 'ideas');
+
+function jrMatches(e) {
+  const f = jrFilter;
+  // All (unsearched) is for observations: to-dos and intentions ("what I'm working on") only show under their own chips
+  if (f === 'all' && !jrQuery && (e.isTodo || e.type === 'pre')) return false;
+  if (f === 'todo' && !(e.isTodo && !e.todoCompleted)) return false;
+  if (f !== 'todo' && JR_KIND[f] && (e.isTodo || e.type !== f)) return false;
+  if (f === 'ideas' && !jrIsIdea(e)) return false;
+  if (f[0] === '#' && !(e.tags || []).includes(f.slice(1))) return false;
+  if (jrQuery) {
+    const q = jrQuery.toLowerCase(), tq = q.replace(/^#/, '');
+    if (!(e.text || '').toLowerCase().includes(q) && !(e.prompt || '').toLowerCase().includes(q) && !(e.tags || []).some(t => t.includes(tq))) return false;
+  }
+  return true;
+}
+
+function renderJrList() {
+  const all = jrList();
+  const tagCount = {};
+  all.forEach(e => (e.tags || []).forEach(t => { if (t !== 'idea' && t !== 'ideas') tagCount[t] = (tagCount[t] || 0) + 1; }));
+  const topTags = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t]) => t);
+  if (jrFilter[0] === '#' && !topTags.includes(jrFilter.slice(1))) topTags.push(jrFilter.slice(1));
+  const openTodos = all.filter(e => e.isTodo && !e.todoCompleted).length;
+  const ideas = all.filter(jrIsIdea).length;
+  const chips = [['all', 'All'], ['todo', 'Open to-dos', openTodos], ['ideas', 'Ideas', ideas], ['insight', 'Insights'], ['learning', 'Learnings'], ['question', 'Questions'],
+    ['win', 'Wins'], ['gratitude', 'Gratitude'], ['diary', 'Diary'], ['pre', 'Intentions'], ['post', 'Reflections'], ['quick', 'Notes'],
+    ...topTags.map(t => ['#' + t, '#' + t])];
+  $('jrChips').innerHTML = chips.map(([k, l, n]) =>
+    `<button class="jr-chip${jrFilter === k ? ' active' : ''}" data-filter="${escHtml(k)}" aria-pressed="${jrFilter === k}"${JR_KIND[k === 'ideas' ? 'idea' : k] ? ` style="--tc:${JR_KIND[k === 'ideas' ? 'idea' : k][1]}">${jrIcon(k === 'ideas' ? 'idea' : k)}` : '>'}${escHtml(l)}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+
+  if (!jrAll) { $('jrResults').innerHTML = '<div class="journal-empty">Loading…</div>'; return; }
+  const list = all.filter(jrMatches).sort((a, b) => a.date === b.date ? b.ts - a.ts : (a.date < b.date ? 1 : -1));
+  const shown = list.slice(0, 300);
+  const perDay = {};
+  shown.forEach(e => { perDay[e.date] = (perDay[e.date] || 0) + 1; });
+  let html = (jrQuery || jrFilter !== 'all') ? `<div class="jr-note">${list.length} result${list.length === 1 ? '' : 's'}</div>` : '';
+  let cur = null;
+  shown.forEach(e => {
+    if (e.date !== cur) {
+      cur = e.date;
+      html += `<button class="jr-day-h" data-date="${e.date}"><span>${jrDayLabel(e.date)}</span><span>${perDay[e.date]}</span></button>`;
+    }
+    html += jrRowHtml(e, { q: jrQuery, link: true });
+  });
+  if (!list.length) html += `<div class="journal-empty">${all.length ? 'No matching entries.' : 'No journal entries yet.'}</div>`;
+  if (list.length > shown.length) html += `<div class="jr-note">Showing the newest ${shown.length}. Search or pick a filter to narrow it down.</div>`;
+  $('jrResults').innerHTML = html;
+}
+
+function renderJournalTab() {
+  if (!$('panel-journal').classList.contains('active')) return;
+  renderJrDay(); renderJrList();
+}
+
+// Every entry, once per visit to the tab (refreshed if older than 5 min, so other devices' notes show up)
+async function loadJournalAll() {
+  let all;
+  if (!uid || !db) return;
+  try {
+    all = (await getDocs(query(collection(db, 'users', uid, 'journal'), orderBy('timestamp', 'desc'))))
+      .docs.map(journalFromDoc).filter(isNoteEntry);
+  } catch (err) {
+    console.error('loadJournalAll:', err);
+    $('jrResults').innerHTML = `<div class="journal-empty">Couldn't load the journal. Check your connection, then open the tab again.</div>`;
+    return;
+  }
+  // keep entries saved here whose Firestore write hasn't come back yet
+  const pending = journalEntries.filter(p => !p.id && !all.some(a => a.ts === p.ts && a.text === p.text));
+  jrAll = [...pending, ...all].sort((a, b) => b.ts - a.ts);
+  jrLoadedAt = Date.now();
+  journalEntries = jrAll.filter(e => e.date === todayStr());
+  renderJournalEntries(); renderJournalTab();
+}
+
+function openJournalTab() {
+  renderJrDay(); renderJrList();
+  jrWriter.enhance().then(ok => { if (ok) jrAutoGrow($('jrText')); });
+  if (!jrAll || Date.now() - jrLoadedAt > 5 * 60 * 1000) loadJournalAll();
+}
+
+const jrPager = $('jrPager');
+function jrGo(i, instant = false) {
+  if (jrIsWide()) return;
+  const smooth = !instant && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  jrPager.scrollTo({ left: i * jrPager.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  if (jrPager.getBoundingClientRect().top < 0) jrPager.scrollIntoView({ block: 'start' });
+}
+
+function jrOpenDay(date, flashId = null) {
+  jrSel = date;
+  jrFlash = flashId;
+  renderJrDay();
+  jrGo(0);
+  if (!flashId) return;
+  const row = $('jrTimeline').querySelector(`.jr-entry[data-id="${flashId}"]`);
+  if (row) setTimeout(() => row.scrollIntoView({ block: 'center', behavior: 'smooth' }), jrIsWide() ? 0 : 350);
+  setTimeout(() => {
+    jrFlash = null;
+    $('jrTimeline').querySelectorAll('.jr-entry.flash').forEach(r => r.classList.remove('flash'));
+  }, 1600);
+}
+
+// Opens the Journal tab on a given day (Timer screen link, revisit card)
+function showJournalDay(date) {
+  jrSel = date;
+  document.querySelector('.tab[data-tab="journal"]').click();
+  jrGo(0, true);
+}
+
+// Edit in place: the same keys and toolbar as the writing box, plus type pills to change what the entry is
+function jrStartEdit(row, id) {
+  const entry = jrFind(id);
+  const textEl = row.querySelector('.jr-text');
+  if (!entry || !textEl) return;
+  const origType = entry.isTodo ? 'todo' : entry.type;
+  let type = origType;
+  const box = document.createElement('div');
+  box.className = 'jr-editbox';
+  const useRich = !!crepeMod;
+  if (!useRich) loadCrepe();   // next edit gets the rich editor
+  box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${useRich ? '<div class="jr-edit-rich"></div>' : wrToolsHtml()}
+    <div class="jr-comp-row">${JR_PICK.filter(t => t !== 'quick').map(t => [t, JR_KIND[t]]).map(([t, [label, color]]) =>
+      `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${jrIcon(t)}${label}</button>`).join('')}</div>`;
+  const ta = box.querySelector('textarea');
+  ta.value = entry.text; ta.maxLength = JR_MAX_CHARS;
+  ta.setAttribute('aria-label', `Edit entry. ${JR_SAVE_KEYS} saves, Esc cancels`);
+  textEl.replaceWith(box);
+  const plainBox = () => { ta.hidden = false; wrBindTools(box, ta); hlAttach(ta); };
+  if (!useRich) plainBox();
+  box.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => {
+    type = b.dataset.type === type ? 'quick' : b.dataset.type;
+    box.querySelectorAll('.jr-type').forEach(x => x.classList.toggle('active', x.dataset.type === type));
+  }));
+  let rich = null;
+  if (useRich) {
+    ta.hidden = true;
+    makeRich(box.querySelector('.jr-edit-rich'), entry.text).then(r => {
+      if (finished) { r?.destroy(); return; }
+      rich = r;
+      if (!r) { plainBox(); ta.focus(); return; }
+      r.host.addEventListener('keydown', ev => {
+        if (jrIsSaveKey(ev)) { ev.preventDefault(); ev.stopPropagation(); finish(true); }
+        if (ev.key === 'Escape' && !r.menuOpen()) { ev.preventDefault(); finish(false); }
+      }, true);
+      r.focus();
+    });
+  }
+  jrAutoGrow(ta);
+  ta.addEventListener('input', () => jrAutoGrow(ta));
+  if (!useRich) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  let finished = false;
+  const finish = save => {
+    if (finished) return;
+    finished = true;
+    const text = (rich ? rich.get() : ta.value).trim().slice(0, JR_MAX_CHARS);
+    rich?.destroy();
+    box.replaceWith(textEl);
+    if (save && text && (text !== entry.text || type !== origType)) editJournalEntry(id, text, type);
+    else if (type !== origType || text !== entry.text) { renderJournalEntries(); renderJournalTab(); }
+  };
+  ta.addEventListener('keydown', ev => {
+    if (jrIsSaveKey(ev)) { ev.preventDefault(); finish(true); return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); finish(false); return; }
+    wrKeydown(ta, ev);
+  });
+  box.addEventListener('focusout', () => setTimeout(() => { if (!box.contains(document.activeElement)) finish(true); }, 0));
+}
+
+// ─── Live formatting in the box ──────────────────────────────────────────────
+// The text box keeps the real text, drawn invisible; a layer behind it shows the same characters styled:
+// **bold** looks bold, *italic* slanted, links and #tags blue, list markers blue, the ** / * / [](…) faded.
+// Every character keeps its width (bold is drawn with a stroke; italic only slants when the font's italic
+// is the same width) so the caret and selection stay on the right letters.
+const HL_COPY = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'tabSize',
+  'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'];
+const _hlSlant = {};
+function hlSlantOk(font) {
+  if (font in _hlSlant) return _hlSlant[font];
+  const c = document.createElement('canvas').getContext('2d');
+  const t = 'Writing a quick note: WWW mmm iii 0123';
+  c.font = `16px ${font}`; const a = c.measureText(t).width;
+  c.font = `italic 16px ${font}`; const b = c.measureText(t).width;
+  const ok = Math.abs(a - b) < 0.5;
+  if (document.fonts?.status === 'loaded') _hlSlant[font] = ok;   // the answer may change once web fonts arrive
+  return ok;
+}
+
+function hlHtml(text) {
+  const esc = escHtml;
+  const mk = s => `<span class="hl-mk">${esc(s)}</span>`;
+  const inline = s => {
+    const re = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"]|\*\*[^*\n]+\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*|#[a-zA-Z][a-zA-Z0-9_]*/g;
+    let out = '', last = 0, m;
+    while ((m = re.exec(s))) {
+      const t = m[0];
+      out += esc(s.slice(last, m.index));
+      if (m[1]) out += mk('[') + `<span class="hl-a">${esc(m[1])}</span>` + mk(`](${m[2]})`);
+      else if (/^https?:/.test(t)) out += `<span class="hl-a">${esc(t)}</span>`;
+      else if (t.startsWith('**')) out += mk('**') + `<span class="hl-b">${esc(t.slice(2, -2))}</span>` + mk('**');
+      else if (t.startsWith('*')) out += mk('*') + `<span class="hl-i">${esc(t.slice(1, -1))}</span>` + mk('*');
+      else out += `<span class="hl-tag">${esc(t)}</span>`;
+      last = re.lastIndex;
+    }
+    return out + esc(s.slice(last));
+  };
+  return text.split('\n').map(line => {
+    const m = line.match(/^(\s*)([-*•]|\d+[.)])(\s+)/);
+    return m ? esc(m[1]) + `<span class="hl-li">${esc(m[2])}</span>` + esc(m[3]) + inline(line.slice(m[0].length)) : inline(line);
+  }).join('\n') + '\n';   // the extra line break keeps a trailing empty line the same height as in the box
+}
+
+function hlAttach(ta) {
+  const layer = document.createElement('div');
+  layer.className = 'wr-hl';
+  layer.setAttribute('aria-hidden', 'true');
+  ta.before(layer);
+  ta.classList.add('wr-hl-ta');
+  const render = () => {
+    if (!ta.offsetParent) return;
+    const cs = getComputedStyle(ta);
+    HL_COPY.forEach(k => { layer.style[k] = cs[k]; });
+    const scrollbar = ta.offsetWidth - ta.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    layer.style.paddingRight = `${parseFloat(cs.paddingRight) + scrollbar}px`;
+    Object.assign(layer.style, { top: `${ta.offsetTop}px`, left: `${ta.offsetLeft}px`, width: `${ta.offsetWidth}px`, height: `${ta.offsetHeight}px` });
+    layer.classList.toggle('slant', hlSlantOk(cs.fontFamily));
+    layer.innerHTML = hlHtml(ta.value);
+    layer.scrollTop = ta.scrollTop;
+  };
+  ta.addEventListener('input', render);
+  ta.addEventListener('scroll', () => { layer.scrollTop = ta.scrollTop; });
+  new ResizeObserver(render).observe(ta);
+  document.fonts?.ready.then(render);
+  ta._hl = render;
+  render();
+}
+
+// ─── Undo toast (5 s) ────────────────────────────────────────────────────────
+let _undo = null;
+function showUndo(text, onUndo, onExpire) {
+  finishUndo(false);                       // a new action settles the previous one
+  const t = $('undoToast');
+  $('undoText').textContent = text;
+  t.hidden = false;
+  requestAnimationFrame(() => t.classList.add('show'));
+  _undo = { onUndo, onExpire, timer: setTimeout(() => finishUndo(false), 5000) };
+}
+function finishUndo(undo) {
+  const u = _undo;
+  if (!u) return;
+  _undo = null;
+  clearTimeout(u.timer);
+  $('undoToast').classList.remove('show');
+  setTimeout(() => { if (!_undo) $('undoToast').hidden = true; }, 200);
+  if (undo) u.onUndo(); else u.onExpire?.();
+}
+$('undoBtn').addEventListener('click', () => finishUndo(true));
+window.addEventListener('pagehide', () => finishUndo(false));
+
+// ─── Text editing: lists that continue, bold / italic / links ────────────────
+// Notes stay plain text ("- item", "**bold**", "*italic*", "[text](url)"); saved entries show them formatted.
+const WR_LIST_RE = /^(\s*)([-*•]|\d+[.)])\s+/;
+const wrLineStart = (v, i) => v.lastIndexOf('\n', i - 1) + 1;
+const wrLineEnd = (v, i) => { const n = v.indexOf('\n', i); return n === -1 ? v.length : n; };
+
+// Replaces start..end with text through the browser's editing, so ⌘Z still works
+function wrInsert(ta, text, start = ta.selectionStart, end = ta.selectionEnd) {
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  if (!document.execCommand(text ? 'insertText' : 'delete', false, text)) {
+    ta.setRangeText(text, start, end, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+
+// Rewrites every line touched by the selection
+function wrMapLines(ta, fn) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+  const from = wrLineStart(v, s), to = wrLineEnd(v, e > s && v[e - 1] === '\n' ? e - 1 : e);
+  const lines = v.slice(from, to).split('\n');
+  const out = fn(lines).join('\n');
+  wrInsert(ta, out, from, to);
+  ta.setSelectionRange(from === to ? from + out.length : from, from + out.length);
+  if (lines.length === 1) ta.setSelectionRange(from + out.length, from + out.length);
+}
+
+function wrWrap(ta, mark) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, n = mark.length;
+  if (v.slice(s - n, s) === mark && v.slice(e, e + n) === mark) {          // already wrapped: unwrap
+    wrInsert(ta, v.slice(s, e), s - n, e + n);
+    ta.setSelectionRange(s - n, e - n);
+    return;
+  }
+  wrInsert(ta, mark + v.slice(s, e) + mark, s, e);
+  ta.setSelectionRange(s + n, e + n);
+}
+
+function wrLink(ta) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, sel = v.slice(s, e);
+  if (/^https?:\/\/\S+$/.test(sel)) {
+    wrInsert(ta, `[link](${sel})`, s, e);
+    ta.setSelectionRange(s + 1, s + 5);                    // select "link" to type the words
+  } else {
+    const label = sel || 'link';
+    wrInsert(ta, `[${label}](https://)`, s, e);
+    const at = s + label.length + 3;
+    ta.setSelectionRange(at, at + 8);                      // select "https://" to paste over
+  }
+}
+
+function wrList(ta, ordered) {
+  wrMapLines(ta, lines => {
+    const isIt = l => ordered ? /^\s*\d+[.)]\s/.test(l) : /^\s*[-*•]\s/.test(l);
+    const all = lines.every(l => !l.trim() || isIt(l));
+    let n = 0;
+    return lines.map(l => {
+      if (!l.trim()) return l;
+      const [, ind, rest] = l.match(/^(\s*)(.*)$/);
+      const bare = rest.replace(WR_LIST_RE, '');
+      return all ? ind + bare : ind + (ordered ? `${++n}. ` : '- ') + bare;
+    });
+  });
+}
+
+const WR_FMT = { bold: ta => wrWrap(ta, '**'), italic: ta => wrWrap(ta, '*'), link: wrLink, ul: ta => wrList(ta, false), ol: ta => wrList(ta, true) };
+
+// Keys shared by the writing box and the edit box. Returns true when it handled the key.
+function wrKeydown(ta, e) {
+  if (e.isComposing) return false;
+  const mod = e.metaKey || e.ctrlKey;
+  const k = e.key.toLowerCase();
+  if (mod && !e.shiftKey && !e.altKey && (k === 'b' || k === 'i' || k === 'k')) {
+    e.preventDefault();
+    WR_FMT[{ b: 'bold', i: 'italic', k: 'link' }[k]](ta);
+    return true;
+  }
+  const v = ta.value, s = ta.selectionStart;
+  const ls = wrLineStart(v, s), line = v.slice(ls, wrLineEnd(v, s));
+  const m = line.match(WR_LIST_RE);
+  if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey && m && s === ta.selectionEnd && s - ls >= m[0].length) {
+    e.preventDefault();
+    if (!line.slice(m[0].length).trim()) { wrInsert(ta, m[1], ls, ls + line.length); return true; }   // empty item ends the list
+    const next = /^\d/.test(m[2]) ? `${parseInt(m[2], 10) + 1}${m[2].slice(-1)}` : m[2];
+    wrInsert(ta, `\n${m[1]}${next} `);
+    return true;
+  }
+  if (e.key === 'Tab' && !mod && !e.altKey && m) {
+    e.preventDefault();
+    wrMapLines(ta, lines => lines.map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : '  ' + l));
+    return true;
+  }
+  return false;
+}
+
+// Pasting a link over selected words makes a [words](link)
+function wrPaste(ta, e) {
+  const url = (e.clipboardData?.getData('text/plain') || '').trim();
+  const s = ta.selectionStart, e2 = ta.selectionEnd;
+  if (s === e2 || !/^https?:\/\/\S+$/.test(url)) return;
+  e.preventDefault();
+  wrInsert(ta, `[${ta.value.slice(s, e2)}](${url})`, s, e2);
+}
+
+function wrToolsHtml() {
+  return `<div class="wr-tools">
+    <button type="button" data-fmt="bold" title="Bold (${JR_MOD}+B)" aria-label="Bold"><b>B</b></button>
+    <button type="button" data-fmt="italic" title="Italic (${JR_MOD}+I)" aria-label="Italic"><i>I</i></button>
+    <button type="button" data-fmt="link" title="Link (${JR_MOD}+K)" aria-label="Link"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8"/></svg></button>
+    <span class="wr-sep"></span>
+    <button type="button" data-fmt="ul" title="Bulleted list (type - and a space)" aria-label="Bulleted list">•</button>
+    <button type="button" data-fmt="ol" title="Numbered list (type 1. and a space)" aria-label="Numbered list">1.</button>
+  </div>`;
+}
+
+// Toolbar buttons and type pills act on the text without taking focus from it
+function wrBindTools(box, ta) {
+  box.addEventListener('mousedown', e => { if (e.target.closest('.wr-tools button, .jr-type')) e.preventDefault(); });
+  box.querySelectorAll('[data-fmt]').forEach(b => b.addEventListener('click', () => WR_FMT[b.dataset.fmt](ta)));
+  ta.addEventListener('paste', e => wrPaste(ta, e));
+}
+
+// Writing box, the same in the panel beside the clock and in the Journal tab: grows with the text,
+// Enter = new line, ⌘/Ctrl+Enter or SAVE saves, one draft shared by both boxes and kept on this device.
+// While the timer runs it shows which session the note lands in; when idle it offers a time range.
+const JR_MAX_CHARS = 5000;
+const JR_DRAFT_KEY = 'dwt_journal_draft';
+const JR_MOD = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const JR_SAVE_KEYS = `${JR_MOD}+Enter or ${JR_MOD}+S`;
+// ⌘/Ctrl+Enter, or ⌘/Ctrl+S (which would otherwise save the web page to disk)
+const jrIsSaveKey = ev => (ev.metaKey || ev.ctrlKey) && !ev.altKey && (ev.key === 'Enter' || (!ev.shiftKey && ev.key.toLowerCase() === 's'));
+
+function jrAutoGrow(ta) {
+  if (!ta.offsetParent) return;                 // hidden: measure when shown
+  if (ta.closest('.wr.full')) { ta.style.height = ''; ta.style.overflowY = ''; return; }   // full screen: CSS fills the page
+  const max = ta.closest('.wr-rest.open') && jrIsWide() ? Math.max(260, innerHeight * 0.5) : 260;   // about 12 lines
+  ta.style.height = 'auto';
+  const h = ta.scrollHeight;
+  ta.style.height = Math.min(h, max) + 'px';
+  ta.style.overflowY = h > max ? 'auto' : 'hidden';
+}
+
+// ─── Rich editor: Milkdown Crepe (vendor/crepe.js, built by vendor/build-crepe.sh) ──────────────────
+// Loaded the first time a writing box opens; until then, or if it can't load, the plain box is used.
+// Entries stay plain text, one line per row; toCrepe / fromCrepe convert to and from Crepe's paragraphs.
+let _crepeLoad = null, crepeMod = null;
+// Crepe closes its "/" menu and link box on Esc before our handlers run, so remember beforehand whether one
+// was open: that Esc should only close the menu, not the writing box. (Registered before Crepe ever loads.)
+let crepeMenuWasOpen = false;
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') crepeMenuWasOpen = !!document.querySelector('.milkdown-slash-menu[data-show="true"], .milkdown-link-edit[data-show="true"]');
+}, true);
+function loadCrepe() {
+  if (!_crepeLoad) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'vendor/crepe.css';
+    document.head.append(css);
+    _crepeLoad = import('../vendor/crepe.js').then(m => (crepeMod = m)).catch(err => {
+      console.warn('Rich editor failed to load; using the plain box', err);
+      css.remove(); _crepeLoad = null;
+      return null;
+    });
+  }
+  return _crepeLoad;
+}
+
+const CREPE_LIST = /^\s*([-*+]|\d+[.)])\s/;
+// Plain lines in a row become one paragraph with line breaks; an empty line becomes an empty paragraph
+function toCrepe(text) {
+  const blocks = [];
+  let cur = null;
+  for (const line of (text || '').split('\n')) {
+    const k = !line.trim() ? 'empty'
+      : CREPE_LIST.test(line) || (cur?.k === 'list' && /^\s+\S/.test(line)) ? 'list'
+      : /^>/.test(line) ? 'quote'
+      : /^#{1,6}\s/.test(line) || /^(-{3,}|\*{3,}|_{3,})\s*$/.test(line) ? 'single'
+      : 'para';
+    if (k === 'empty') { blocks.push({ k, lines: [] }); cur = null; continue; }
+    if (k !== 'single' && cur?.k === k) { cur.lines.push(line); continue; }
+    cur = { k, lines: [line] };
+    blocks.push(cur);
+    if (k === 'single') cur = null;
+  }
+  while (blocks[0]?.k === 'empty') blocks.shift();
+  while (blocks.at(-1)?.k === 'empty') blocks.pop();
+  // A line that continues the one before it (inside a paragraph, a list item or a quote) needs a hard break
+  const hard = l => l.replace(/\s+$/, '') + '\\';
+  return blocks.map(b => b.k === 'empty' ? '<br />'
+    : b.k === 'para' ? b.lines.map(l => l.replace(/\s+$/, '')).join('\\\n')
+    : b.k === 'quote' ? b.lines.map((l, i) => i < b.lines.length - 1 ? hard(l) : l).join('\n')
+    : b.lines.map((l, i) => i < b.lines.length - 1 && !CREPE_LIST.test(b.lines[i + 1]) ? hard(l) : l).join('\n')).join('\n\n');
+}
+function fromCrepe(md) {
+  return (md || '').replace(/\s+$/, '').split(/\n{2,}/)
+    .map(b => b.trim() === '<br />' ? '' : b.replace(/\\\n/g, '\n').replace(/&#x20;/g, ' '))
+    .join('\n');
+}
+
+// Mounts Crepe in host with the journal set of features. Returns null if the editor couldn't load.
+async function makeRich(host, text, { placeholder = '', onChange } = {}) {
+  const M = await loadCrepe();
+  if (!M) return null;
+  const c = new M.CrepeBuilder({ root: host, defaultValue: toCrepe(text) });
+  c.addFeature(M.blockEdit, { textGroup: { h4: null, h5: null, h6: null }, advancedGroup: null })
+    .addFeature(M.toolbar).addFeature(M.linkTooltip).addFeature(M.listItem)
+    // The browser's own caret: Crepe's drawn one ignores scrolling and lands lines above the text
+    .addFeature(M.cursor, { virtual: false })
+    .addFeature(M.placeholder, { text: placeholder, mode: 'doc' });
+  c.editor.config(ctx => ctx.update(M.remarkStringifyOptionsCtx, o => ({ ...o, bullet: '-' })));
+  if (onChange) c.on(l => l.markdownUpdated((_, md) => onChange(fromCrepe(md))));
+  await c.create();
+  const view = () => c.editor.action(ctx => ctx.get(M.editorViewCtx));
+  return {
+    host,
+    get: () => fromCrepe(c.getMarkdown()),
+    set: t => c.editor.action(M.replaceAll(toCrepe(t))),
+    focus: () => { const v = view(); v.focus(); v.dispatch(v.state.tr.setSelection(M.Selection.atEnd(v.state.doc))); },
+    // Dictation: words go in at the caret (replacing a selection); textBefore is the caret's block up to the caret
+    insertText: s => { const v = view(); v.dispatch(v.state.tr.insertText(s).scrollIntoView()); },
+    textBefore: () => { const $f = view().state.selection.$from; return $f.parent.textBetween(0, $f.parentOffset, undefined, ' '); },
+    // An empty paragraph after the last block, with the caret in it (so writing starts under a heading, not in it)
+    endPara: () => {
+      const v = view(), s = v.state;
+      const tr = s.tr.insert(s.doc.content.size, s.schema.nodes.paragraph.create());
+      v.dispatch(tr.setSelection(M.Selection.atEnd(tr.doc)).scrollIntoView());
+      v.focus();
+    },
+    menuOpen: () => crepeMenuWasOpen,
+    destroy: () => c.destroy(),
+  };
+}

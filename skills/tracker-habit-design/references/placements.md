@@ -72,6 +72,35 @@ The graduation question (H5) is asked here, at most once every 4 weeks per habit
 4. New mid-week: the target is scaled to the days left, and the hint adds "new this week".
 5. Ready to graduate: after the target is met in **7 of the last 8 weeks** (not "8 in a row", which would be a streak), shutdown step 1 asks "Does it happen without thinking now?" with **Graduate** / **Keep tracking**. Graduated habits are listed in the editor and can come back.
 
+## Second round: how it feels (boards I–L, from the app research)
+
+Drawn after `reports/Habit tracker app landscape.md`.
+
+**Decided by the user (12 Dec 2026):**
+- **I1:** tap with the richer response. Hold was not chosen.
+- **K2:** no "Every day" habits; targets run 1–6 a week, so every habit has a free day.
+- **L1:** plain "N of target" counts; no strength score.
+- **J1 + J3 together:** the shared plant for delight, and the 12-week grid for the honest look back. J2 was not chosen.
+
+Whole-screen boards (proposals) show where habits sit in the full app:
+- **Journal:** the Day pane gets one HABITS line under the rolling 7-day strip (G3). In the List & Search pane, a green "Habits" chip next to the entry-type chips swaps the results for the J1 plant and the J3 12-week grid, so there's no new tab.
+- **Break tab:** break cards linked to a habit show "Counts for …". RECENT BREAKS shows the habit a break ticked. In Customize Library, each activity has a "Counts for" picker.
+- **Evening:** shutdown step 1 shows E. Once the day is closed, the "After shutdown" habits appear in the Now card.
+- **Stats:** unchanged.
+
+The placement picks (A/B/C, D/E, G1–G3) are still open. The combined "a day with habits" row uses the recommended C, E and G3 so they can be judged together.
+
+- **I1 · Tap, richer response** (`TickTap`): one tap as before, but the ring closes, fills, the check draws, a short spring, the count lifts, all within about 400 ms. A soft two-note Web Audio chime, and a 12 ms `navigator.vibrate` on Android. An Undo toast.
+- **I2 · Hold to tick** (`TickHold`): press and hold (0.5 / 0.7 / 1 s to compare) while a ring fills and the circle swells. Letting go early shows "Hold until the ring closes". Tapping a done circle unticks it, and Enter or Space ticks at once. On iPhone the web can't buzz at the end of a hold.
+- **I3 · Three sizes of celebration** (`Celebrate`): every tick (about 400 ms); week's target met (a small particle burst and a line of text, at most once a week per habit); graduation (a plant grows in, about 1.5 s, once per habit). Reduced motion keeps the colour and words but drops the movement.
+- **J1 · One shared plant** (`PlantShared`): it lives in the Journal week and the shutdown. Ticks add leaves and height, and weeks at target make it fuller, then it flowers. Stages: seed, sprout, seedling, young plant, bush, in flower. It only ever gains.
+- **J2 · A plant per habit** (`PlantPerHabit`): graduated habits move to a "Planted" bed. Too much picture for beside the clock, so it belongs on a Journal habits view.
+- **J3 · No plant** (`CountsGrid`): a 12-week grid, one square per week shaded by share of target, plus a total of weeks at target that only goes up.
+- **K1 / K2 · Rest** (`RestPause`): K1 keeps "Every day" habits and adds "Rest today" in a ⋯ menu, shown as a moon, which lowers the week's target by one (two rests a week at most). K2 drops "Every day" altogether, so the highest target is 6. The same board has pause presets: just today, until next week, rest of the month, until a date, until I resume (90 days at most).
+- **L1 / L2 · Counts or score** (`ScoreVsCounts`): L1 is plain "N of target". L2 is a Loop-style strength ring with a 12-week line that dips after a missed week but never resets. The research leans to L1, with L2 at most in a weekly review.
+
+Rule for every growth visual: **it only ever gains**. A plant that wilts after a miss would be a streak in disguise.
+
 ## Not in scope yet
 
 The Stats card on habits and focus (not chosen), habit notes, a habit strength score (Loop-style smoothing), reminders (rejected by the research), sharing.

@@ -2,7 +2,7 @@
 
 Code: `JR_KIND` (key → [label, colour], defines Tab order), `JR_PICK` (what the pills offer), `WR_PH` (placeholder per type), the pill markup in `#tpWriter` and `#jrComposer`, filter chips in `renderJrList`, `PR_TYPE_*` (questions that choose a type).
 
-## Current set (as of 2026-12-06)
+## Current set (as of 2026-12-12)
 
 | Key | Label | Colour | Placeholder | Notes |
 |---|---|---|---|---|
@@ -15,6 +15,7 @@ Code: `JR_KIND` (key → [label, colour], defines Tab order), `JR_PICK` (what th
 | `post` | Reflection | yellow | How did that session go? | **No pill** (hidden 2026-12-06). Saved automatically (post-session, park, shutdown); Reflections chip still lists them |
 | `win` | Win | lime `--c-win` | What went well? | Something you did well. (User briefly hid it, then kept it) |
 | `gratitude` | Gratitude | pink `--c-grat` | What are you grateful for? | Something good that came to you. Two types (Win and Gratitude), not one |
+| `diary` | Diary | indigo `--c-diary` `#818CF8` | Dear diary, … | Longer personal writing about the day (added 2026-12-12 at the user's request; name, colour and icon were my first pick, not brainstormed on the canvas — open to change). Indigo is the one hue family no other type used. Filter chip "Diary" |
 | `todo` | To-do | grey `--c-todo` | What needs doing? | Checkbox, carries over; edits in place, not full screen |
 
 Red is reserved for errors and delete, so nothing unfinished looks like an error.

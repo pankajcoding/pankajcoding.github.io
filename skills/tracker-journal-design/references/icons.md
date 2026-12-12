@@ -41,6 +41,7 @@ Why: duotone keeps the line language of the header buttons and adds colour mass 
 | Reflection | clock with a backward arrow | looking back |
 | Win | trophy | |
 | Gratitude | heart | |
+| Diary | closed notebook: tinted cover, a spine line, and a filled ribbon bookmark hanging from the top edge | a diary you close; the spine and ribbon keep it apart from Note (lined page) and Learning (open book) at 12px |
 | To-do | ticked box | matches the checkbox |
 
 Rejected for Realisation: eye (reads as show/hide), sunrise (fine, but user preferred dots/aha), gem (premium badge), key (security), compass (third circle beside Question and Intention), lightning (speed), bare "!" (warning), puzzle (plugins), three-dot (Share icon), network of nodes (reads as AI).

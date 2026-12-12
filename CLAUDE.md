@@ -68,6 +68,7 @@ When you add a skill or a file to one, add it to the `SKILLS` list in `skills/in
 
 ## Tracker App
 
-Source: `tracker/index.html` (single file, no build step)  
-Feature reference: `tracker/FEATURES.md` — keep this updated whenever features are added or changed.  
+Source: `tracker/index.html` (markup), `tracker/app.css`, `tracker/js/*.js` (plain scripts sharing one scope, no build step)  
+Feature reference: `tracker/FEATURES.md` — one line per feature with the file and names to search for; it also says how the JS files load. Keep it updated whenever features are added or changed.  
+Sessions are one Firestore record each, created at START (`tracker/js/sessions.js`). Before changing how sessions start, end or sync, run `node --test tracker/tests/*.test.mjs`; after, also run the click-through (`node tracker/tests/make-e2e.mjs`, then open `/tracker/tests/e2e.html#run`).  
 Vendored editor: `tracker/vendor/crepe.js` + `crepe.css` (Milkdown Crepe for the journal's writing box) are prebuilt and committed. Don't edit them; rebuild with `sh tracker/vendor/build-crepe.sh` only when updating Crepe. If you rename or add vendor files, update `SHELL` in `tracker/sw.js` and bump `CACHE`.

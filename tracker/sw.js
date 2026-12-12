@@ -1,6 +1,8 @@
-const CACHE = 'dwt-v4';
+const CACHE = 'dwt-v5';
 // The rich editor is stored up front so writing works offline even before a box was ever opened
-const SHELL = ['/tracker/', '/tracker/index.html', '/tracker/vendor/crepe.js', '/tracker/vendor/crepe.css'];
+const SHELL = ['/tracker/', '/tracker/index.html', '/tracker/app.css',
+  ...['firebase', 'core', 'sessions', 'journal', 'prompts', 'timer', 'shutdown', 'stats', 'settings', 'focus', 'breaks', 'app'].map(f => `/tracker/js/${f}.js`),
+  '/tracker/vendor/crepe.js', '/tracker/vendor/crepe.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));

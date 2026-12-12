@@ -1,6 +1,6 @@
 ---
 name: tracker-habit-design
-description: Research and design decisions for habits in the Deep Work Tracker (tracker/index.html) — the habit model (when/cue, weekly target, small version, pause, graduate), where habits show (beside the clock, shutdown step 1, break cards, Journal week strip), no-streak rules, and the evidence on habit formation, reminders and streaks. Use before adding or changing anything about habits, habit ticks, habit targets, or linking habits to breaks, the shutdown or the journal.
+description: Research and design decisions for habits in the Deep Work Tracker (tracker/) — the habit model (when/cue, weekly target, small version, pause, graduate), where habits show (beside the clock, shutdown step 1, break cards, Journal week strip), no-streak rules, and the evidence on habit formation, reminders and streaks. Use before adding or changing anything about habits, habit ticks, habit targets, or linking habits to breaks, the shutdown or the journal.
 ---
 
 # Tracker habits: research and decisions
@@ -11,8 +11,9 @@ Habits are **not built yet**. This skill holds the research and the design work 
 |---|---|
 | The habit model, data, and where habits show; which variants are still open | [references/placements.md](references/placements.md) |
 | Why: habit formation, reminders vs cues, streaks, tracking costs, what not to claim | [references/research.md](references/research.md) |
+| How other habit apps do it: models, misses, hold-to-complete, growing visuals, web haptics (iPhone limits), why users quit; open choices on tap vs hold, growth visual, sound, rest days | [reports/Habit tracker app landscape.md](../../reports/Habit%20tracker%20app%20landscape.md) (notes in `research_notes/Habit tracker app landscape/`) |
 
-The mockups are on the design canvas, artifact `1317ec68-9375-4861-a0ed-8b652c5c303c` (boards A–H). Check which variants the user picked before building. Until they pick, it's brainstorming: don't change the tracker.
+The mockups are on the design canvas, artifact `1317ec68-9375-4861-a0ed-8b652c5c303c` (boards A–H for placement, I–L for how ticks feel, growth, rest and score). Check which variants the user picked before building. Until they pick, it's brainstorming: don't change the tracker.
 
 ## Principles
 

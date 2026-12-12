@@ -1,0 +1,231 @@
+'use strict';
+// Theme picker: themes, watch face, gradient, writing paper.
+
+// ─── Theme toggle ────────────────────────────────────────────────────────────
+const themeToggle = $('themeToggle');
+const themeColorMeta = document.getElementById('themeColorMeta');
+const THEME_PREFS_KEY = 'dwt_theme_prefs';
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
+// prefs: id = manual pick; dark/light = picks used when following the system; gradient = mesh background on/off;
+// accent = timer button and ring style while the gradient is on (ACCENTS / ACCENT_PAIR, by THEMES);
+// paper = pattern in the open writing box (PAPERS); paperColor = its paper colour (PAPER_COLORS: [light name, dark name])
+const PAPERS = { plain: 'Plain', dots: 'Dots', lines: 'Lines', margin: 'Margin', grid: 'Grid' };
+const PAPER_COLORS = { none: ['Page', 'Page'], cream: ['Cream', 'Charcoal'], ivory: ['Ivory', 'Graphite'], sky: ['Sky', 'Ink'], sage: ['Sage', 'Sage'] };
+// The paper settings, valid ones only; the old single "Paper" choice reads as Dots on Cream
+const paperPrefs = () => {
+  const old = themePrefs.paper === 'paper';
+  return {
+    paper: old ? 'dots' : PAPERS[themePrefs.paper] ? themePrefs.paper : 'plain',
+    paperColor: PAPER_COLORS[themePrefs.paperColor] && themePrefs.paperColor !== 'none' ? themePrefs.paperColor : old ? 'cream' : 'none',
+  };
+};
+function loadThemePrefs() {
+  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', face: 'classic', faceColor: 'theme' };
+  try {
+    const p = JSON.parse(localStorage.getItem(THEME_PREFS_KEY));
+    if (p && THEMES[p.id]) return { ...base, ...p };
+  } catch { }
+  if (localStorage.getItem('dwt_theme') === 'light') base.id = 'arctic'; // old light/dark toggle
+  return base;
+}
+let themePrefs = loadThemePrefs();
+const resolvedThemeId = () => themePrefs.follow ? (systemDark.matches ? themePrefs.dark : themePrefs.light) : themePrefs.id;
+
+function applyTheme(id) {
+  const t = THEMES[id] || THEMES.current;
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v);
+  if (t.kind === 'light') root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
+  root.dataset.palette = id;
+  const face = WATCH_FACES[themePrefs.face] ? themePrefs.face : 'classic';
+  if (root.dataset.face !== face) { root.dataset.face = face; buildTicks(); setDialNumerals(); }
+  faceTint = FACE_COLORS[themePrefs.faceColor]?.[1] || null;
+  const gradient = themePrefs.gradient === true;
+  if (gradient) root.setAttribute('data-gradient', ''); else root.removeAttribute('data-gradient');
+  const accent = gradient && ACCENT_PAIR[themePrefs.accent] ? themePrefs.accent : 'solid';
+  if (accent === 'solid') root.removeAttribute('data-accent'); else root.dataset.accent = accent;
+  const { paper, paperColor } = paperPrefs();
+  if (paper === 'plain') root.removeAttribute('data-paper'); else root.dataset.paper = paper;
+  if (paperColor === 'none') root.removeAttribute('data-paper-color'); else root.dataset.paperColor = paperColor;
+  root.toggleAttribute('data-sheet', paper !== 'plain' || paperColor !== 'none');
+  if (t.fontUrl) {
+    let link = document.getElementById('themeFonts');
+    if (!link) { link = document.createElement('link'); link.id = 'themeFonts'; link.rel = 'stylesheet'; document.head.appendChild(link); }
+    if (link.href !== t.fontUrl) link.href = t.fontUrl;
+  }
+  themeColorMeta.content = t.meta;
+  try { localStorage.setItem('dwt_theme_paint', JSON.stringify({ vars: t.vars, light: t.kind === 'light', meta: t.meta, fontUrl: t.fontUrl, gradient, accent, face })); } catch { }
+  activeTheme = t;
+  setRingColor(timerState);
+  syncPipTheme();
+}
+
+function setThemePrefs(p, { sync = true } = {}) {
+  themePrefs = p;
+  try { localStorage.setItem(THEME_PREFS_KEY, JSON.stringify(p)); } catch { }
+  applyTheme(resolvedThemeId());
+  renderThemePicker();
+  if (sync && uid && db) setDoc(doc(db, 'users', uid, 'meta', 'prefs'), { theme: p }, { merge: true }).catch(() => { });
+}
+
+// On sign-in: adopt the theme saved to the account, or save this device's choice there
+async function pullThemePrefs() {
+  if (!uid || !db) return;
+  try {
+    const remote = (await getDoc(doc(db, 'users', uid, 'meta', 'prefs'))).data()?.theme;
+    if (!remote || !THEMES[remote.id]) setThemePrefs(themePrefs);
+    else if (JSON.stringify(remote) !== JSON.stringify(themePrefs)) setThemePrefs({ ...themePrefs, ...remote }, { sync: false });
+  } catch { }
+  sendSettingsSnapshot();
+}
+
+// Once a day: which look is in use, so unused themes, faces and papers can be found and removed
+function sendSettingsSnapshot() {
+  const KEY = 'dwt_settings_sent', today = todayStr();
+  if (localStorage.getItem(KEY) === today) return;
+  localStorage.setItem(KEY, today);
+  const p = themePrefs;
+  gaEvent('settings_snapshot', { theme: resolvedThemeId(), follow_system: !!p.follow, gradient: !!p.gradient, accent: p.accent || 'solid',
+    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none',
+    focus_full_screen: !!fmPrefs.fullScreen, focus_auto: !!fmPrefs.autoEnter });
+}
+
+function syncPipTheme(win = window.documentPictureInPicture?.window) {
+  if (!win || win.closed) return;
+  const v = (activeTheme || THEMES.current).vars, r = win.document.documentElement;
+  r.style.setProperty('--pip-bg', v['--bg']);
+  r.style.setProperty('--pip-text', v['--text']);
+  r.style.setProperty('--pip-muted', v['--muted']);
+  r.style.setProperty('--pip-btn-bg', v['--border']);
+  r.style.setProperty('--pip-btn-border', v['--tick-major']);
+  r.style.setProperty('--pip-bar-bg', v['--border']);
+  r.style.setProperty('--pip-accent', v['--blue']);
+  r.style.setProperty('--pip-on-accent', v['--on-accent']);
+  r.style.setProperty('--pip-head', v['--f-head']);
+  r.style.setProperty('--pip-mono', v['--f-mono']);
+  const t = activeTheme || THEMES.current, [ga, gb] = t.gradient || [v['--blue'], v['--blue']];
+  win.document.getElementById('pipGradA')?.setAttribute('stop-color', ga);
+  win.document.getElementById('pipGradB')?.setAttribute('stop-color', gb);
+  if (t.fontUrl) {
+    let link = win.document.getElementById('pipThemeFonts');
+    if (!link) { link = win.document.createElement('link'); link.id = 'pipThemeFonts'; link.rel = 'stylesheet'; win.document.head.appendChild(link); }
+    if (link.href !== t.fontUrl) link.href = t.fontUrl;
+  }
+  syncPip();
+}
+
+// The paper buttons, in the theme picker and in the writing box's paper menu: a Pattern row and a Colour row (colour
+// names follow the theme: Cream in light themes is Charcoal in dark ones). after() runs once a pick is saved.
+function fillPaperOpts(wrap, after) {
+  const cur = paperPrefs();
+  const dark = (activeTheme || THEMES.current).kind !== 'light';
+  const row = (label, entries, key, swatch) => {
+    const sub = Object.assign(document.createElement('div'), { className: 'paper-sub', textContent: label });
+    const grid = Object.assign(document.createElement('div'), { className: 'paper-opts' });
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', label);
+    entries.forEach(([v, name]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'paper-opt' + (v === cur[key] ? ' on' : '');
+      b.setAttribute('aria-pressed', v === cur[key]);
+      const sw = Object.assign(document.createElement('span'), { className: 'paper-sw' });
+      swatch(sw, v);
+      b.append(sw, name);
+      b.addEventListener('click', () => { setThemePrefs({ ...themePrefs, ...cur, [key]: v }); after?.(); });
+      grid.appendChild(b);
+    });
+    return [sub, grid];
+  };
+  wrap.replaceChildren(
+    ...row('Pattern', Object.entries(PAPERS), 'paper', (sw, v) => { sw.dataset.p = v; }),
+    ...row('Colour', Object.entries(PAPER_COLORS).map(([v, names]) => [v, names[dark ? 1 : 0]]), 'paperColor',
+      (sw, v) => { if (v !== 'none') sw.dataset.paperColor = v; }),
+  );
+}
+
+function renderThemePicker() {
+  const activeId = resolvedThemeId();
+  [['dark', 'themeChipsDark'], ['light', 'themeChipsLight']].forEach(([kind, elId]) => {
+    const wrap = $(elId);
+    wrap.replaceChildren();
+    Object.entries(THEMES).filter(([, t]) => t.kind === kind).forEach(([id, t]) => {
+      const chip = document.createElement('button');
+      chip.className = 'theme-chip' + (id === activeId ? ' on' : '');
+      chip.setAttribute('aria-pressed', id === activeId);
+      const sw = document.createElement('span');
+      sw.className = 'theme-chip-sw';
+      sw.style.setProperty('--sw-bg', t.vars['--bg']);
+      sw.style.setProperty('--sw-accent', t.gradient ? `linear-gradient(135deg, ${t.gradient[0]}, ${t.gradient[1]})` : t.vars['--blue']);
+      const name = document.createElement('span');
+      name.className = 'theme-chip-name';
+      name.textContent = t.name;
+      chip.append(sw, name);
+      if (themePrefs.follow && themePrefs[kind] === id) {
+        const tag = document.createElement('span');
+        tag.className = 'theme-chip-tag';
+        tag.textContent = kind === 'dark' ? 'night' : 'day';
+        chip.appendChild(tag);
+      }
+      chip.addEventListener('click', () => setThemePrefs({ ...themePrefs, id, [kind]: id }));
+      wrap.appendChild(chip);
+    });
+  });
+  fillPaperOpts($('paperOpts'));
+  $('themeGradient').checked = themePrefs.gradient === true;
+  $('themeAccent').hidden = themePrefs.gradient !== true;
+  const accOpts = $('themeAccentOpts');
+  accOpts.replaceChildren();
+  Object.entries(ACCENTS).forEach(([v, label]) => {
+    const on = (ACCENT_PAIR[themePrefs.accent] ? themePrefs.accent : 'solid') === v;
+    const b = document.createElement('button');
+    b.className = 'theme-acc-opt' + (on ? ' on' : '');
+    b.setAttribute('aria-pressed', on);
+    const sw = document.createElement('span');
+    sw.className = 'theme-acc-sw';
+    const [a, z] = ACCENT_PAIR[v]?.('var(--blue)') || ['var(--blue)', 'var(--blue)'];
+    sw.style.background = `linear-gradient(135deg, ${a}, ${z})`;
+    b.append(sw, label);
+    b.addEventListener('click', () => setThemePrefs({ ...themePrefs, accent: v }));
+    accOpts.appendChild(b);
+  });
+  const faceOpts = $('faceOpts'), colourOpts = $('faceColourOpts');
+  const faceOpt = (label, on, onPick, colour) => {
+    const b = document.createElement('button');
+    b.className = 'theme-acc-opt' + (on ? ' on' : '');
+    b.setAttribute('aria-pressed', on);
+    if (colour !== undefined) {
+      const sw = document.createElement('span');
+      sw.className = 'theme-acc-sw';
+      sw.style.background = colour || 'var(--blue)';
+      b.append(sw);
+    }
+    b.append(label);
+    b.addEventListener('click', onPick);
+    return b;
+  };
+  faceOpts.replaceChildren(...Object.entries(WATCH_FACES).map(([v, label]) =>
+    faceOpt(label, (WATCH_FACES[themePrefs.face] ? themePrefs.face : 'classic') === v, () => setThemePrefs({ ...themePrefs, face: v }))));
+  colourOpts.replaceChildren(...Object.entries(FACE_COLORS).map(([v, [label, colour]]) =>
+    faceOpt(label, (themePrefs.faceColor || 'theme') === v, () => setThemePrefs({ ...themePrefs, faceColor: v }), colour)));
+  $('themeFollow').checked = themePrefs.follow;
+  $('themeFollowHint').textContent = themePrefs.follow
+    ? `Night: ${THEMES[themePrefs.dark].name} · Day: ${THEMES[themePrefs.light].name}. Tap a theme to set it for night or day.`
+    : 'Switch between a dark and a light theme with your device appearance.';
+}
+
+function openThemeSheet() { renderThemePicker(); $('themeSheet').hidden = false; $('themeSheetClose').focus(); }
+function closeThemeSheet() { $('themeSheet').hidden = true; themeToggle.focus(); }
+themeToggle.addEventListener('click', openThemeSheet);
+$('themeSheetClose').addEventListener('click', closeThemeSheet);
+$('themeSheet').addEventListener('click', e => { if (e.target.id === 'themeSheet') closeThemeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('themeSheet').hidden) closeThemeSheet(); });
+$('themeGradient').addEventListener('change', e => setThemePrefs({ ...themePrefs, gradient: e.target.checked }));
+$('themeFollow').addEventListener('change', e => {
+  const follow = e.target.checked;
+  const cur = THEMES[themePrefs.id];
+  // Seed the matching slot with the current pick so turning this on doesn't change the look
+  setThemePrefs({ ...themePrefs, follow, ...(follow ? { [cur.kind]: themePrefs.id } : { id: resolvedThemeId() }) });
+});
+systemDark.addEventListener('change', () => { if (themePrefs.follow) { applyTheme(resolvedThemeId()); renderThemePicker(); } });

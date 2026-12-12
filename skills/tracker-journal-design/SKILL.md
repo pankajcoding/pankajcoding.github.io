@@ -1,11 +1,11 @@
 ---
 name: tracker-journal-design
-description: Research and design decisions for the Deep Work Tracker's journal (tracker/index.html) — journaling prompts and the science behind them, entry types and their names, the type icon set and its drawing style, and voice dictation. Use before adding or changing prompts, entry types, type icons or colours, dictation, or anything in the journal's writing box, library or invitation.
+description: Research and design decisions for the Deep Work Tracker's journal (tracker/js/journal.js, prompts.js) — journaling prompts and the science behind them, entry types and their names, the type icon set and its drawing style, and voice dictation. Use before adding or changing prompts, entry types, type icons or colours, dictation, or anything in the journal's writing box, library or invitation.
 ---
 
 # Tracker journal: research and decisions
 
-The journal lives in `tracker/index.html` (single file, no build step). `tracker/FEATURES.md` describes what is built; this skill holds the *why*: the research behind it and decisions taken with the user, so new work stays consistent.
+The journal lives in `tracker/js/journal.js` and `tracker/js/prompts.js` (plain scripts, no build step; styles in `tracker/app.css`). `tracker/FEATURES.md` describes what is built; this skill holds the *why*: the research behind it and decisions taken with the user, so new work stays consistent.
 
 Read the reference that matches the task:
 
