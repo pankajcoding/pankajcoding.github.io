@@ -58,7 +58,7 @@ This file lists every feature in one line, with the file and the names to search
 - Today's sessions list: newest first, inline rename, delete, long-press to multi-select and bulk delete; "· not synced yet" on a card whose save hasn't reached the server after 2 s (`renderSessions`).
 - Daily target bar (3.5 h, `TARGET`), 🍅 count (void ones excluded), Today total = finished sessions + the running one.
 - Last 15 / 30 days card with a switch (`dwt_month_range`), opens Stats.
-- Revisit card: first open of a day, "You captured N thoughts yesterday. Review →" (`checkRevisitTrigger`).
+- Revisit card: first open of a day, "You captured N thoughts yesterday. Review →", in the panel beside the clock under the writing box; hidden while a session runs (`checkRevisitTrigger`).
 
 ## Reflection — `js/focus.js`, `js/breaks.js`
 
@@ -84,10 +84,13 @@ This file lists every feature in one line, with the file and the names to search
 - ⌘/Ctrl+Enter or ⌘/Ctrl+S saves (never downloads the page); 5 s Undo after save and delete.
 - Notes written while the timer runs are linked to the session.
 - Writing paper: pattern (Plain, Dots, Lines, Margin, Grid) × colour (Page, Cream, Ivory, Sky, Sage); full screen becomes the paper; quiet while typing (`data-paper`, `data-paper-color`).
+- Typewriter mode (switch under Writing paper, `themePrefs.typewriter`, `data-typewriter`; Courier Prime loads only when on): full screen only. Typewriter face, the typing line held about 40% down with earlier lines fading (`holdLine`, `tw-up`), and on saving a new entry a finished sheet until a click: date, type, question, words, minutes, Saved; Keep writing (opens it in the editor), Copy text, New page (`twSheet`, `.tw-sheet`). Rich editor only for the held line.
 - Questions: 67 in 11 categories (`PROMPTS`); invitation beside the clock (off unless `dwt_prompt_invite_on` = '1'); question strip in the box (bulb); library sheet with search and favourites; several questions per note; a turning question after a heavy one (`PR_HEAVY`, `PR_TURN`); recent ones skipped (`dwt_prompt_seen`).
 - Dictation: mic in the box, browser speech recognition, language picker (English India default, Hindi, US, UK), on-device when available, reconnects on network drop-outs (`WR_LANGS`, `wrLocal`).
-- Journal tab: Day pane (week strip, carried-over to-dos card, timeline with 🍅 dividers, click a note to edit full screen, to-dos edit in place) and List & search (search, filter chips by type and top #tags, grouped by day, 300 shown). Side by side on wide screens, swipe on phones.
-- Panel beside the clock: To-do list (carried over from earlier days, tick, edit, delete), Now card (running session and notes since it started; "Next up" when idle), writing box, Open journal, SHUT DOWN THE DAY.
+- Journal tab: Day pane (week strip, carried-over to-dos card, timeline with 🍅 dividers, click a note to edit full screen, to-dos edit in place) and List & search (search, filter chips by type and top #tags, grouped by day, 300 shown; each row has the time and type icon in a margin gutter, the question in italics above the answer, a time range and word count (40+ words) below: `jr-m`, `jr-gut` in `jrRowHtml`); small gaps between days, and a labelled break between weeks, Monday to Sunday as in Stats: This week / Last week · Dec 7 – 13 / Nov 23 – 29: `jrWeekStart`, `jrWeekLabel`, `.jr-week`). Wide screens: library on the left, Day a 340px rail on the right that stays put (`#jrDayPane` sticky, scrolls itself only when taller than the screen), List is the column the page scrolls, entry text capped at 68ch, chips on one row with More/Less (`jrChipsFit`, `#jrMore`). Swipe on phones.
+- Panel beside the clock, top to bottom: writing box, Review card, Now card (running session and notes since it started; "Next up" when idle), To-do list, Open journal, SHUT DOWN THE DAY. Design: board U option A in `skills/tracker-journal-design`.
+- Panel to-dos: today's first with no date, older ones under one date line per day, newest first (`tpIsOld`, `.tp-day`); 2 lines each, a click opens all of it to edit; ▶ on hover puts the to-do in the task field, hidden while a session runs, and the to-do being worked on says "now" (`tpStartOn`, `.tp-go`, `.jr-entry.now`); tick, edit, delete.
+- Steps inside a to-do: checklist lines under its name (`- [ ] step`, one level of nesting; also inside a quote, `> - [ ] step`), added with "Add a step" in the writing box or edit box (to-dos only; `addTask` in `makeRich`, `wrAddStep`), Enter continues a step. In the panel: a thin bar and the next two open steps, the arrow opens every step and "+ Add a step" (remembered in `dwt_tp_open`); tick a step in place, ▶ on a step fills "to-do · step"; ticking the last step ticks the to-do, with Undo, which also unticks that step (`todoSteps`, `tpStepsHtml`, `setTodoStep`). Stored in the text, so the to-do moves as one at shutdown.
 
 ## Shutdown ritual — `js/shutdown.js`
 

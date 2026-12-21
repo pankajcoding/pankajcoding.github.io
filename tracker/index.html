@@ -93,13 +93,6 @@
   <div class="panel active" id="panel-timer">
     <div class="timer-main">
 
-    <!-- REVISIT TRIGGER -->
-    <div class="revisit-card" id="revisitCard" style="display:none">
-      <span class="revisit-card-text" id="revisitCardText"></span>
-      <button class="revisit-card-review" id="revisitCardReview">Review →</button>
-      <button class="revisit-card-close" id="revisitCardClose" aria-label="Dismiss">×</button>
-    </div>
-
     <!-- DAY CLOSED (after the shutdown ritual) -->
     <div class="sd-closed" id="sdClosed" hidden></div>
 
@@ -229,26 +222,8 @@
     </div>
     </div><!-- /.timer-main -->
 
-    <!-- PANEL BESIDE THE CLOCK: to-dos, the current pomodoro, the writing box (below the start button on phones) -->
+    <!-- PANEL BESIDE THE CLOCK: the writing box, the Review card, the current pomodoro, to-dos (below the start button on phones) -->
     <div class="journal-section" id="journalSection">
-      <div class="tp-block" id="tpTodoBlock">
-        <div class="tp-head"><span>TO-DO</span><span class="tp-head-r" id="tpTodoCount"></span></div>
-        <div class="tp-todos" id="tpTodos"></div>
-        <button class="tp-add" id="tpAddTodo">+ Add a to-do</button>
-      </div>
-      <div class="tp-now" id="tpNow" hidden></div>
-      <div class="tp-invite" id="tpInvite" hidden>
-        <div class="tp-inv-top">
-          <span class="tp-inv-label" id="tpInvLabel"></span>
-          <button class="wr-pbtn" id="tpInvHide" type="button" title="Hide for today" aria-label="Hide for today"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-        </div>
-        <div class="tp-inv-q" id="tpInvQ"></div>
-        <div class="tp-inv-row">
-          <button class="tp-inv-answer" id="tpInvAnswer" type="button">Answer</button>
-          <button class="wr-pbtn" id="tpInvNext" type="button" title="Another question" aria-label="Another question">↻</button>
-          <button class="wr-pbtn" id="tpInvBrowse" type="button">Browse</button>
-        </div>
-      </div>
       <div class="jr-composer wr wr-rest" id="tpWriter">
         <textarea class="wr-text" maxlength="5000" rows="1" placeholder="Write a note, idea or to-do…" aria-label="New journal entry"></textarea>
         <span class="wr-key" aria-hidden="true">N</span>
@@ -273,6 +248,30 @@
             <button class="btn btn-primary jr-save">SAVE<kbd class="wr-savekey"></kbd></button>
           </div>
         </div>
+      </div>
+      <!-- REVISIT TRIGGER (first open of the day; waits while a session runs) -->
+      <div class="revisit-card" id="revisitCard" style="display:none">
+        <span class="revisit-card-text" id="revisitCardText"></span>
+        <button class="revisit-card-review" id="revisitCardReview">Review →</button>
+        <button class="revisit-card-close" id="revisitCardClose" aria-label="Dismiss">×</button>
+      </div>
+      <div class="tp-now" id="tpNow" hidden></div>
+      <div class="tp-invite" id="tpInvite" hidden>
+        <div class="tp-inv-top">
+          <span class="tp-inv-label" id="tpInvLabel"></span>
+          <button class="wr-pbtn" id="tpInvHide" type="button" title="Hide for today" aria-label="Hide for today"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+        </div>
+        <div class="tp-inv-q" id="tpInvQ"></div>
+        <div class="tp-inv-row">
+          <button class="tp-inv-answer" id="tpInvAnswer" type="button">Answer</button>
+          <button class="wr-pbtn" id="tpInvNext" type="button" title="Another question" aria-label="Another question">↻</button>
+          <button class="wr-pbtn" id="tpInvBrowse" type="button">Browse</button>
+        </div>
+      </div>
+      <div class="tp-block" id="tpTodoBlock">
+        <div class="tp-head"><span>TO-DO</span><span class="tp-head-r" id="tpTodoCount"></span></div>
+        <div class="tp-todos" id="tpTodos"></div>
+        <button class="tp-add" id="tpAddTodo">+ Add a to-do</button>
       </div>
       <button class="journal-open-link" id="journalOpenLink">Open journal →</button>
       <div class="sd-entry" id="sdEntry">
@@ -457,7 +456,10 @@
       </section>
       <section class="jr-pane" id="jrListPane" aria-label="List and search">
         <input class="jr-search" id="jrSearch" type="search" placeholder="Search entries and #tags" autocomplete="off" aria-label="Search journal" />
-        <div class="jr-chips" id="jrChips"></div>
+        <div class="jr-chiprow">
+          <div class="jr-chips" id="jrChips"></div>
+          <button class="jr-more" id="jrMore" aria-expanded="false" aria-controls="jrChips" hidden>More ▾</button>
+        </div>
         <div class="jr-results" id="jrResults"><div class="journal-empty">Loading…</div></div>
       </section>
     </div>

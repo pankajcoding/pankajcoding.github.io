@@ -136,6 +136,13 @@ $('jrChips').addEventListener('click', e => {
   const c = e.target.closest('.jr-chip');
   if (c) { jrFilter = c.dataset.filter; renderJrList(); }
 });
+$('jrMore').addEventListener('click', () => {
+  const open = $('jrChips').classList.toggle('open');
+  $('jrMore').setAttribute('aria-expanded', open);
+  $('jrMore').textContent = open ? 'Less ▴' : 'More ▾';
+  jrChipsFit();
+});
+new ResizeObserver(jrChipsFit).observe($('jrChips'));
 
 // ─── Render sessions ────────────────────────────────────────────────────────
 function renderSessions() {

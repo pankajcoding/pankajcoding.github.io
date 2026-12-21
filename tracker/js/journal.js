@@ -78,6 +78,90 @@ function journalNavLabelFor(v) {
 
 // Panel beside the clock: open to-dos (with ones left from earlier days), the current pomodoro, a link to the Journal tab
 const TP_TODO_MAX = 8;
+// A to-do left from an earlier day (one planned for today at shutdown counts as today's)
+const tpIsOld = e => e.date < todayStr() && !(e.plannedFor && e.plannedFor <= todayStr());
+
+// Steps inside a to-do: the checklist lines of its text ("- [ ] step", "  - [x] step", also inside a quote: "> - [ ] step"); the other lines are its name
+const TODO_STEP_RE = /^(?:>\s?)*(\s*)[-*•]\s+\[([ xX])\]\s+(.*)$/;
+// The rich editor writes an empty line as "<br />", also inside a quote ("> <br />"): read it as an empty line
+const BR_LINE = /^((?:\s*>)*)\s*<br \/>\s*$/;
+const unBr = l => l.replace(BR_LINE, (_, q) => q.trim());
+function todoSteps(text) {
+  return (text || '').split('\n').map((l, i) => {
+    const m = l.match(TODO_STEP_RE);
+    return m && { i, lv: Math.min(1, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), done: m[2] !== ' ', text: m[3] };
+  }).filter(Boolean);
+}
+function todoName(text) {
+  const name = (text || '').split('\n').filter(l => !TODO_STEP_RE.test(l)).join('\n').replace(/(\n>\s*)+$/, '').trim();
+  return name || text;
+}
+// The panel folds steps only under a name; a to-do that is all checklist shows as written
+const tpSteps = e => todoName(e.text) === e.text ? [] : todoSteps(e.text);
+// Words without Markdown, for the task field
+const mdPlain = s => (s || '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\s*([-*•]|\d+[.)]|#{1,6}|>)\s+/, '').replace(/^\[[ xX]\]\s+/, '').replace(/[*_`]/g, '').trim();
+const todoTitle = text => mdPlain((todoName(text) || '').split('\n').find(l => l.trim()) || '');
+
+// Which to-dos have their steps opened in the panel (kept on this device)
+const TP_OPEN_KEY = 'dwt_tp_open';
+const tpOpen = new Set(JSON.parse(localStorage.getItem(TP_OPEN_KEY) || '[]'));
+function tpToggleOpen(id) {
+  if (!tpOpen.delete(id)) tpOpen.add(id);
+  localStorage.setItem(TP_OPEN_KEY, JSON.stringify([...tpOpen].slice(-50)));
+  renderJournalEntries();
+}
+const TP_PLAY_SVG = '<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5v7l6-3.5z" fill="currentColor"/></svg>';
+const TP_CHEV_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
+
+// Folded: a thin progress bar and the next two open steps. Opened: every step, then "+ Add a step".
+function tpStepsHtml(e) {
+  const steps = tpSteps(e);
+  if (!steps.length || e.todoCompleted) return '';
+  const left = steps.filter(x => !x.done), nDone = steps.length - left.length;
+  const open = tpOpen.has(e.id);
+  const list = open ? steps : left.slice(0, 2);
+  const more = open ? '' : [left.length > 2 ? `+ ${left.length - 2} more` : '', nDone ? `${nDone} done` : ''].filter(Boolean).join(' · ');
+  return `<div class="tp-steps">
+    <div class="tp-bar" role="img" aria-label="${nDone} of ${steps.length} steps done"><i style="width:${Math.round(nDone / steps.length * 100)}%"></i></div>
+    ${list.map(x => `<div class="tp-step${x.done ? ' done' : ''}" style="--lv:${x.lv}" data-line="${x.i}">
+      <label><input type="checkbox" class="journal-entry-check tp-step-check" ${x.done ? 'checked' : ''} /><span class="tp-step-t">${jrRichText(x.text)}</span></label>
+      ${x.done ? '' : `<button class="tp-go" data-go aria-label="Start a session on this step">${TP_PLAY_SVG}</button>`}</div>`).join('')}
+    ${more ? `<button class="tp-steps-more" data-fold>${more}</button>` : ''}
+    ${open ? '<button class="tp-steps-more" data-addstep>+ Add a step</button>' : ''}
+  </div>`;
+}
+function tpActsHtml(e) {
+  const hasSteps = tpSteps(e).length > 0, open = tpOpen.has(e.id);
+  return `<span class="tp-acts">${hasSteps ? `<button class="tp-fold${open ? ' open' : ''}" data-fold aria-expanded="${open}" aria-label="${open ? 'Fold the steps' : 'Show every step'}">${TP_CHEV_SVG}</button>` : ''}`
+    + `<button class="tp-go" data-go aria-label="Start a session on this">${TP_PLAY_SVG}</button></span>`;
+}
+
+// ▶ puts the to-do (or "to-do · step") in the task field, ready for START
+function tpStartOn(id, line) {
+  const e = jrFind(id);
+  if (!e) return;
+  const step = line != null && todoSteps(e.text).find(x => x.i === +line);
+  labelInput.value = step ? `${todoTitle(e.text)} · ${mdPlain(step.text)}` : todoTitle(e.text);
+  labelInput.focus();
+}
+
+// Ticks a step in the to-do's text; the last step ticks the to-do too (with Undo)
+async function setTodoStep(id, line, done) {
+  const e = jrFind(id);
+  const lines = (e?.text || '').split('\n');
+  if (!e || !TODO_STEP_RE.test(lines[line] || '')) return;
+  lines[line] = lines[line].replace(/\[[ xX]\]/, done ? '[x]' : '[ ]');
+  const text = lines.join('\n');
+  jrLists().forEach(list => list.forEach(x => { if (x.id === id) x.text = text; }));
+  if (done && !e.todoCompleted && todoSteps(text).every(x => x.done)) {
+    const name = todoTitle(text);
+    toggleTodoComplete(id, true);
+    showUndo(`All steps done · ticked “${name.length > 40 ? name.slice(0, 40) + '…' : name}”`, () => { toggleTodoComplete(id, false); setTodoStep(id, line, false); });
+  } else { renderJournalEntries(); renderJournalTab(); }
+  if (!uid || !db) return;
+  try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text }); }
+  catch (err) { showError('Couldn’t save the step: ' + err.message); }
+}
 function renderJournalEntries() {
   renderShutdownState();
   const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
@@ -86,10 +170,16 @@ function renderJournalEntries() {
   const later = [...carried, ...today].filter(e => !e.todoCompleted && e.later);
   const open = [...carried.filter(e => !e.todoCompleted && !e.later), ...today.filter(e => !e.todoCompleted && !e.later)];
   const done = [...carried, ...today].filter(e => e.todoCompleted && !e.letGo);
-  const shown = open.slice(0, TP_TODO_MAX);
+  // Today's to-dos first with no date; older ones under one date line per day, newest day first
+  const fresh = open.filter(e => !tpIsOld(e));
+  const old = open.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts);
+  const shown = [...fresh, ...old].slice(0, TP_TODO_MAX);
   if ($('journalSection').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
   $('tpTodoCount').textContent = open.length ? `${open.length} open` : '';
-  $('tpTodos').innerHTML = [...shown, ...done].map(e => jrRowHtml(e, { compact: true })).join('')
+  const row = e => jrRowHtml(e, { compact: true });
+  let day = null;
+  $('tpTodos').innerHTML = shown.filter(e => !tpIsOld(e)).map(row).join('') + done.map(row).join('')
+    + shown.filter(tpIsOld).map(e => (e.date !== day ? `<div class="tp-day">${escHtml(jrDayLabel(day = e.date).replace(/^\w+, /, ''))}</div>` : '') + row(e)).join('')
     + (open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>`
       : later.length ? `<button class="tp-more" data-more>${later.length} in Later →</button>` : '')
     + (open.length || done.length ? '' : `<div class="tp-empty">Nothing to do yet.</div>`);
@@ -105,6 +195,12 @@ function renderTpNow() {
   const sec = $('journalSection');
   const live = timerState !== 'idle' && timerStartedAt;
   sec.classList.toggle('running', !!live);
+  // the to-do started with ▶ (or by its name) says "now"
+  const cur = live && labelInput.value.trim();
+  $('tpTodos').querySelectorAll('.jr-entry[data-id]').forEach(r => {
+    const t = cur && todoTitle(jrFind(r.dataset.id)?.text);
+    r.classList.toggle('now', !!t && (cur === t || cur.startsWith(t + ' · ')));
+  });
   wrRefreshCtx();
   if (el.querySelector('.jr-edit')) return;
   if (live) {
@@ -168,7 +264,17 @@ async function removeJournalEntryFromStore(id) {
 
 $('tpTodos').addEventListener('click', e => {
   if (e.target.closest('[data-more]')) { jrFilter = 'todo'; jrQuery = ''; $('jrSearch').value = ''; showJournalDay(todayStr()); jrGo(1, true); return; }
+  const row = e.target.closest('.jr-entry'), id = row?.dataset.id;
+  if (id && e.target.closest('[data-fold]')) { tpToggleOpen(id); return; }
+  if (id && e.target.closest('[data-go]')) { tpStartOn(id, e.target.closest('.tp-step')?.dataset.line); return; }
+  if (id && e.target.closest('[data-addstep]')) { jrStartEdit(row, id, { addStep: true }); return; }
+  if (e.target.closest('.tp-steps')) return;
   jrEntryClick(e, false);
+});
+$('tpTodos').addEventListener('change', e => {
+  if (!e.target.classList.contains('tp-step-check')) return;
+  const id = e.target.closest('.jr-entry')?.dataset.id;
+  if (id) setTodoStep(id, +e.target.closest('.tp-step').dataset.line, e.target.checked);
 });
 $('tpNow').addEventListener('click', e => {
   const b = e.target.closest('.tp-now-start');
@@ -266,12 +372,13 @@ function jrRichText(text, q) {
     return out + fmt(s.slice(last));
   };
   return (text || '').split('\n').map(line => {
-    if (line.trim() === '<br />') return '<div><br></div>';
+    line = unBr(line);
     if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return '<div class="jr-hr"></div>';
     const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) return `<div class="jr-h jr-h${Math.min(h[1].length, 3)}">${inline(h[2])}</div>`;
     const quote = line.match(/^>\s?(.*)$/);
-    if (quote) return `<div class="jr-q">${inline(quote[1]) || '<br>'}</div>`;
+    if (quote && !/^\s*([-*•]|\d+[.)])\s/.test(quote[1])) return `<div class="jr-q">${inline(quote[1]) || '<br>'}</div>`;
+    if (quote) line = quote[1];   // a list item or step written inside a quote shows as one
     const m = line.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)$/);
     if (!m) return `<div>${inline(line) || '<br>'}</div>`;
     const task = m[3].match(/^\[([ xX])\]\s+(.*)$/);
@@ -281,26 +388,43 @@ function jrRichText(text, q) {
   }).join('');
 }
 
-// compact: the panel beside the clock (no kind/time line; carried to-dos get their date)
+// compact: the panel beside the clock (no kind/time line; a to-do shows its name, its steps below, ▶ to start it)
 function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   const [label, color] = jrKind(e);
   const done = e.isTodo && e.todoCompleted;
   const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
   const kind = `<span class="jr-kind">${jrIcon(e.isTodo ? 'todo' : e.type)}${escHtml(label)}</span>`;
   const meta = !compact ? `${kind}<span>${when}</span>`
-    : e.isTodo ? (e.date < todayStr() && !(e.plannedFor && e.plannedFor <= todayStr()) ? `<span class="tp-carried">${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')
-      + (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
+    : e.isTodo ? (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
     : `${kind}<span>${when}</span>`;
-  const left = e.isTodo
-    ? `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`
-    : `<span class="jr-bar"></span>`;
-  return `<div class="jr-entry${link ? ' link' : ''}${e.id && !e.isTodo ? ' opens' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>
-    ${left}
+  const check = `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`;
+  const left = e.isTodo ? check : `<span class="jr-bar"></span>`;
+  const open = `<div class="jr-entry${link ? ' link jr-m' : ''}${e.id && !e.isTodo ? ' opens' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>`;
+  if (link) {   // the library: time and type icon in a margin gutter, the question in italics above the answer
+    const words = (e.text || '').trim().split(/\s+/).filter(Boolean).length;
+    const foot = ((e.startedAt && e.endedAt) ? `<span>${fmtTimeRange(e.startedAt, e.endedAt)}</span>` : '')
+      + (words >= 40 ? `<span>${words} words</span>` : '');
+    const mark = e.isTodo ? check : `<span class="jr-gic" role="img" aria-label="${escHtml(label)}" title="${escHtml(label)}">${jrIcon(e.type)}</span>`;
+    return `${open}
+    <div class="jr-gut"><span class="jr-time">${jrClock(e.ts || Date.now())}</span>${mark}</div>
     <div class="jr-body">
       ${e.prompt ? `<div class="jr-prompt">${escHtml(e.prompt)}</div>` : ''}
       <div class="jr-text${done ? ' done' : ''}">${jrRichText(e.text, q)}</div>
+      ${foot ? `<div class="jr-meta">${foot}</div>` : ''}
+    </div>
+    <button class="journal-entry-del jr-del" aria-label="Delete entry">×</button>
+  </div>`;
+  }
+  const panelTodo = compact && e.isTodo;
+  return `${open}
+    ${left}
+    <div class="jr-body">
+      ${e.prompt ? `<div class="jr-prompt">${escHtml(e.prompt)}</div>` : ''}
+      <div class="jr-text${done ? ' done' : ''}">${jrRichText(panelTodo ? todoName(e.text) : e.text, q)}</div>
+      ${panelTodo ? tpStepsHtml(e) : ''}
       <div class="jr-meta">${meta}</div>
     </div>
+    ${panelTodo && !done ? tpActsHtml(e) : ''}
     <button class="journal-entry-del jr-del" aria-label="Delete entry">×</button>
   </div>`;
 }
@@ -378,6 +502,36 @@ function jrMatches(e) {
   return true;
 }
 
+// Library weeks run Monday to Sunday, as in Stats: "THIS WEEK", "LAST WEEK · NOV 30 – DEC 6", "NOV 23 – 29"
+function jrWeekStart(date) {
+  const d = new Date(date + 'T12:00:00');
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return dateStr(d);
+}
+function jrWeekLabel(monday) {
+  const thisWeek = jrWeekStart(todayStr());
+  if (monday === thisWeek) return 'This week';
+  const a = new Date(monday + 'T12:00:00'), b = new Date(a);
+  b.setDate(b.getDate() + 6);
+  const md = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const yA = a.getFullYear(), yB = b.getFullYear();
+  const range = yA !== yB ? `${md(a)} ${yA} – ${md(b)} ${yB}`
+    : (a.getMonth() === b.getMonth() ? `${md(a)} – ${b.getDate()}` : `${md(a)} – ${md(b)}`) + (yA !== new Date().getFullYear() ? ` ${yA}` : '');
+  const last = new Date(thisWeek + 'T12:00:00');
+  last.setDate(last.getDate() - 7);
+  return monday === dateStr(last) ? `Last week · ${range}` : range;
+}
+
+// The chips sit on one row: More shows only when some don't fit, and the picked chip is scrolled into view
+function jrChipsFit() {
+  const row = $('jrChips'), open = row.classList.contains('open');
+  $('jrMore').hidden = !open && row.scrollWidth <= row.clientWidth + 1;
+  const a = !open && row.querySelector('.jr-chip.active');
+  if (!a) return;
+  const left = a.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+  if (left < row.scrollLeft || left + a.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = left - 8;
+}
+
 function renderJrList() {
   const all = jrList();
   const tagCount = {};
@@ -391,6 +545,7 @@ function renderJrList() {
     ...topTags.map(t => ['#' + t, '#' + t])];
   $('jrChips').innerHTML = chips.map(([k, l, n]) =>
     `<button class="jr-chip${jrFilter === k ? ' active' : ''}" data-filter="${escHtml(k)}" aria-pressed="${jrFilter === k}"${JR_KIND[k === 'ideas' ? 'idea' : k] ? ` style="--tc:${JR_KIND[k === 'ideas' ? 'idea' : k][1]}">${jrIcon(k === 'ideas' ? 'idea' : k)}` : '>'}${escHtml(l)}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+  jrChipsFit();
 
   if (!jrAll) { $('jrResults').innerHTML = '<div class="journal-empty">Loading…</div>'; return; }
   const list = all.filter(jrMatches).sort((a, b) => a.date === b.date ? b.ts - a.ts : (a.date < b.date ? 1 : -1));
@@ -398,10 +553,12 @@ function renderJrList() {
   const perDay = {};
   shown.forEach(e => { perDay[e.date] = (perDay[e.date] || 0) + 1; });
   let html = (jrQuery || jrFilter !== 'all') ? `<div class="jr-note">${list.length} result${list.length === 1 ? '' : 's'}</div>` : '';
-  let cur = null;
+  let cur = null, curWeek = null;
   shown.forEach(e => {
     if (e.date !== cur) {
       cur = e.date;
+      const wk = jrWeekStart(e.date);
+      if (wk !== curWeek) { curWeek = wk; html += `<div class="jr-week" role="heading" aria-level="3">${jrWeekLabel(wk)}</div>`; }
       html += `<button class="jr-day-h" data-date="${e.date}"><span>${jrDayLabel(e.date)}</span><span>${perDay[e.date]}</span></button>`;
     }
     html += jrRowHtml(e, { q: jrQuery, link: true });
@@ -472,7 +629,7 @@ function showJournalDay(date) {
 }
 
 // Edit in place: the same keys and toolbar as the writing box, plus type pills to change what the entry is
-function jrStartEdit(row, id) {
+function jrStartEdit(row, id, { addStep = false } = {}) {
   const entry = jrFind(id);
   const textEl = row.querySelector('.jr-text');
   if (!entry || !textEl) return;
@@ -484,7 +641,8 @@ function jrStartEdit(row, id) {
   if (!useRich) loadCrepe();   // next edit gets the rich editor
   box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${useRich ? '<div class="jr-edit-rich"></div>' : wrToolsHtml()}
     <div class="jr-comp-row">${JR_PICK.filter(t => t !== 'quick').map(t => [t, JR_KIND[t]]).map(([t, [label, color]]) =>
-      `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${jrIcon(t)}${label}</button>`).join('')}</div>`;
+      `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${jrIcon(t)}${label}</button>`).join('')}</div>
+    <button type="button" class="wr-step-btn"${type === 'todo' ? '' : ' hidden'}>${WR_STEP_HTML}</button>`;
   const ta = box.querySelector('textarea');
   ta.value = entry.text; ta.maxLength = JR_MAX_CHARS;
   ta.setAttribute('aria-label', `Edit entry. ${JR_SAVE_KEYS} saves, Esc cancels`);
@@ -494,24 +652,28 @@ function jrStartEdit(row, id) {
   box.querySelectorAll('.jr-type').forEach(b => b.addEventListener('click', () => {
     type = b.dataset.type === type ? 'quick' : b.dataset.type;
     box.querySelectorAll('.jr-type').forEach(x => x.classList.toggle('active', x.dataset.type === type));
+    stepBtn.hidden = type !== 'todo';
   }));
+  const stepBtn = box.querySelector('.wr-step-btn');
+  stepBtn.addEventListener('mousedown', ev => ev.preventDefault());   // keeps the caret in the text
+  stepBtn.addEventListener('click', () => (rich ? rich.addTask() : wrAddStep(ta)));
   let rich = null;
   if (useRich) {
     ta.hidden = true;
     makeRich(box.querySelector('.jr-edit-rich'), entry.text).then(r => {
       if (finished) { r?.destroy(); return; }
       rich = r;
-      if (!r) { plainBox(); ta.focus(); return; }
+      if (!r) { plainBox(); ta.focus(); if (addStep) wrAddStep(ta); return; }
       r.host.addEventListener('keydown', ev => {
         if (jrIsSaveKey(ev)) { ev.preventDefault(); ev.stopPropagation(); finish(true); }
         if (ev.key === 'Escape' && !r.menuOpen()) { ev.preventDefault(); finish(false); }
       }, true);
-      r.focus();
+      if (addStep) r.addTask(); else r.focus();
     });
   }
   jrAutoGrow(ta);
   ta.addEventListener('input', () => jrAutoGrow(ta));
-  if (!useRich) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  if (!useRich) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); if (addStep) wrAddStep(ta); }
   let finished = false;
   const finish = save => {
     if (finished) return;
@@ -702,9 +864,10 @@ function wrKeydown(ta, e) {
   const m = line.match(WR_LIST_RE);
   if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey && m && s === ta.selectionEnd && s - ls >= m[0].length) {
     e.preventDefault();
-    if (!line.slice(m[0].length).trim()) { wrInsert(ta, m[1], ls, ls + line.length); return true; }   // empty item ends the list
+    const task = line.slice(m[0].length).match(/^\[[ xX]\]\s*/)?.[0] || '';   // a step ("- [ ] ") continues as a step
+    if (!line.slice(m[0].length + task.length).trim()) { wrInsert(ta, m[1], ls, ls + line.length); return true; }   // empty item ends the list
     const next = /^\d/.test(m[2]) ? `${parseInt(m[2], 10) + 1}${m[2].slice(-1)}` : m[2];
-    wrInsert(ta, `\n${m[1]}${next} `);
+    wrInsert(ta, `\n${m[1]}${next} ${task ? '[ ] ' : ''}`);
     return true;
   }
   if (e.key === 'Tab' && !mod && !e.altKey && m) {
@@ -723,6 +886,13 @@ function wrPaste(ta, e) {
   e.preventDefault();
   wrInsert(ta, `[${ta.value.slice(s, e2)}](${url})`, s, e2);
 }
+
+// "Add a step" in the plain box: a new "- [ ] " line at the end of the text
+function wrAddStep(ta) {
+  const v = ta.value.replace(/\s+$/, '');
+  wrInsert(ta, (v ? '\n' : '') + '- [ ] ', v.length, ta.value.length);
+}
+const WR_STEP_HTML = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/></svg>Add a step';
 
 function wrToolsHtml() {
   return `<div class="wr-tools">
@@ -791,7 +961,7 @@ const CREPE_LIST = /^\s*([-*+]|\d+[.)])\s/;
 function toCrepe(text) {
   const blocks = [];
   let cur = null;
-  for (const line of (text || '').split('\n')) {
+  for (const line of (text || '').split('\n').map(unBr)) {
     const k = !line.trim() ? 'empty'
       : CREPE_LIST.test(line) || (cur?.k === 'list' && /^\s+\S/.test(line)) ? 'list'
       : /^>/.test(line) ? 'quote'
@@ -809,13 +979,15 @@ function toCrepe(text) {
   const hard = l => l.replace(/\s+$/, '') + '\\';
   return blocks.map(b => b.k === 'empty' ? '<br />'
     : b.k === 'para' ? b.lines.map(l => l.replace(/\s+$/, '')).join('\\\n')
-    : b.k === 'quote' ? b.lines.map((l, i) => i < b.lines.length - 1 ? hard(l) : l).join('\n')
+    : b.k === 'quote' ? b.lines.map((l, i) => i < b.lines.length - 1 && /^>\s*\S/.test(l) && /^>\s*\S/.test(b.lines[i + 1]) && !CREPE_LIST.test(b.lines[i + 1].replace(/^>\s?/, '')) ? hard(l) : l).join('\n')
     : b.lines.map((l, i) => i < b.lines.length - 1 && !CREPE_LIST.test(b.lines[i + 1]) ? hard(l) : l).join('\n')).join('\n\n');
 }
 function fromCrepe(md) {
-  return (md || '').replace(/\s+$/, '').split(/\n{2,}/)
+  const lines = (md || '').replace(/\s+$/, '').split(/\n{2,}/)
     .map(b => b.trim() === '<br />' ? '' : b.replace(/\\\n/g, '\n').replace(/&#x20;/g, ' '))
-    .join('\n');
+    .join('\n').split('\n').map(unBr);
+  const words = l => /^>\s*\S/.test(l || '');
+  return lines.filter((l, i) => !/^>\s*$/.test(l) || (words(lines[i - 1]) && words(lines[i + 1]))).join('\n');
 }
 
 // Mounts Crepe in host with the journal set of features. Returns null if the editor couldn't load.
@@ -844,6 +1016,16 @@ async function makeRich(host, text, { placeholder = '', onChange } = {}) {
     endPara: () => {
       const v = view(), s = v.state;
       const tr = s.tr.insert(s.doc.content.size, s.schema.nodes.paragraph.create());
+      v.dispatch(tr.setSelection(M.Selection.atEnd(tr.doc)).scrollIntoView());
+      v.focus();
+    },
+    // A new unticked step (task item) at the end, with the caret in it: added to the last list if the text ends in one
+    addTask: () => {
+      const v = view(), s = v.state, n = s.schema.nodes, end = s.doc.content.size, last = s.doc.lastChild;
+      const item = n.list_item.create({ checked: false }, n.paragraph.create());
+      const tr = last?.type === n.bullet_list ? s.tr.insert(end - 1, item)
+        : last?.type === n.paragraph && !last.content.size && s.doc.childCount > 1 ? s.tr.replaceWith(end - last.nodeSize, end, n.bullet_list.create(null, item))
+        : s.tr.insert(end, n.bullet_list.create(null, item));
       v.dispatch(tr.setSelection(M.Selection.atEnd(tr.doc)).scrollIntoView());
       v.focus();
     },

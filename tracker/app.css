@@ -1423,10 +1423,59 @@
   .tp-todos { display: flex; flex-direction: column; }
   .tp-todos .jr-entry { padding: 7px 2px; }
   .tp-todos .jr-meta:empty { display: none; }
-  .tp-carried {
-    font-family: var(--f-mono); font-size: 10px; color: var(--muted); white-space: nowrap;
-    background: color-mix(in srgb, var(--muted) 14%, transparent); padding: 1px 6px; border-radius: 4px;
+  /* Today's to-dos have no date; older ones sit under one date line per day */
+  .tp-day {
+    font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); padding: 12px 4px 2px;
   }
+  /* A long to-do shows 2 lines; a click opens all of it in the edit box */
+  .tp-todos .jr-entry > .jr-body > .jr-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  /* ▶ (start a session on it) shows on hover; hidden while a session runs */
+  /* ▶ floats over the end of the line (it takes no width), so text keeps the whole row */
+  .tp-todos { --tp-bg: var(--bg); }
+  @media (min-width: 800px) { .tp-todos { --tp-bg: var(--card); } }
+  .tp-acts { display: flex; align-items: center; gap: 2px; flex-shrink: 0; position: relative; }
+  .tp-acts > .tp-go, .tp-step > .tp-go { position: absolute; top: 0; box-shadow: -10px 0 8px -2px var(--tp-bg); background: var(--tp-bg); }
+  .tp-acts > .tp-go { right: calc(100% + 2px); }
+  .tp-step { position: relative; }
+  .tp-step > .tp-go { right: 0; }
+  .tp-go, .tp-fold {
+    width: 24px; height: 24px; border-radius: 50%; padding: 0; cursor: pointer; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; background: none; color: var(--muted);
+  }
+  .tp-go { opacity: 0; transition: opacity 0.15s; }
+  .jr-entry:hover > .tp-acts .tp-go, .tp-step:hover > .tp-go, .tp-go:focus-visible { opacity: 1; }
+  .tp-go:hover { border-color: var(--blue); color: var(--blue); background: linear-gradient(color-mix(in srgb, var(--blue) 12%, transparent), color-mix(in srgb, var(--blue) 12%, transparent)) var(--tp-bg, transparent); }
+  @media (hover: none) { .tp-go { opacity: 0.6; } }
+  .journal-section.running .tp-go { display: none; }
+  .tp-fold:hover { color: var(--text); }
+  .tp-fold svg { transition: transform 0.15s; }
+  .tp-fold.open svg { transform: rotate(90deg); }
+  .jr-entry.now > .tp-acts::before {
+    content: 'now'; font-family: var(--f-mono); font-size: 10px; color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 16%, transparent); padding: 2px 7px; border-radius: 999px; margin-right: 2px;
+  }
+  /* Steps inside a to-do: a thin bar, then the next two open steps (or every step when opened) */
+  .tp-steps { display: flex; flex-direction: column; margin-top: 4px; }
+  .tp-bar { height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; margin: 3px 0 4px; }
+  .tp-bar i { display: block; height: 100%; background: var(--blue); border-radius: 2px; }
+  .tp-step { display: flex; align-items: flex-start; gap: 6px; padding-left: calc(var(--lv, 0) * 22px); border-radius: 6px; }
+  .tp-step:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+  .tp-step label { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; cursor: pointer; font-size: 13px; line-height: 1.45; color: var(--text); }
+  .tp-step .journal-entry-check { width: 13px; height: 13px; margin-top: 2px; }
+  .tp-step-t { min-width: 0; overflow-wrap: anywhere; }
+  .tp-step.done .tp-step-t { color: var(--muted); text-decoration: line-through; }
+  /* A step that is a link reads as text (a reading list is all links); blue on hover */
+  .tp-step-t a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
+  .tp-step-t a:hover { color: var(--blue); text-decoration-color: currentColor; }
+  .tp-step .tp-go { width: 22px; height: 22px; }
+  .tp-steps-more {
+    align-self: flex-start; background: none; border: 0; padding: 3px 0; cursor: pointer;
+    font-family: var(--f-body); font-size: 12px; color: var(--muted);
+  }
+  .tp-steps-more:hover { color: var(--text); }
+  .jr-entry:has(.jr-editbox) :is(.tp-steps, .tp-acts) { display: none; }
   .tp-empty { font-size: 12.5px; color: var(--muted); padding: 4px 0; }
   .tp-add, .tp-more {
     align-self: flex-start; background: none; border: 0; padding: 6px 0 0; cursor: pointer;
@@ -1440,7 +1489,7 @@
     border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px;
   }
   .tp-now.idle { border-color: var(--border); background: color-mix(in srgb, var(--text) 3%, var(--card)); }
-  .tp-now-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tp-now-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; }
   .tp-now-title { font-family: var(--f-head); font-size: 14px; font-weight: 700; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
   .tp-now-meta { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
   .tp-now-sub { font-size: 12.5px; color: var(--muted); }
@@ -1451,9 +1500,11 @@
     color: var(--blue); font-family: var(--f-head); font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
   }
   .journal-section .jr-composer { background: var(--bg); }
+  /* The Review card sits in the panel and waits while a session runs */
+  .journal-section .revisit-card { margin-bottom: 0; }
+  .journal-section.running .revisit-card { display: none !important; }
   @media (max-width: 799px) {
     .journal-section { margin-bottom: 28px; }
-    .journal-section.running .tp-now { order: -1; }
   }
   .tp-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 149; }
   /* the panel is sticky (its own stacking layer), so it is lifted above the page while its box is open */
@@ -1563,6 +1614,13 @@
   .wr-meta .wr-range input::-webkit-calendar-picker-indicator { display: none; }
   .wr-meta .wr-range-btn { padding: 0 10px; border: 1px solid transparent; font-family: var(--f-body); color: var(--muted); }
   .wr-meta .wr-range-btn:hover { color: var(--text); }
+  .wr-step-btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; box-sizing: border-box; cursor: pointer;
+    border: 1px dashed var(--border); border-radius: 8px; background: none; font-family: var(--f-body); font-size: 13px; color: var(--muted);
+  }
+  .wr-step-btn:hover { color: var(--text); border-color: var(--muted); }
+  .wr-step-btn[hidden] { display: none; }
+  .jr-editbox .wr-step-btn { margin-top: 8px; }
   .wr-range-x { width: 24px; height: 24px; border: 0; background: none; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .wr-range-x:hover { color: var(--text); }
   .wr-foot {
@@ -1934,6 +1992,25 @@
   .jr-entry .journal-entry-check { margin-top: 2px; }
   .jr-bar { width: 3px; align-self: stretch; border-radius: 2px; background: var(--tc); flex-shrink: 0; margin: 0 6px; }
   .jr-body { flex: 1; min-width: 0; }
+  /* Library rows: time and type icon in a margin gutter, colour only on the icon, the question in italics above the answer */
+  .jr-entry.jr-m { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 0 12px; padding: 10px 4px; border-bottom: 0; }
+  .jr-gut { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 3px; }
+  .jr-time { font-family: var(--f-mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .jr-gic { display: inline-flex; color: var(--tc); }
+  .jr-gic .jr-ic { width: 14px; height: 14px; }
+  .jr-m .jr-gut .journal-entry-check { margin-top: 0; }
+  .jr-m .jr-body { display: flex; flex-direction: column; gap: 5px; border-left: 1px solid var(--border); padding-left: 14px; }
+  .jr-m .jr-prompt { font-size: 13.5px; margin-bottom: 0; }
+  .jr-m .jr-text { font-size: 14.5px; line-height: 1.6; }
+  .jr-m .jr-meta { margin-top: 0; }
+  .jr-m .jr-del { align-self: start; }
+  /* Small gaps between days, a bigger break with a label between weeks */
+  .jr-entry.jr-m + .jr-day-h { margin-top: 12px; }
+  .jr-week {
+    padding: 6px 4px 0; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .jr-entry.jr-m + .jr-week { margin: 26px 4px 0; padding: 14px 0 0; border-top: 1px solid var(--border); }
   .jr-text { font-size: 14px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
   .jr-text.done { text-decoration: line-through; color: var(--muted); }
   .jr-li { padding-left: calc(1.5em + var(--lv, 0) * 1.25em); text-indent: -1.5em; }
@@ -2083,6 +2160,46 @@
   [data-paper-color] .wr.wr-rest.open.full .wr-types .jr-type:not(.active) { background: var(--pp-bg); }
   [data-paper-color] .wr.wr-rest.open.full .wr-types .jr-type.active { background: color-mix(in srgb, var(--wr-tc) 12%, var(--pp-bg)); }
   [data-sheet] .wr.wr-rest.open.full .wr-crepe .ProseMirror { scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent; }
+  /* Typewriter mode (Writing paper switch; full screen only): a typewriter face; the line being typed is held about
+     40% down by makeWriter's holdLine, and the bottom padding lets the last line reach that spot; once the text has
+     scrolled (tw-up), the lines above fade toward the top */
+  [data-typewriter] .wr.wr-rest.open.full .wr-crepe .ProseMirror,
+  [data-typewriter] .wr.wr-rest.open.full > .wr-text { font-family: 'Courier Prime', var(--f-mono); font-size: 18px; }
+  [data-typewriter] .wr.wr-rest.open.full .wr-crepe .ProseMirror { padding-bottom: 60vh; }
+  [data-typewriter] .wr.wr-rest.open.full .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; }
+  [data-typewriter] .wr.wr-rest.open.full.tw-up .wr-crepe .ProseMirror {
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.2), #000 38%); mask-image: linear-gradient(to bottom, rgba(0,0,0,0.2), #000 38%);
+  }
+  .paper-tw { margin-top: 4px; }
+  /* Typewriter mode's finished sheet (twSheet in prompts.js): the saved entry on the writing paper, until a click.
+     Below the undo toast (9100), and its buttons sit above the toast's spot so Undo stays in reach. */
+  .tw-sheet[hidden] { display: none; }
+  .tw-sheet {
+    position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px 16px 96px; background: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: wrFade .18s ease-out;
+  }
+  .tw-page {
+    width: min(460px, 100%); max-height: calc(100vh - 220px); overflow-y: auto; box-sizing: border-box; padding: 28px 32px 18px;
+    display: flex; flex-direction: column; gap: 12px; border-radius: 6px; color: var(--pc-text, var(--text));
+    background-color: var(--pp-bg, var(--card)); background-image: var(--pp-img, none); background-size: var(--pp-size, auto);
+    border: 1px solid var(--pc-line, var(--border)); box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  }
+  .tw-page header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .tw-date { font-family: var(--f-head); font-size: 15px; font-weight: 700; }
+  .tw-kind { display: inline-flex; align-items: center; gap: 5px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tc); }
+  .tw-kind .jr-ic { width: 13px; height: 13px; }
+  .tw-q { font-style: italic; font-size: 14px; color: var(--pc-muted, var(--muted)); }
+  .tw-page .tw-body { font-family: 'Courier Prime', var(--f-mono); font-size: 15px; line-height: 1.7; color: inherit; }
+  .tw-page footer {
+    display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px dashed var(--pc-line, var(--border));
+    font-family: var(--f-mono); font-size: 10.5px; color: var(--pc-muted, var(--muted));
+  }
+  .tw-acts { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); }
+  .tw-act { height: 36px; padding: 0 14px; border-radius: 8px; font-family: var(--f-body); font-size: 13px; cursor: pointer; }
+  .tw-act:not(.btn-primary) { border: 0; background: none; color: var(--text); }
+  .tw-act:not(.btn-primary):hover { background: var(--border); }
+  @media (prefers-reduced-motion: reduce) { .tw-sheet { animation: none; } }
   /* Full screen goes quiet while you type: the header, type pills, time range and footer fade out, and come back
      when the pointer moves or one of them has focus */
   .wr.wr-rest.open.full :is(.wr-head, .wr-types, .wr-meta, .wr-foot) { transition: opacity .4s ease; }
@@ -2196,18 +2313,34 @@
   .jr-day-h span:last-child { font-family: var(--f-mono); font-size: 10px; font-weight: 400; color: var(--muted); }
   .jr-day-h:hover span:first-child { color: var(--blue); }
   @media (prefers-reduced-motion: reduce) { .jr-entry { transition: none; } }
-  /* Wide screens: Day and List side by side, no swiping (after the base rules so these win) */
+  /* Wide screens: Day is a narrow rail that stays put, the List is a reading column the page scrolls
+     (no swiping, no scroll inside a scroll; after the base rules so these win) */
+  .jr-chiprow { display: flex; align-items: flex-start; gap: 6px; flex-shrink: 0; }
+  .jr-chiprow .jr-chips { flex: 1; min-width: 0; }
+  .jr-more { display: none; }
   @media (min-width: 800px) {
     .jr-switch { display: none; }
     .jr-pager {
-      display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px;
       gap: 24px; overflow: visible; align-items: start;
     }
+    /* library left, Today rail right (the markup keeps Day first, so phones still open on Day) */
+    #jrListPane { grid-column: 1; grid-row: 1; }
+    #jrDayPane { grid-column: 2; grid-row: 1; }
     .jr-pane { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
     .jr-pane .jr-composer, .jr-pane .jr-search, .jr-pane .jr-chip:not(.active), .jr-ds.on { background: var(--bg); }
-    #jrListPane { position: sticky; top: 24px; max-height: calc(100vh - 48px); }
-    .jr-chips { flex-wrap: wrap; overflow: visible; }
-    #jrListPane .jr-results { overflow-y: auto; min-height: 0; flex: 1; }
+    /* the rail only scrolls itself when today's entries are taller than the screen */
+    #jrDayPane { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
+    #jrDayPane:has(.wr.open) { z-index: 160; overflow: visible; }   /* the open box is a card in the middle of the screen */
+    #jrListPane .jr-text { max-width: 68ch; }
+    /* chips: one row; More wraps them all */
+    .jr-chips.open { flex-wrap: wrap; overflow: visible; }
+    .jr-more {
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; cursor: pointer; padding: 4px 10px;
+      border-radius: 999px; background: none; border: 1px solid var(--border); color: var(--muted);
+      font-family: var(--f-body); font-size: 12px; white-space: nowrap;
+    }
+    .jr-more:hover { color: var(--text); }
   }
   mark {
     background: rgba(251,188,5,0.35); color: inherit;

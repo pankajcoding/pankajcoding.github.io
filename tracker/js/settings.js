@@ -9,7 +9,8 @@ const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
 // prefs: id = manual pick; dark/light = picks used when following the system; gradient = mesh background on/off;
 // accent = timer button and ring style while the gradient is on (ACCENTS / ACCENT_PAIR, by THEMES);
-// paper = pattern in the open writing box (PAPERS); paperColor = its paper colour (PAPER_COLORS: [light name, dark name])
+// paper = pattern in the open writing box (PAPERS); paperColor = its paper colour (PAPER_COLORS: [light name, dark name]);
+// typewriter = typewriter mode for full-screen writing (a typewriter face, the typing line held in place, a sheet on save)
 const PAPERS = { plain: 'Plain', dots: 'Dots', lines: 'Lines', margin: 'Margin', grid: 'Grid' };
 const PAPER_COLORS = { none: ['Page', 'Page'], cream: ['Cream', 'Charcoal'], ivory: ['Ivory', 'Graphite'], sky: ['Sky', 'Ink'], sage: ['Sage', 'Sage'] };
 // The paper settings, valid ones only; the old single "Paper" choice reads as Dots on Cream
@@ -21,7 +22,7 @@ const paperPrefs = () => {
   };
 };
 function loadThemePrefs() {
-  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', face: 'classic', faceColor: 'theme' };
+  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', typewriter: false, face: 'classic', faceColor: 'theme' };
   try {
     const p = JSON.parse(localStorage.getItem(THEME_PREFS_KEY));
     if (p && THEMES[p.id]) return { ...base, ...p };
@@ -49,6 +50,12 @@ function applyTheme(id) {
   if (paper === 'plain') root.removeAttribute('data-paper'); else root.dataset.paper = paper;
   if (paperColor === 'none') root.removeAttribute('data-paper-color'); else root.dataset.paperColor = paperColor;
   root.toggleAttribute('data-sheet', paper !== 'plain' || paperColor !== 'none');
+  const tw = themePrefs.typewriter === true;
+  root.toggleAttribute('data-typewriter', tw);
+  if (tw && !document.getElementById('twFont')) {   // Courier Prime, loaded only once typewriter mode is on
+    document.head.append(Object.assign(document.createElement('link'), { id: 'twFont', rel: 'stylesheet',
+      href: 'https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap' }));
+  }
   if (t.fontUrl) {
     let link = document.getElementById('themeFonts');
     if (!link) { link = document.createElement('link'); link.id = 'themeFonts'; link.rel = 'stylesheet'; document.head.appendChild(link); }
@@ -87,7 +94,7 @@ function sendSettingsSnapshot() {
   localStorage.setItem(KEY, today);
   const p = themePrefs;
   gaEvent('settings_snapshot', { theme: resolvedThemeId(), follow_system: !!p.follow, gradient: !!p.gradient, accent: p.accent || 'solid',
-    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none',
+    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none', typewriter: p.typewriter === true,
     focus_full_screen: !!fmPrefs.fullScreen, focus_auto: !!fmPrefs.autoEnter });
 }
 
@@ -138,10 +145,15 @@ function fillPaperOpts(wrap, after) {
     });
     return [sub, grid];
   };
+  const tw = Object.assign(document.createElement('label'), { className: 'theme-follow paper-tw' });
+  tw.innerHTML = `<span>Typewriter mode<small>Full screen: a typewriter face, the line you type stays put, and a sheet when you save.</small></span>
+    <input type="checkbox"${themePrefs.typewriter === true ? ' checked' : ''}>`;
+  tw.querySelector('input').addEventListener('change', e => { setThemePrefs({ ...themePrefs, ...cur, typewriter: e.target.checked }); after?.(); });
   wrap.replaceChildren(
     ...row('Pattern', Object.entries(PAPERS), 'paper', (sw, v) => { sw.dataset.p = v; }),
     ...row('Colour', Object.entries(PAPER_COLORS).map(([v, names]) => [v, names[dark ? 1 : 0]]), 'paperColor',
       (sw, v) => { if (v !== 'none') sw.dataset.paperColor = v; }),
+    tw,
   );
 }
 

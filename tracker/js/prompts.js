@@ -353,7 +353,11 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   range.insertAdjacentHTML('beforeend', `<button type="button" class="wr-range-x" aria-label="Remove time range">${WR_X_SVG(12)}</button>`);
   rangeBtn.type = 'button';
   rangeBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Time range`;
-  meta.append(ctx, range, rangeBtn);
+  // To-dos: "Add a step" puts a checklist line (a step) at the end
+  const stepBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'wr-step-btn', innerHTML: WR_STEP_HTML, hidden: true });
+  stepBtn.addEventListener('pointerdown', e => e.preventDefault());   // keeps the caret in the text
+  stepBtn.addEventListener('click', () => (w.rich ? w.rich.addTask() : wrAddStep(ta)));
+  meta.append(ctx, range, rangeBtn, stepBtn);
   const foot = Object.assign(document.createElement('div'), { className: 'wr-foot' });
   foot.innerHTML = `<span class="wr-hints"><span><kbd>Tab</kbd> type</span><span><kbd>Esc</kbd> close</span></span>
     <span class="wr-actions"><button type="button" class="wr-cancel">Cancel</button></span>`;
@@ -381,7 +385,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     if (!on) w.setQuiet(false);
     w.sync();
     w.focus();
-    requestAnimationFrame(w.alignPaper);
+    requestAnimationFrame(() => { w.alignPaper(); w.holdLine(); });
   };
   fullBtn.addEventListener('click', () => w.setFull(!w.isFull()));
   // Full screen with a paper: the page carries the pattern, so line it up with the text and follow its scroll
@@ -392,6 +396,20 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     root.style.setProperty('--pp-x', `${p.left - r.left}px`);
     root.style.setProperty('--pp-y', `${p.top - r.top - pm.scrollTop}px`);
   };
+  // Typewriter mode (full screen): the line being typed stays about 40% down and the text scrolls up past it; once
+  // it has, the lines above fade (tw-up). The editor's bottom padding (CSS) lets the last line reach that spot.
+  w.holdLine = () => {
+    const pm = root.querySelector('.wr-crepe .ProseMirror'), sel = getSelection();
+    if (!pm || !w.isFull() || !document.documentElement.hasAttribute('data-typewriter')) return;
+    if (sel.rangeCount && pm.contains(sel.anchorNode)) {
+      let r = sel.getRangeAt(0).getBoundingClientRect();
+      if (!r.height) r = (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).getBoundingClientRect();
+      const box = pm.getBoundingClientRect();
+      pm.scrollTop += r.top - (box.top + box.height * 0.4);
+    }
+    root.classList.toggle('tw-up', pm.scrollTop > 0);
+  };
+  root.addEventListener('scroll', e => { if (e.target.classList?.contains('ProseMirror')) root.classList.toggle('tw-up', e.target.scrollTop > 0); }, true);
   new ResizeObserver(() => w.alignPaper()).observe(root);
   root.addEventListener('scroll', w.alignPaper, true);   // the text scrolls inside the editor; scroll doesn't bubble
   // Quiet while typing in full screen: a key that writes fades the controls (pills included) and hides the pointer;
@@ -436,6 +454,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     root.style.setProperty('--wr-tc', color);
     head.querySelector('.wr-hic').innerHTML = jrIcon(w.type);
     root.classList.toggle('is-todo', w.type === 'todo');
+    stepBtn.hidden = w.type !== 'todo';
     w.ph();
     saveLbl.textContent = `Save ${label.toLowerCase()}`;
   };
@@ -501,13 +520,14 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     ta.before(host);
     const rich = await makeRich(host, ta.value, {
       placeholder: ta.placeholder,
-      onChange: t => { if (t !== ta.value) { ta.value = t; w.sync(); share(); } },
+      onChange: t => { if (t !== ta.value) { ta.value = t; w.writeStart ||= Date.now(); w.sync(); share(); } },
     });
     if (!rich) { host.remove(); enhancing = null; return false; }
     w.rich = rich;
     root.classList.add('rich');
     if (prInline(ta.value).at(-1)?.i === ta.value.replace(/\s+$/, '').split('\n').length - 1) rich.endPara();   // ends on an added question: write under it
     w.alignPaper();
+    host.addEventListener('input', () => requestAnimationFrame(w.holdLine));
     host.addEventListener('keydown', e => {
       if (jrIsSaveKey(e)) { e.preventDefault(); e.stopPropagation(); w.save(); return; }
       const at = getSelection().anchorNode;
@@ -557,18 +577,22 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     let endedAt = rangeOn ? timeInputToMs(to.value) : null;
     if (startedAt && endedAt && startedAt > endedAt) [startedAt, endedAt] = [endedAt, startedAt];
     const type = w.type, prompt = w.prompt;
-    writers.forEach(o => { o.ta.value = ''; o.setType('quick'); o.applyPrompt(null); o.setRange(false); o.sync(); });
+    const sheet = w.isFull() && document.documentElement.hasAttribute('data-typewriter');   // typewriter mode's finished sheet
+    const mins = w.writeStart ? Math.round((Date.now() - w.writeStart) / 60000) : 0;
+    writers.forEach(o => { o.ta.value = ''; o.writeStart = 0; o.setType('quick'); o.applyPrompt(null); o.setRange(false); o.sync(); });
     try { localStorage.removeItem(JR_DRAFT_KEY); } catch { /* ignore */ }
     if (resting) w.close();
     else { if (w.isFull()) w.setFull(false); w.focus(); }
     const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c });
     if (!saved) return;
+    if (sheet) twSheet(w, saved, mins);
     if (prompt) gaEvent('prompt_answered', { category: prompt.c, count: 1 + prInline(text).length });
     // The invitation moves on once its question is answered (in the strip or added in the text)
     if (prInvite.p && (prompt?.q === prInvite.p.q || prInline(text).some(x => x.p.q === prInvite.p.q))) renderInvite(true);
     // Undo takes the entry back out and puts the text back in the box
     showUndo(`Saved ${JR_KIND[type][0].toLowerCase()}`, () => {
       saved.cancelled = true;
+      twSheetClose();
       dropJournalEntry(saved.id || '\0');
       if (saved.id) removeJournalEntryFromStore(saved.id);
       writers.forEach(o => { o.ta.value = text; o.setType(type); o.applyPrompt(prompt); o.sync(); });
@@ -591,7 +615,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     }
     if (!wrKeydown(ta, e) && isTypeTab(e)) { e.preventDefault(); stepType(e.shiftKey); }
   });
-  ta.addEventListener('input', () => { w.sync(); share(); });
+  ta.addEventListener('input', () => { w.writeStart ||= Date.now(); w.sync(); share(); });
   if (resting) ta.addEventListener('focus', () => { if (!root.classList.contains('open')) w.open(); });
 
   if (edit) {
@@ -618,6 +642,43 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   w.ctx(); w.sync();
   writers.push(w);
   return w;
+}
+// Typewriter mode: a new entry saved in full screen shows as a finished sheet until a click. Keep writing opens it in
+// the editor (once its save has landed and it has an id), Copy text copies it, New page opens an empty full-screen box.
+let twSheetEl = null;
+const twSheetClose = () => { if (twSheetEl) twSheetEl.hidden = true; };
+function twSheet(w, saved, mins) {
+  if (!twSheetEl) {
+    twSheetEl = Object.assign(document.createElement('div'), { className: 'tw-sheet', hidden: true });
+    twSheetEl.setAttribute('role', 'dialog');
+    twSheetEl.setAttribute('aria-modal', 'true');
+    twSheetEl.setAttribute('aria-label', 'Saved entry');
+    twSheetEl.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); twSheetClose(); } });
+    document.body.append(twSheetEl);
+  }
+  const [label, color] = jrKind(saved);
+  const words = saved.text.trim().split(/\s+/).length;
+  const date = new Date(saved.ts).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  twSheetEl.innerHTML = `<article class="tw-page" style="--tc:${color}">
+      <header><span class="tw-date">${date}</span><span class="tw-kind">${jrIcon(saved.isTodo ? 'todo' : saved.type)}${escHtml(label)}</span></header>
+      ${saved.prompt ? `<div class="tw-q">${escHtml(saved.prompt)}</div>` : ''}
+      <div class="tw-body jr-text">${jrRichText(saved.text, '')}</div>
+      <footer><span>${words} word${words === 1 ? '' : 's'}${mins >= 1 ? ` · ${mins} min` : ''}</span><span>✓ Saved</span></footer>
+    </article>
+    <div class="tw-acts">
+      <button type="button" class="tw-act" data-a="keep">← Keep writing</button>
+      <button type="button" class="tw-act" data-a="copy">Copy text</button>
+      <button type="button" class="btn btn-primary tw-act" data-a="new">+ New page</button>
+    </div>`;
+  twSheetEl.onclick = e => {
+    const btn = e.target.closest('[data-a]'), a = btn?.dataset.a;
+    if (a === 'copy') { navigator.clipboard?.writeText(saved.text).then(() => { btn.textContent = 'Copied'; }, () => { }); return; }
+    twSheetClose();
+    if (a === 'keep') { const go = n => { if (saved.cancelled) return; if (saved.id) jrEditor.edit(saved); else if (n < 40) setTimeout(() => go(n + 1), 150); }; go(0); }
+    else if (a === 'new') { w.open(); w.setFull(true); }
+  };
+  twSheetEl.hidden = false;
+  twSheetEl.querySelector('[data-a="new"]').focus();
 }
 const wrRefreshCtx = () => { writers.forEach(w => w.ctx()); renderInvite(); };
 const jrEditRoot = $('jrComposer').cloneNode(true);
