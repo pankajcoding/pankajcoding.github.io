@@ -95,9 +95,11 @@ This file lists every feature in one line, with the file and the names to search
 
 ## Mac app — `mac/`, `js/mac.js`
 - A small Swift app (`mac/Sources/main.swift`) around the live page: one window, a menu bar icon, ⌃⌥T from any app shows or hides it. Build with `zsh tracker/mac/build.sh`, or `… install` to put it in /Applications as Deep Work. Page changes need no rebuild; only `mac/` changes do. `TRACKER_URL` points it at another address, e.g. the test page.
-- Three sizes (`<html data-mac="slim|list|full">`, `.mac-bar`): Slim (current to-do, time, start / pause / stop), List (the to-do panel, ▶ starts at once), Full (the whole tracker). Each size is remembered; it opens in Slim or List, never Full. A sheet that needs an answer opens List from Slim (`roomForSheets`).
+- Three sizes (`<html data-mac="slim|list|full">`, `.mac-bar`): Slim (current to-do, time, start / pause / stop), List (the to-do panel, ▶ starts at once; the bar says "3 left · 40m of 3h 30m" until a timer runs), Full (the whole tracker). Each size is remembered; it opens in Slim or List, never Full. A sheet that needs an answer opens List from Slim (`roomForSheets`).
 - Pin: on top of every app and full-screen app with no Dock icon, or a normal window with one (`applyOnTop`). Every launch starts on top. Open at Login is in the menu bar menu. Without the page's bar (loading, offline) the app shows its own strip to move or hide the window (`Strip`).
-- The page asks with `macAsk` (`size`, `top`, `hide`, `drag`, `notify`, `ready`), the app answers with `macState`. No focus mode in Slim and List.
+- List is as tall as its to-dos, up to about ten, or taller for a sheet (`macFit` → `fitHeight`); only its width is dragged. A one-line "Add a to-do" saves to the open tab with Return (`.mac-add`). Bare links show as site/…/last part (`macShortLinks`). The Now card shows only once it has notes.
+- Size, full, pin and hide show while the mouse is over the window (`macHover`, sent by the app); start / pause / stop stay put. A thin line under the bar fills with the Pomodoro, or once an hour for the stopwatch (`.mac-line`). Design: artifact `737f3308-929f-438e-8a1d-6f3bb23823f8`, option A on every board.
+- The page asks with `macAsk` (`size`, `height`, `top`, `hide`, `drag`, `notify`, `ready`), the app answers with `macState`. No focus mode in Slim and List.
 
 ## Journal — `js/journal.js`, `js/prompts.js`
 

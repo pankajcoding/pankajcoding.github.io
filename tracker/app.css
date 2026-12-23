@@ -2930,9 +2930,25 @@
   }
   .mac-check:hover { border-color: var(--green); background: color-mix(in srgb, var(--green) 25%, transparent); }
   .mac-bar [hidden] { display: none; }
-  .mac-task { flex: 1; min-width: 0; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mac-task { flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mac-time { padding: 0 6px; font-family: var(--f-mono); font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mac-bar.running .mac-time { color: var(--blue); }
+  .mac-time:empty { display: none; }
+  .mac-task:has(+ .mac-sum:not([hidden])) { margin-right: 8px; font-weight: 600; flex-shrink: 0; }
+  .mac-sum { margin-right: auto; min-width: 0; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mac-line { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--blue); transition: width 0.5s linear; }
+  .mac-bar:not(.running) .mac-line { background: var(--muted); }
+  /* Size, full, pin and hide show while the mouse is over the window; start / pause / stop never move */
+  :is([data-mac="list"], [data-mac="slim"]) .mac-bar:not(.hover, :focus-within) :is(#macSize, #macFull, #macTop, #macHide) { display: none; }
+  [data-mac="slim"] .mac-bar #macSize { display: grid !important; order: 9; }
+  .mac-add {
+    display: none; width: 100%; height: 34px; margin-top: 10px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card); color: var(--text); font-family: var(--f-body); font-size: 13px; outline: 0;
+  }
+  .mac-add::placeholder { color: var(--muted); }
+  .mac-add:focus { border-color: var(--blue); }
+  [data-mac="list"] .mac-add { display: block; }
+  [data-mac="list"] #tpAddTodo { display: none; }
   .mac-bar button {
     width: 26px; height: 28px; flex-shrink: 0; display: grid; place-items: center; cursor: pointer;
     background: none; border: 0; border-radius: 7px; color: var(--muted);
@@ -2947,10 +2963,12 @@
   [data-mac="full"] #macFull { display: none; }
   [data-mac="slim"] body { overflow: hidden; }
   [data-mac="slim"] .mac-bar { border-bottom: 0; }
+  [data-mac="slim"] .mac-line { bottom: 0; }
   [data-mac="slim"] .app { visibility: hidden; }
-  [data-mac="list"] body { padding: 56px 14px 20px; }
+  [data-mac="list"] body { padding: 48px 14px 12px; }
   [data-mac="list"] :is(.tabs, .timer-main, .timer-day, #tpInvite, #revisitCard, #journalOpenLink, #sdEntry) { display: none !important; }
   [data-mac="list"] #tpWriter:not(.open) { display: none; }
   [data-mac="list"] .journal-section { margin: 0; }
+  [data-mac="list"] .journal-section.running #tpNow:not(:has(.jr-entry)) { display: none; }   /* the bar already says what is running; notes still show */
   [data-mac="list"] .login-hero { display: none; }   /* straight to the sign-in form */
   @media (min-width: 800px) { [data-mac] .journal-section { top: 68px; } }

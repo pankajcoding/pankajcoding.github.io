@@ -12,10 +12,10 @@ enum Size: String, CaseIterable {
     case slim, list, full
     var title: String { ["slim": "Slim Bar", "list": "To-dos", "full": "Full Tracker"][rawValue]! }
     var first: NSSize { [Size.slim: NSSize(width: 460, height: 44), .list: NSSize(width: 380, height: 520), .full: NSSize(width: 1180, height: 820)][self]! }
-    var least: NSSize { [Size.slim: NSSize(width: 300, height: 44), .list: NSSize(width: 320, height: 280), .full: NSSize(width: 480, height: 480)][self]! }
+    var least: NSSize { [Size.slim: NSSize(width: 300, height: 44), .list: NSSize(width: 320, height: 120), .full: NSSize(width: 480, height: 480)][self]! }
 }
 
-// Takes the keyboard without bringing the app forward, so the app underneath stays the active one
+// On top it takes the keyboard without bringing the app forward, so the app underneath stays the active one
 final class FloatingPanel: NSPanel {
     var lastMouseDown: NSEvent?
     override var canBecomeKey: Bool { true }
@@ -72,6 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var size = Size.list
     private var onTop = true   // every launch starts on top
     private var resizing = false
+    private var homeTop: CGFloat?   // where the user put the top edge; a tall list near the screen's bottom moves up from it, and back
+    private var pendingHeight: CGFloat?
 
     // MARK: Start
 
@@ -99,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         web.navigationDelegate = self
         web.autoresizingMask = [.width, .height]
         let content = NSView(frame: NSRect(origin: .zero, size: size.first))
+        content.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
         content.wantsLayer = true
         content.layer?.cornerRadius = 12
         content.layer?.masksToBounds = true
@@ -107,8 +110,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         content.addSubview(web)
         content.addSubview(strip)
 
-        panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: size.first),
-                              styleMask: [.borderless, .resizable, .nonactivatingPanel], backing: .buffered, defer: false)
+        makePanel(content, frame: content.frame)
+        showStrip(true)
+
+        let wanted = savedSize(size), screen = NSScreen.main?.visibleFrame ?? .zero
+        var topRight = NSPoint(x: screen.maxX - 16, y: screen.maxY - 16)
+        if let saved = store.string(forKey: "topRight") { topRight = NSPointFromString(saved) }
+        place(NSRect(x: topRight.x - wanted.width, y: topRight.y - wanted.height, width: wanted.width, height: wanted.height), animate: false)
+        web.load(URLRequest(url: trackerURL))
+    }
+
+    // Whether clicking a panel activates the app is fixed when it is made, so pinning and unpinning each make a new one
+    private func makePanel(_ content: NSView, frame: NSRect) {
+        let style: NSWindow.StyleMask = onTop ? [.borderless, .resizable, .nonactivatingPanel] : [.borderless, .resizable]
+        panel = FloatingPanel(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
         panel.title = "Deep Work Tracker"
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -116,14 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.contentView = content
-        showStrip(true)
         panel.delegate = self
-
-        let wanted = savedSize(size), screen = NSScreen.main?.visibleFrame ?? .zero
-        var topRight = NSPoint(x: screen.maxX - 16, y: screen.maxY - 16)
-        if let saved = store.string(forKey: "topRight") { topRight = NSPointFromString(saved) }
-        place(NSRect(x: topRight.x - wanted.width, y: topRight.y - wanted.height, width: wanted.width, height: wanted.height), animate: false)
-        web.load(URLRequest(url: trackerURL))
     }
 
     private func showStrip(_ on: Bool) {
@@ -134,6 +142,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     // MARK: Size
+
+    // The list says how tall its to-dos are; only its width is dragged by hand
+    private func fitHeight(_ height: CGFloat) {
+        guard size == .list else { return }
+        if panel.inLiveResize { pendingHeight = height; return }
+        let old = panel.frame, tall = max(height, size.least.height), top = homeTop ?? old.maxY
+        guard tall != old.height || top != old.maxY else { return }
+        homeTop = top
+        place(NSRect(x: old.minX, y: top - tall, width: old.width, height: tall), animate: false)
+    }
+
+    // The page can't tell the mouse is over it while another app is active, so the window says so
+    @objc(mouseEntered:) func mouseEntered(_ event: NSEvent) { web.evaluateJavaScript("window.macHover?.(true)") }
+    @objc(mouseExited:) func mouseExited(_ event: NSEvent) { web.evaluateJavaScript("window.macHover?.(false)") }
 
     private func savedSize(_ s: Size) -> NSSize {
         guard let text = store.string(forKey: "size.\(s.rawValue)") else { return s.first }
@@ -146,10 +168,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard s != size else { return }
         size = s
         store.set(s.rawValue, forKey: "size")
-        let old = panel.frame, new = savedSize(s)
+        let old = panel.frame, new = savedSize(s), top = homeTop ?? old.maxY
+        homeTop = top
         let screen = panel.screen?.visibleFrame ?? old
         let x = old.midX > screen.midX ? old.maxX - new.width : old.minX
-        place(NSRect(x: x, y: old.maxY - new.height, width: new.width, height: new.height), animate: true)
+        place(NSRect(x: x, y: top - new.height, width: new.width, height: new.height), animate: true)
         tellPage()
     }
 
@@ -161,8 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         f.origin.x = min(max(f.minX, screen.minX), screen.maxX - f.width)
         f.origin.y = min(max(f.minY, screen.minY), screen.maxY - f.height)
         resizing = true
-        panel.minSize = size.least
-        panel.maxSize = NSSize(width: 10_000, height: size == .slim ? size.first.height : 10_000)
+        panel.minSize = NSSize(width: size.least.width, height: size == .list ? f.height : size.least.height)
+        panel.maxSize = NSSize(width: 10_000, height: size == .full ? 10_000 : f.height)
         panel.setFrame(f, display: true, animate: animate)
         resizing = false
         saveFrame()
@@ -173,8 +196,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         store.set(NSStringFromPoint(NSPoint(x: panel.frame.maxX, y: panel.frame.maxY)), forKey: "topRight")
     }
 
-    func windowDidMove(_ note: Notification) { if !resizing { saveFrame() } }
-    func windowDidEndLiveResize(_ note: Notification) { saveFrame() }
+    func windowDidMove(_ note: Notification) {
+        guard !resizing else { return }
+        homeTop = panel.frame.maxY
+        saveFrame()
+    }
+    func windowDidEndLiveResize(_ note: Notification) {
+        saveFrame()
+        if let h = pendingHeight { pendingHeight = nil; fitHeight(h) }
+    }
 
     // MARK: On top, show, hide
 
@@ -188,15 +218,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func toggleOnTop() {
         onTop.toggle()
+        let old = panel!, content = old.contentView!
+        old.delegate = nil
+        old.contentView = nil
+        makePanel(content, frame: old.frame)
+        panel.minSize = old.minSize
+        panel.maxSize = old.maxSize
         applyOnTop()
+        old.orderOut(nil)
         show()
         tellPage()
     }
 
     private func show() {
-        if !onTop { NSApp.activate() }
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(web)
+        if !onTop { comeForward() }
+    }
+
+    // A normal window must belong to the active app, or clicking the app underneath doesn't cover it.
+    // macOS can turn activate() down; opening ourselves again is always honoured.
+    private func comeForward() {
+        NSApp.activate()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
+            guard !onTop, !NSApp.isActive, panel.isVisible else { return }
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
+        }
     }
 
     // The shortcut: hides the window when you can see it, else brings it to you
@@ -206,8 +253,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func hide() { panel.orderOut(nil) }
 
-    func windowDidBecomeKey(_ note: Notification) { if !onTop && !NSApp.isActive { NSApp.activate() } }
-    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { show(); return false }
+    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        panel.makeKeyAndOrderFront(nil)
+        return false
+    }
 
     private func registerHotKey() {   // ⌃⌥T
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -277,13 +326,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     // MARK: The page
 
-    private func tellPage() { web.evaluateJavaScript("window.macState?.({ size: '\(size.rawValue)', top: \(onTop) })") }
+    private func tellPage() {
+        let over = panel.isVisible && panel.frame.contains(NSEvent.mouseLocation)
+        web.evaluateJavaScript("window.macState?.({ size: '\(size.rawValue)', top: \(onTop) }); window.macHover?.(\(over))")
+    }
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let ask = message.body as? [String: Any] else { return }
         switch ask["do"] as? String {
         case "ready": showStrip(false); tellPage()
         case "size": if let s = (ask["size"] as? String).flatMap(Size.init) { setSize(s) }
+        case "height": if let h = ask["height"] as? Double { fitHeight(h) }
         case "top": toggleOnTop()
         case "hide": hide()
         case "drag": if let e = panel.lastMouseDown, NSEvent.pressedMouseButtons & 1 == 1 { panel.performDrag(with: e) }
