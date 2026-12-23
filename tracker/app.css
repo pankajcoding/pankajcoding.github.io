@@ -865,11 +865,13 @@
     #panel-timer.active {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 440px;   /* to-dos and notes on the left, the timer on the right */
+      grid-template-rows: auto 1fr;   /* a tall to-do panel never pushes Today away from the clock */
       gap: 0 32px;
       align-items: start;
     }
     #panel-timer > .timer-main { grid-column: 2; grid-row: 1; }
-    #panel-timer > .journal-section { grid-column: 1; grid-row: 1; }
+    #panel-timer > .timer-day { grid-column: 2; grid-row: 2; }
+    #panel-timer > .journal-section { grid-column: 1; grid-row: 1 / 3; }
 
     .journal-section {
       margin-top: 0;
@@ -881,6 +883,23 @@
       padding: 16px;
     }
 
+  }
+
+  /* Bigger screens. The same two columns, wider at 1200 and again at 1600, with a larger clock.
+     The larger text and controls that go with 1600 are at the end of this file. */
+  @media (min-width: 1200px) {
+    .app { max-width: 1160px; }
+    #panel-timer.active { grid-template-columns: minmax(0, 1fr) 500px; gap: 0 40px; }
+    #panel-break .break-cards-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 1600px) {
+    :root { --ring-size: clamp(270px, min(20vw, 36vh), 480px); }
+    .app { max-width: calc(1540px * var(--big)); }
+    #panel-timer.active { grid-template-columns: minmax(0, 1fr) calc(670px * var(--big)); gap: 0 48px; }
+    /* the digits keep their share of the ring, per watch face */
+    .timer-display { font-size: calc(var(--ring-size) * 0.17); }
+    [data-face="dots"] .timer-display { font-size: calc(var(--ring-size) * 0.115); }
+    [data-face="minimal"] .timer-display { font-size: calc(var(--ring-size) * 0.167); }
   }
 
   .loading-spinner {
@@ -1031,6 +1050,12 @@
   .theme-acc-sw { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
   .face-faces { grid-template-columns: repeat(3, 1fr); margin-bottom: 6px; }
   .face-colours { grid-template-columns: repeat(5, 1fr); }
+  .font-opts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+  .font-opt { flex-direction: column; gap: 3px; border-radius: 12px; padding: 8px 2px 7px; font-size: 11px; white-space: nowrap; }
+  .font-ag { font-size: 20px; font-weight: 600; line-height: 1.25; }
+  #writeFontOpts .font-ag { font-weight: 400; }
+  /* Newsreader is drawn small: this brings its letters up to the size of the other fonts, everywhere */
+  [data-app-font="bookish"] body, [data-app-font="bookish"] body * { font-size-adjust: 0.49; }
   /* Cards: a background-image over their own --card colour, so their solid fill and borders are unchanged */
   [data-gradient] :is(.session-card, .month-card, .st-card) {
     background-image: linear-gradient(160deg, color-mix(in oklab, var(--blue) var(--card-wash), transparent), transparent 55%);
@@ -1394,7 +1419,7 @@
 
   /* ─── Pre-session Intention Banner ───────────────────────────────────── */
   /* ─── Journal Log ─────────────────────────────────────────────────────── */
-  .journal-section { margin-top: 24px; }
+  @media (max-width: 799px) { .journal-section { margin-top: 24px; } }
   /* Panel beside the clock: to-dos, the current pomodoro ("Now"), the writing box */
   .journal-section { display: flex; flex-direction: column; gap: 14px; }
   .journal-section [hidden] { display: none !important; }
@@ -2170,6 +2195,11 @@
   [data-paper-color] .wr-rest.open .wr-crepe .ProseMirror, [data-paper-color] .wr-rest.open > .wr-text {
     background-color: var(--pp-bg); font-family: Georgia, 'Times New Roman', serif;
   }
+  /* Writing font (Settings): the open box and saved entries, never the to-do lists. It wins over the paper's serif;
+     typewriter mode, below, wins over it in full screen */
+  [data-write-font] .wr-rest.open .wr-crepe .ProseMirror, [data-write-font] .wr-rest.open > .wr-text,
+  [data-write-font] #panel-journal .jr-entry.opens .jr-text { font-family: var(--f-write); font-size-adjust: 0.49; }
+  [data-write-font] :is(.wr-rest.open .wr-crepe .ProseMirror, #panel-journal .jr-entry.opens .jr-text) :is(h1, h2, h3, h4, h5, h6, .jr-h) { font-family: inherit; }
   /* Full screen: the whole screen is the paper, under the header and footer too. The pattern moves from the text
      onto the page and stays lined up with the text through --pp-x / --pp-y (set by makeWriter: the text area's
      offset in the box, minus its scroll) */
@@ -2186,7 +2216,7 @@
      40% down by makeWriter's holdLine, and the bottom padding lets the last line reach that spot; once the text has
      scrolled (tw-up), the lines above fade toward the top */
   [data-typewriter] .wr.wr-rest.open.full .wr-crepe .ProseMirror,
-  [data-typewriter] .wr.wr-rest.open.full > .wr-text { font-family: 'Courier Prime', var(--f-mono); font-size: 18px; }
+  [data-typewriter] .wr.wr-rest.open.full > .wr-text { font-family: 'Courier Prime', var(--f-mono); font-size: 18px; font-size-adjust: none; }
   [data-typewriter] .wr.wr-rest.open.full .wr-crepe .ProseMirror { padding-bottom: 60vh; }
   [data-typewriter] .wr.wr-rest.open.full .wr-crepe .ProseMirror :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; }
   [data-typewriter] .wr.wr-rest.open.full.tw-up .wr-crepe .ProseMirror {
@@ -2381,6 +2411,7 @@
   .focus-mode .section-header,
   .focus-mode .sessions-list,
   .focus-mode .bulk-bar,
+  .focus-mode .timer-day,
   .focus-mode .month-card,
   .focus-mode .journal-section { display: none !important; }
   .focus-mode .app { display: flex; align-items: center; justify-content: center; min-height: 100vh; max-width: none; }
@@ -2703,9 +2734,9 @@
   /* The first page's marks: hidden while a session runs and in focus mode; the place comes from Settings (FD_PLACES) */
   body:has(.journal-section.running) :is(#fdClock, .fd-tab), .focus-mode #fdClock { display: none !important; }
   [data-place=side] { position: relative; }
-  [data-place=side] .tp-head { position: absolute; right: 0; bottom: calc(100% + 262px); }
+  [data-place=side] .tp-head { position: absolute; right: 0; bottom: calc(100% + 262px + (var(--ring-size) - 270px) / 2); }
   [data-place=side] .tp-head > span:first-child, [data-place=side] .fd-m small { display: none; }
-  [data-place=side] .fd-row { position: absolute; right: 0; bottom: calc(100% + 40px); display: flex; flex-direction: column; gap: 8px; }
+  [data-place=side] .fd-row { position: absolute; right: 0; bottom: calc(100% + 40px + (var(--ring-size) - 270px) / 2); display: flex; flex-direction: column; gap: 8px; }
   [data-place=side] .fd-m { flex-direction: column; gap: 3px; width: 72px; min-height: 60px; }
   [data-place=side] .fd-m > span:last-child { text-align: center; max-width: 100%; font-size: 11.5px; }
   [data-place=side] .fd-why { margin-bottom: 18px; justify-content: center; }
@@ -2811,3 +2842,55 @@
   #stFood[hidden], #stFoodWhyWrap[hidden] { display: none; }
   #stFood .st-jcols > div { min-width: 0; }
   @media (max-width: 799px) { #stFood .st-jcols { grid-template-columns: minmax(0, 1fr); } }
+
+  /* The focus ring is never smaller than the one on the page */
+  @media (min-width: 1600px) { .focus-mode { --ring-size: clamp(270px, 46vh, 620px); } }
+
+  /* Wide screens: larger text and controls, a step smaller (--big) below 2000px. Last in the file, so it wins over
+     the sizes above. */
+  @media (min-width: 1600px) { :root { --big: 1; } }
+  @media (min-width: 2000px) { :root { --big: 1.1; } }
+  @media (min-width: 1600px) {
+    .tab { font-size: calc(17px * var(--big)); padding: 15px; }
+    .mode-btn { font-size: calc(16px * var(--big)); padding: 12px 8px; }
+    .btn-row .btn { font-size: calc(18px * var(--big)); padding: 16px 36px; }
+    .pill { font-size: calc(15px * var(--big)); padding: 7px 12px; }
+    .label-input { font-size: calc(19px * var(--big)); padding: 17px 20px; }
+    .ring-container { margin: 26px 0 30px; }
+    .section-title { font-size: calc(16px * var(--big)); }
+    .section-total { font-size: calc(18px * var(--big)); }
+    .empty-state, .session-label-input { font-size: calc(18px * var(--big)); }
+    .session-card { padding: 16px 20px; }
+    .session-time-range, .session-duration { font-size: calc(15px * var(--big)); }
+    .daily-target-labels, .month-card-sum, .chart-range-btn { font-size: calc(14px * var(--big)); }
+    .journal-section { padding: 26px; }
+    .wr-rest:not(.open) .wr-text { font-size: calc(19px * var(--big)); }
+    .tp-tabs button { font-size: calc(17px * var(--big)); }
+    .tp-tabs span { font-size: calc(14px * var(--big)); }
+    .jr-text { font-size: calc(20px * var(--big)); }
+    .jr-meta, .tp-day { font-size: calc(13px * var(--big)); }
+    .tp-step label { font-size: calc(18px * var(--big)); }
+    .tp-empty, .tp-add, .journal-open-link { font-size: calc(17px * var(--big)); }
+    :is([data-place=todo], [data-place=under]) .fd-m { font-size: calc(18px * var(--big)); min-height: 44px; }
+    .sd-btn, .sd-at { font-size: calc(14px * var(--big)); }
+    #monthChart svg text { font-size: calc(12px * var(--big)); }
+    .jr-pager { grid-template-columns: minmax(0, 1fr) calc(480px * var(--big)); }
+    .jr-chip, .jr-more { font-size: calc(15px * var(--big)); }
+    .break-card { padding: 20px; }
+    .break-card-name { font-size: calc(20px * var(--big)); }
+    .break-card-tag, .break-card-duration { font-size: calc(14px * var(--big)); }
+    .st-a, .st-row { font-size: calc(17px * var(--big)); }
+    .st-sub, .st-row-val { font-size: calc(14px * var(--big)); }
+    .jr-entry .journal-entry-check { width: 18px; height: 18px; margin-top: 5px; }
+    .jr-entry .tp-step .journal-entry-check { width: 16px; height: 16px; margin-top: 4px; }
+    .jr-m .jr-gut .journal-entry-check { margin-top: 0; }
+    .jr-entry.jr-m { grid-template-columns: 76px minmax(0, 1fr) auto; }
+    .jr-m .jr-text { font-size: calc(18px * var(--big)); }
+    .jr-m .jr-prompt { font-size: calc(16px * var(--big)); }
+    .jr-time, .jr-day-h span:last-child { font-size: calc(13px * var(--big)); }
+    .jr-day-h { font-size: calc(15px * var(--big)); }
+    .jr-search { font-size: calc(17px * var(--big)); }
+    .tp-head { font-size: calc(13px * var(--big)); }
+    .pomo-counter { font-size: calc(14px * var(--big)); }
+    .pomo-counter span { font-size: calc(18px * var(--big)); }
+  }

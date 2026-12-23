@@ -39,6 +39,7 @@ const FONT = {
   grotesk: "'Space Grotesk', sans-serif", spaceMono: "'Space Mono', monospace", jakarta: "'Plus Jakarta Sans', sans-serif",
   fira: "'Fira Code', monospace", unbounded: "'Unbounded', sans-serif", inter: "'Inter', sans-serif",
   playfair: "'Playfair Display', serif", lora: "'Lora', serif", work: "'Work Sans', sans-serif", nunito: "'Nunito', sans-serif",
+  montserrat: "'Montserrat', sans-serif", newsreader: "'Newsreader', serif", kalam: "'Kalam', cursive",
 };
 const fontUrl = (...fams) => 'https://fonts.googleapis.com/css2?' + fams.map(f => 'family=' + f).join('&') + '&display=swap';
 function makeTheme(name, kind, c, f) {
@@ -102,6 +103,22 @@ const THEMES = {
     { head: FONT.nunito, body: FONT.nunito, mono: FONT.fira, url: fontUrl('Nunito:wght@400..900', 'Fira+Code:wght@400..600') }),
 };
 let activeTheme = null;
+// Font choices in Settings. App font (themePrefs.appFont): a matched set over any theme's own fonts, null = the theme's.
+// Writing font (themePrefs.writeFont): the open writing box and saved journal entries, null = same as the app
+const NEWSREADER = 'Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..800';
+const APP_FONTS = {
+  theme: ['Theme', null],
+  clean: ['Clean', { head: FONT.jakarta, body: FONT.jakarta, mono: FONT.jb, url: fontUrl('Plus+Jakarta+Sans:wght@400..800') }],
+  rounded: ['Rounded', { head: FONT.outfit, body: FONT.outfit, mono: FONT.dmMono, url: fontUrl('Outfit:wght@400..800', 'DM+Mono:wght@400;500') }],
+  montserrat: ['Montserrat', { head: FONT.montserrat, body: FONT.montserrat, mono: FONT.dmMono, url: fontUrl('Montserrat:wght@400..800', 'DM+Mono:wght@400;500') }],
+  bookish: ['Bookish', { head: FONT.newsreader, body: FONT.newsreader, mono: FONT.dmMono, url: fontUrl(NEWSREADER, 'DM+Mono:wght@400;500') }],
+  technical: ['Technical', { head: FONT.grotesk, body: FONT.grotesk, mono: FONT.spaceMono, url: fontUrl('Space+Grotesk:wght@400..700', 'Space+Mono:wght@400;700') }],
+};
+const WRITE_FONTS = {
+  app: ['Match app', null],
+  newsreader: ['Newsreader', { family: FONT.newsreader, url: fontUrl(NEWSREADER) }],
+  kalam: ['Kalam', { family: FONT.kalam, url: fontUrl('Kalam:wght@400;700') }],
+};
 // Accent styles for the theme picker's Gradient option: the main timer button and the timer ring.
 const ACCENTS = { solid: 'Solid', sheen: 'Sheen', analogous: 'Analogous', goal: 'Goal' };
 // Watch face: its shape (themePrefs.face) and one colour override for every face (themePrefs.faceColor; 'theme' keeps the theme's ring colour)

@@ -101,12 +101,28 @@
       F('[data-i="1"]').click(); F('[data-i="1"]').click(); F('[data-own]').click(); F('.fd-own input').value = 'pizza <b>'; F('.fd-own [type=submit]').click(); F('[data-w="No time"]').click(); await sleep(100);
       const m = food().days[today].lunch;
       check('✕ keeps a typed answer and the cause', m.v === 2 && m.why === 'Pizza <b>' && m.how === 'No time' && !F('.fd-n b'), m);
-      $('themeToggle').click(); document.querySelector('[data-place-pick="todo"]').click(); $('themeSheetClose').click(); await sleep(100);
+      $('themeToggle').click(); document.querySelector('[data-place-pick="todo"]').click();
+      const fam = el => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, ''), pick = (id, t) => [...$(id).children].find(b => b.textContent.endsWith(t)).click();
+      const start = fam(document.body);
+      pick('appFontOpts', 'Montserrat');
+      check('App font changes the whole app', fam(document.body) === 'Montserrat' && fam($('btnRow').querySelector('button')) === 'Montserrat' && $('appFontOpts').querySelector('.on').textContent.endsWith('Montserrat'), fam(document.body));
+      document.querySelectorAll('#themeChipsDark .theme-chip')[1].click();
+      check('App font stays when the theme changes', fam(document.body) === 'Montserrat' && document.documentElement.dataset.palette === 'ember');
+      document.querySelectorAll('#themeChipsDark .theme-chip')[0].click(); pick('appFontOpts', 'Theme');
+      check('Theme brings the theme’s own font back', fam(document.body) === start, fam(document.body));
+      pick('writeFontOpts', 'Kalam');
+      $('jrTimeline').insertAdjacentHTML('beforeend', '<div class="jr-entry opens" id="fontT1"><div class="jr-text"><div class="jr-h">a</div></div></div><div class="jr-entry" id="fontT2"><div class="jr-text">b</div></div>');
+      check('Writing font: journal notes, not to-dos or the app', fam($('fontT1').firstChild) === 'Kalam' && fam($('fontT1').querySelector('.jr-h')) === 'Kalam' && fam($('fontT2').firstChild) === start && fam(document.body) === start);
+      $('fontT1').remove(); $('fontT2').remove();
+      pick('appFontOpts', 'Technical');
+      $('themeSheetClose').click(); await sleep(100);
       check('the place picked in Settings is saved', food().place === 'todo' && $('fdClock').dataset.place === 'todo');
       reload();
     },
     async () => {
       const F = s => document.querySelector('#fdClock ' + s);
+      check('font choices are back after a reload', document.documentElement.dataset.appFont === 'technical' && themePrefs.writeFont === 'kalam' && getComputedStyle(document.body).fontFamily.includes('Space Grotesk'));
+      setThemePrefs({ ...themePrefs, appFont: 'theme', writeFont: 'app' });
       check('food marks and place are back after a reload', $('fdClock').dataset.place === 'todo' && F('[data-i="0"] .fd-1') && F('[data-i="1"] .fd-2') && F('[data-i="2"] .fd-1'));
       F('[data-i="1"]').click(); await sleep(100);
       const m = __fs.all()['users/e2e/meta/food'].days[new Date().toLocaleDateString('en-CA')].lunch;

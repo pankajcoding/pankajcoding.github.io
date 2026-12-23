@@ -22,7 +22,7 @@ const paperPrefs = () => {
   };
 };
 function loadThemePrefs() {
-  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', typewriter: false, face: 'classic', faceColor: 'theme' };
+  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', typewriter: false, face: 'classic', faceColor: 'theme', appFont: 'theme', writeFont: 'app' };
   try {
     const p = JSON.parse(localStorage.getItem(THEME_PREFS_KEY));
     if (p && THEMES[p.id]) return { ...base, ...p };
@@ -33,9 +33,22 @@ function loadThemePrefs() {
 let themePrefs = loadThemePrefs();
 const resolvedThemeId = () => themePrefs.follow ? (systemDark.matches ? themePrefs.dark : themePrefs.light) : themePrefs.id;
 
+// Adds a font stylesheet, or points the one already there at another address
+function loadFonts(id, href, d = document) {
+  let link = d.getElementById(id);
+  if (!link) { link = d.createElement('link'); link.id = id; link.rel = 'stylesheet'; d.head.appendChild(link); }
+  if (link.href !== href) link.href = href;
+}
+
 function applyTheme(id) {
-  const t = THEMES[id] || THEMES.current;
+  let t = THEMES[id] || THEMES.current;
   const root = document.documentElement;
+  const appFont = APP_FONTS[themePrefs.appFont]?.[1] ? themePrefs.appFont : 'theme', af = APP_FONTS[appFont][1];
+  if (af) t = { ...t, fontUrl: af.url, vars: { ...t.vars, '--f-head': af.head, '--f-body': af.body, '--f-mono': af.mono } };
+  if (af) root.dataset.appFont = appFont; else root.removeAttribute('data-app-font');
+  const wf = WRITE_FONTS[themePrefs.writeFont]?.[1];
+  root.toggleAttribute('data-write-font', !!wf);
+  if (wf) { root.style.setProperty('--f-write', wf.family); loadFonts('writeFont', wf.url); }
   for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v);
   if (t.kind === 'light') root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
   root.dataset.palette = id;
@@ -56,13 +69,9 @@ function applyTheme(id) {
     document.head.append(Object.assign(document.createElement('link'), { id: 'twFont', rel: 'stylesheet',
       href: 'https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap' }));
   }
-  if (t.fontUrl) {
-    let link = document.getElementById('themeFonts');
-    if (!link) { link = document.createElement('link'); link.id = 'themeFonts'; link.rel = 'stylesheet'; document.head.appendChild(link); }
-    if (link.href !== t.fontUrl) link.href = t.fontUrl;
-  }
+  if (t.fontUrl) loadFonts('themeFonts', t.fontUrl);
   themeColorMeta.content = t.meta;
-  try { localStorage.setItem('dwt_theme_paint', JSON.stringify({ vars: t.vars, light: t.kind === 'light', meta: t.meta, fontUrl: t.fontUrl, gradient, accent, face })); } catch { }
+  try { localStorage.setItem('dwt_theme_paint', JSON.stringify({ vars: t.vars, light: t.kind === 'light', meta: t.meta, fontUrl: t.fontUrl, gradient, accent, face, appFont })); } catch { }
   activeTheme = t;
   setRingColor(timerState);
   syncPipTheme();
@@ -94,7 +103,7 @@ function sendSettingsSnapshot() {
   localStorage.setItem(KEY, today);
   const p = themePrefs;
   gaEvent('settings_snapshot', { theme: resolvedThemeId(), follow_system: !!p.follow, gradient: !!p.gradient, accent: p.accent || 'solid',
-    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none', typewriter: p.typewriter === true, food_place: fdPlace,
+    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none', typewriter: p.typewriter === true, app_font: p.appFont || 'theme', write_font: p.writeFont || 'app', food_place: fdPlace,
     focus_full_screen: !!fmPrefs.fullScreen, focus_auto: !!fmPrefs.autoEnter });
 }
 
@@ -114,11 +123,7 @@ function syncPipTheme(win = window.documentPictureInPicture?.window) {
   const t = activeTheme || THEMES.current, [ga, gb] = t.gradient || [v['--blue'], v['--blue']];
   win.document.getElementById('pipGradA')?.setAttribute('stop-color', ga);
   win.document.getElementById('pipGradB')?.setAttribute('stop-color', gb);
-  if (t.fontUrl) {
-    let link = win.document.getElementById('pipThemeFonts');
-    if (!link) { link = win.document.createElement('link'); link.id = 'pipThemeFonts'; link.rel = 'stylesheet'; win.document.head.appendChild(link); }
-    if (link.href !== t.fontUrl) link.href = t.fontUrl;
-  }
+  if (t.fontUrl) loadFonts('pipThemeFonts', t.fontUrl, win.document);
   syncPip();
 }
 
@@ -221,13 +226,29 @@ function renderThemePicker() {
     faceOpt(label, (WATCH_FACES[themePrefs.face] ? themePrefs.face : 'classic') === v, () => setThemePrefs({ ...themePrefs, face: v }))));
   colourOpts.replaceChildren(...Object.entries(FACE_COLORS).map(([v, [label, colour]]) =>
     faceOpt(label, (themePrefs.faceColor || 'theme') === v, () => setThemePrefs({ ...themePrefs, faceColor: v }), colour)));
+  const themeHead = (THEMES[activeId] || THEMES.current).vars['--f-head'];
+  const fontOpts = (el, list, key, base, family) => el.replaceChildren(...Object.entries(list).map(([v, [label, f]]) => {
+    const b = faceOpt(label, (list[themePrefs[key]] ? themePrefs[key] : base) === v, () => setThemePrefs({ ...themePrefs, [key]: v }));
+    b.classList.add('font-opt');
+    const s = Object.assign(document.createElement('span'), { className: 'font-ag', textContent: 'Ag' });
+    s.setAttribute('aria-hidden', 'true');
+    s.style.fontFamily = family(f);
+    b.prepend(s);
+    return b;
+  }));
+  fontOpts($('appFontOpts'), APP_FONTS, 'appFont', 'theme', f => f ? f.head : themeHead);
+  fontOpts($('writeFontOpts'), WRITE_FONTS, 'writeFont', 'app', f => f ? f.family : 'var(--f-body)');
   $('themeFollow').checked = themePrefs.follow;
   $('themeFollowHint').textContent = themePrefs.follow
     ? `Night: ${THEMES[themePrefs.dark].name} · Day: ${THEMES[themePrefs.light].name}. Tap a theme to set it for night or day.`
     : 'Switch between a dark and a light theme with your device appearance.';
 }
 
-function openThemeSheet() { renderThemePicker(); $('themeSheet').hidden = false; $('themeSheetClose').focus(); }
+function openThemeSheet() {
+  // each font choice is shown in its own font, so those load the first time Settings opens
+  [...Object.entries(APP_FONTS), ...Object.entries(WRITE_FONTS)].forEach(([k, [, f]]) => { if (f) loadFonts('sample-' + k, f.url); });
+  renderThemePicker(); $('themeSheet').hidden = false; $('themeSheetClose').focus();
+}
 function closeThemeSheet() { $('themeSheet').hidden = true; themeToggle.focus(); }
 // Hides the journal on this device: its tab, links and quoted entries. Writing box, to-dos and food stay, and
 // everything still saves. Nothing on screen says so; holding the palette icon for 2 seconds brings it back.

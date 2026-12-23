@@ -18,6 +18,7 @@
         if (tp.light) root.setAttribute('data-theme', 'light');
         if (tp.gradient === true) root.setAttribute('data-gradient', '');
         if (tp.gradient === true && tp.accent && tp.accent !== 'solid') root.setAttribute('data-accent', tp.accent);
+        if (tp.appFont && tp.appFont !== 'theme') root.setAttribute('data-app-font', tp.appFont);
         if (tp.face && tp.face !== 'classic') root.setAttribute('data-face', tp.face);
         if (tp.meta) document.getElementById('themeColorMeta').setAttribute('content', tp.meta);
         if (tp.fontUrl) {
@@ -197,7 +198,10 @@
     </div>
     <button class="fm-park-btn" id="fmParkBtn">Park a thought…</button>
 
-    <!-- TODAY'S SESSIONS -->
+    </div><!-- /.timer-main -->
+
+    <!-- TODAY'S SESSIONS and the 30-day card, under the clock -->
+    <div class="timer-day">
     <div class="section-header">
       <span class="section-title">TODAY</span>
       <span class="section-total" id="todayTotal">—</span>
@@ -227,7 +231,7 @@
       </div>
       <div class="cc" id="monthChart"></div>
     </div>
-    </div><!-- /.timer-main -->
+    </div><!-- /.timer-day -->
 
     <!-- PANEL BESIDE THE CLOCK: the writing box, the Review card, the current pomodoro, to-dos (below the start button on phones) -->
     <div class="journal-section" id="journalSection">
@@ -325,6 +329,10 @@
       <div class="theme-chips" id="themeChipsDark"></div>
       <div class="theme-group-label">Light</div>
       <div class="theme-chips" id="themeChipsLight"></div>
+      <div class="theme-group-label" id="appFontLabel">App font · any theme</div>
+      <div class="theme-acc-opts font-opts" id="appFontOpts" role="group" aria-labelledby="appFontLabel"></div>
+      <div class="theme-group-label" id="writeFontLabel">Writing font · journal only</div>
+      <div class="theme-acc-opts font-opts" id="writeFontOpts" role="group" aria-labelledby="writeFontLabel"></div>
       <div class="theme-group-label" id="paperLabel">Writing paper</div>
       <div id="paperOpts"></div>
       <label class="theme-follow">

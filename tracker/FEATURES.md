@@ -58,6 +58,7 @@ This file lists every feature in one line, with the file and the names to search
 
 ## Timer — `js/timer.js`, `js/sessions.js`
 
+- Layout by window width (`app.css`, `.timer-main`, `.timer-day`): one column on phones; two from 800px (to-dos left; clock, Today and last 30 days right), wider from 1200px; from 1600px a larger clock, text and controls (`--big`: 1, 1.1 from 2000px), up to 1694px wide.
 - Pomodoro (15–50 min pills, 25 default) or Stopwatch; the idle clock shows the chosen length.
 - START creates the session record; PAUSE / RESUME update it; a heartbeat every 30 s while running (`syncSession`).
 - Stopwatch: STOP under 5 min (Park sheet), FINISH from 5 min (saves, then reflection). `MIN_SESSION_SECS` = 5 min; shorter is discarded.
@@ -67,6 +68,7 @@ This file lists every feature in one line, with the file and the names to search
 - Lost card: a running session nobody kept alive for 3 min (tab closed, sleep, locked phone) comes back paused at its last heartbeat: **Keep all time** or **Stop at <time>** (`checkOwnGap`, `showLostCard`).
 - Reload mid-session: the timer carries on ("Timer picked up").
 - End alert on time in background tabs (`scheduleEndTimer`), notification permission asked on first START (`unlockAlerts`).
+- App font (Theme, Clean, Rounded, Montserrat, Bookish, Technical), a matched set over any theme's own fonts, and Writing font (Match app, Newsreader, Kalam) for the open writing box and saved journal notes, never the to-do lists (`APP_FONTS`, `WRITE_FONTS` in `js/core.js`; `themePrefs.appFont`, `writeFont`; `data-app-font`, `data-write-font`, `--f-write`). Typewriter mode wins in full screen; the Classic and Dots/Minimal digits keep their own rules.
 - Watch faces Classic / Dots / Minimal and a watch colour (`themePrefs.face`, `faceColor`, `FACE_COLORS`, `buildTicks`, `setDialNumerals`).
 - Today's sessions list: newest first, inline rename, delete, long-press to multi-select and bulk delete; "· not synced yet" on a card whose save hasn't reached the server after 2 s (`renderSessions`).
 - Daily target bar (3.5 h, `TARGET`), 🍅 count (void ones excluded), Today total = finished sessions + the running one.
