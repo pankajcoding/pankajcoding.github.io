@@ -1,3 +1,4 @@
 node_modules/
 portfolio.html
 tracker/tests/e2e.html
+tracker/mac/build.noindex/

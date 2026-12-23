@@ -31,7 +31,7 @@ Status (Dec 11, 2026): **brainstorming, nothing built**. The design canvas is ar
 
 ## Beside the clock (choose one: A, B or C)
 
-The block sits above TO-DO in the panel (`.journal-section`). On phones it goes in the same stack under START/PAUSE. No new nav tab: below 480px the tab bar already hides its icons to fit four.
+The block sits above TO-DO in the panel (`.journal-section`). On phones it goes in the same stack, above the clock (to-dos come first at every width). No new nav tab: below 480px the tab bar already hides its icons to fit four.
 
 - **A · Rows with the week** (board `Main`): one row per habit with a tick circle, name, `when` hint, 7 week dots (filled = done, ring = a past day not done, faint = days to come) and "3 of 5". It shows the most, at about 50px per habit, so 5 habits push the to-dos down on a phone.
 - **B · One row of chips** (board `ClockChips`): wrapping chips styled like the distraction chips, each with a tick dot and "3/5". It takes about 40px whatever the count. The week view moves to the Journal (G).

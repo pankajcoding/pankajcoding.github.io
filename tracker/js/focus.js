@@ -15,6 +15,7 @@ const fmHM = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute
 // gesture: false when restoring after a reload, since the browser only grants full screen on a click or key
 function fmSet(on, { gesture = true } = {}) {
   if (on === fmOn()) return;
+  if (on && ['slim', 'list'].includes(document.documentElement.dataset.mac)) return;   // the Mac app's small sizes have no clock to focus on
   if (on && !$('panel-timer').classList.contains('active')) document.querySelector('.tab[data-tab="timer"]').click();
   document.body.classList.toggle('focus-mode', on);
   if (on && gesture) gaEvent('focus_mode_on', { timer: timerState });

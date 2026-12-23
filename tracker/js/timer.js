@@ -89,18 +89,8 @@ document.addEventListener('pointerdown', e => {
   [tpWriter, jrWriter].forEach(w => { if (!w.root.contains(e.target)) w.close(); });
 });
 
-// Phones: the panel sits right under the start button; wide screens: left of the clock
-(() => {
-  const mq = window.matchMedia('(min-width: 800px)');
-  const place = () => {
-    const sec = $('journalSection');
-    if (mq.matches) $('panel-timer').prepend(sec);
-    else $('btnRow').after(sec);
-    tpWriter.close();
-  };
-  mq.addEventListener('change', place);
-  place();
-})();
+// To-dos come first everywhere: above the clock on phones, left of it on wide screens
+$('panel-timer').prepend($('journalSection'));
 
 // Event wiring — Journal tab
 $('journalOpenLink').addEventListener('click', () => showJournalDay(todayStr()));
@@ -573,7 +563,8 @@ function askNotifyPermission() {
 }
 
 async function notifyPomodoroDone(session) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const mac = !!document.documentElement.dataset.mac;   // the Mac app shows notifications itself (js/mac.js)
+  if (!mac && (!('Notification' in window) || Notification.permission !== 'granted')) return;
   if (document.visibilityState === 'visible' && document.hasFocus()) return; // the on-screen celebration covers it
   const count = todaySessions.filter(x => x.type === 'pomodoro' && !x.voided).length + 1;
   const title = 'Pomodoro done 🍅';
@@ -581,6 +572,7 @@ async function notifyPomodoroDone(session) {
     body: `${session.label ? session.label + ' · ' : ''}${Math.round(session.durationSecs / 60)} min of focus · ${count} today. Time for a break.`,
     tag: 'dwt-pomodoro', renotify: true, icon: '/tracker/icon-192.png', badge: '/tracker/icon-192.png',
   };
+  if (mac) return macAsk('notify', { title, body: opts.body });
   try {
     const reg = await navigator.serviceWorker?.getRegistration('/tracker/');
     if (reg) return await reg.showNotification(title, opts);

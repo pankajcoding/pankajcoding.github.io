@@ -24,6 +24,7 @@ This file lists every feature in one line, with the file and the names to search
 | `js/flip.js` | The food month's calendar pad: page turn (WebGL), dragging, rolling numbers. One global, `flipPad` |
 | `js/food.js` | Food marks: the three meals, reasons after ✕, where they sit, stats pop-up, Stats card |
 | `js/app.js` | Tabs, milestone toast, close guard, PWA install, **Boot** (runs last) |
+| `js/mac.js` | The Mac app's bar and sizes; does nothing in a browser |
 | `sw.js` | Service worker: network-first, offline fallback. List new files in `SHELL` and bump `CACHE` |
 | `vendor/crepe.*` | Prebuilt Milkdown Crepe editor. Don't edit; rebuild with `vendor/build-crepe.sh` |
 | `tests/` | `sessions.test.mjs` (Node), `e2e-run.js` + `fake-firebase.js` (click-through on the real page) |
@@ -58,7 +59,7 @@ This file lists every feature in one line, with the file and the names to search
 
 ## Timer — `js/timer.js`, `js/sessions.js`
 
-- Layout by window width (`app.css`, `.timer-main`, `.timer-day`): one column on phones; two from 800px (to-dos left; clock, Today and last 30 days right), wider from 1200px; from 1600px a larger clock, text and controls (`--big`: 1, 1.1 from 2000px), up to 1694px wide.
+- Layout by window width (`app.css`, `.timer-main`, `.timer-day`): one column on phones, to-dos first, then the clock; two from 800px (to-dos left; clock, Today and last 30 days right), wider from 1200px; from 1600px a larger clock, text and controls (`--big`: 1, 1.1 from 2000px), up to 1694px wide.
 - Pomodoro (15–50 min pills, 25 default) or Stopwatch; the idle clock shows the chosen length.
 - S starts the timer and Space pauses or resumes it, on the Timer tab and in focus mode; not while typing, over a sheet, or once the day is closed (key handler in `js/focus.js`).
 - START creates the session record; PAUSE / RESUME update it; a heartbeat every 30 s while running (`syncSession`).
@@ -92,6 +93,12 @@ This file lists every feature in one line, with the file and the names to search
 
 - ⧉ opens an always-on-top window (Document PiP): ring, time, task, 🍅 count, START / PAUSE / STOP; follows the theme.
 
+## Mac app — `mac/`, `js/mac.js`
+- A small Swift app (`mac/Sources/main.swift`) around the live page: one window, a menu bar icon, ⌃⌥T from any app shows or hides it. Build with `zsh tracker/mac/build.sh`, or `… install` to put it in /Applications as Deep Work. Page changes need no rebuild; only `mac/` changes do. `TRACKER_URL` points it at another address, e.g. the test page.
+- Three sizes (`<html data-mac="slim|list|full">`, `.mac-bar`): Slim (current to-do, time, start / pause / stop), List (the to-do panel, ▶ starts at once), Full (the whole tracker). Each size is remembered; it opens in Slim or List, never Full. A sheet that needs an answer opens List from Slim (`roomForSheets`).
+- Pin: on top of every app and full-screen app with no Dock icon, or a normal window with one (`applyOnTop`). Every launch starts on top. Open at Login is in the menu bar menu. Without the page's bar (loading, offline) the app shows its own strip to move or hide the window (`Strip`).
+- The page asks with `macAsk` (`size`, `top`, `hide`, `drag`, `notify`, `ready`), the app answers with `macState`. No focus mode in Slim and List.
+
 ## Journal — `js/journal.js`, `js/prompts.js`
 
 - One writing box beside the clock and in the Journal tab: rests as one line; N / J open, F opens full screen; Quick capture card (bottom sheet on phones); shared draft (`dwt_journal_draft`).
@@ -104,7 +111,7 @@ This file lists every feature in one line, with the file and the names to search
 - Questions: 67 in 11 categories (`PROMPTS`); invitation beside the clock (off unless `dwt_prompt_invite_on` = '1'); question strip in the box (bulb); library sheet with search and favourites; several questions per note; a turning question after a heavy one (`PR_HEAVY`, `PR_TURN`); recent ones skipped (`dwt_prompt_seen`).
 - Dictation: mic in the box, browser speech recognition, language picker (English India default, Hindi, US, UK), on-device when available, reconnects on network drop-outs (`WR_LANGS`, `wrLocal`).
 - Journal tab: Day pane (week strip, carried-over to-dos card, timeline with 🍅 dividers, click a note to edit full screen, to-dos edit in place) and List & search (search, filter chips by type and top #tags, grouped by day, 300 shown; each row has the time and type icon in a margin gutter, the question in italics above the answer, a time range and word count (40+ words) below: `jr-m`, `jr-gut` in `jrRowHtml`); small gaps between days, and a labelled break between weeks, Monday to Sunday as in Stats: This week / Last week · Dec 7 – 13 / Nov 23 – 29: `jrWeekStart`, `jrWeekLabel`, `.jr-week`). Wide screens: library on the left, Day a 340px rail on the right that stays put (`#jrDayPane` sticky, scrolls itself only when taller than the screen), List is the column the page scrolls, entry text capped at 68ch, chips on one row with More/Less (`jrChipsFit`, `#jrMore`). Swipe on phones.
-- Panel beside the clock (on its left on wide screens, under START on phones), top to bottom: writing box, Review card, Now card (running session and notes since it started; "Next up" when idle), To-do list, Open journal, SHUT DOWN THE DAY. Design: board U option A in `skills/tracker-journal-design`.
+- Panel beside the clock (on its left on wide screens, above it on phones and small windows), top to bottom: writing box, Review card, Now card (running session and notes since it started; "Next up" when idle), To-do list, Open journal, SHUT DOWN THE DAY. Design: board U option A in `skills/tracker-journal-design`.
 - Panel to-dos: today's first with no date, older ones under one date line per day, newest first (`tpIsOld`, `.tp-day`); 2 lines each, a click opens all of it to edit; ▶ on hover puts the to-do in the task field, hidden while a session runs, and the to-do being worked on says "now" (`tpStartOn`, `.tp-go`, `.jr-entry.now`); tick, edit, delete.
 - To-do lists: Today / Learn & Free / Ideas / Someday tabs over the panel's list, always starting on Today (`tpTab`, `TP_TABS`, `#tpTabs`). Ideas are the journal's Idea entries, newest first, with a flask instead of a checkbox (`tpIdeas`, `ideaNotes`, `tpIdeaHtml`); Someday is to-dos with `later` set; Learn & Free (things to learn, read or watch in free time) is to-dos with `later` and `learn` set (`tpListOf`). The arrow on a row opens a small menu of the other lists, with Undo (`tpMove`, `tpPatchFor`, `tpMoveHtml`): the entry itself changes, so it is in one list only. Let go (all but Today) hides it here but keeps it in the Journal; editing a let-go idea brings it back. The add button adds to the open tab. With the journal hidden, Ideas hides too.
 - Order by hand in each tab: drag the grip left of a row (mouse or touch), or arrow keys on it; saved in `order` and synced (`tpReorder`, `tpOpenList`, `tpKey`, `.tp-grip`). Learn, Ideas and Someday: new ones still come on top. Today: ranked ones stay first, an older one leaves its date line and shows its day under it. Moving to another list clears the order.

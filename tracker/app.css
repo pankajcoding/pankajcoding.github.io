@@ -1442,7 +1442,6 @@
 
   /* ─── Pre-session Intention Banner ───────────────────────────────────── */
   /* ─── Journal Log ─────────────────────────────────────────────────────── */
-  @media (max-width: 799px) { .journal-section { margin-top: 24px; } }
   /* Panel beside the clock: to-dos, the current pomodoro ("Now"), the writing box */
   .journal-section { display: flex; flex-direction: column; gap: 14px; }
   .journal-section [hidden] { display: none !important; }
@@ -2917,3 +2916,41 @@
     .pomo-counter { font-size: calc(14px * var(--big)); }
     .pomo-counter span { font-size: calc(18px * var(--big)); }
   }
+
+  /* ─── Mac app (js/mac.js, mac/) ─────────────────────────────────────────
+     One window, three sizes: Slim (the bar), List (bar + to-dos), Full (the whole tracker under the bar). */
+  .mac-bar {
+    position: fixed; inset: 0 0 auto 0; z-index: 9500; height: 44px; padding: 0 8px 0 14px;
+    display: flex; align-items: center; gap: 2px; cursor: default; user-select: none; -webkit-user-select: none;
+    background: var(--card); border-bottom: 1px solid var(--border);
+  }
+  .mac-check {
+    appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin-right: 8px; flex-shrink: 0; cursor: pointer;
+    border: 1.5px solid var(--muted); border-radius: 5px;
+  }
+  .mac-check:hover { border-color: var(--green); background: color-mix(in srgb, var(--green) 25%, transparent); }
+  .mac-bar [hidden] { display: none; }
+  .mac-task { flex: 1; min-width: 0; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mac-time { padding: 0 6px; font-family: var(--f-mono); font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mac-bar.running .mac-time { color: var(--blue); }
+  .mac-bar button {
+    width: 26px; height: 28px; flex-shrink: 0; display: grid; place-items: center; cursor: pointer;
+    background: none; border: 0; border-radius: 7px; color: var(--muted);
+  }
+  .mac-bar button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .mac-bar button[aria-pressed="true"] { color: var(--blue); }
+  [data-mac] { color-scheme: dark; }
+  [data-mac][data-theme="light"] { color-scheme: light; }
+  [data-mac] * { scrollbar-width: thin; }
+  [data-mac] body { padding-top: 68px; }
+  [data-mac] #pipBtn { display: none; }   /* the app is the floating window */
+  [data-mac="full"] #macFull { display: none; }
+  [data-mac="slim"] body { overflow: hidden; }
+  [data-mac="slim"] .mac-bar { border-bottom: 0; }
+  [data-mac="slim"] .app { visibility: hidden; }
+  [data-mac="list"] body { padding: 56px 14px 20px; }
+  [data-mac="list"] :is(.tabs, .timer-main, .timer-day, #tpInvite, #revisitCard, #journalOpenLink, #sdEntry) { display: none !important; }
+  [data-mac="list"] #tpWriter:not(.open) { display: none; }
+  [data-mac="list"] .journal-section { margin: 0; }
+  [data-mac="list"] .login-hero { display: none; }   /* straight to the sign-in form */
+  @media (min-width: 800px) { [data-mac] .journal-section { top: 68px; } }
