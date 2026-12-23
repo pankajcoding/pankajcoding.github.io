@@ -2729,12 +2729,30 @@
   button.fw-col { cursor: pointer; } button.fw-col:hover { background: color-mix(in srgb, var(--text) 6%, transparent); } .fw-col.today { background: color-mix(in srgb, var(--text) 7%, transparent); } .fw-col.today small { color: var(--text); font-weight: 600; font-size: 11px; } .fw-col:focus-visible { outline: 2px solid var(--blue); }
   .fw-col i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; } .fw-col i svg { width: 13px; height: 13px; }
   .fw-col .m1 { background: var(--green); } .fw-col .m2 { background: var(--off-bg); color: var(--off); } .fw-col .m0 { border: 2px solid var(--yellow); }
-  .fm-cal { margin: 22px 0 20px; }
   .fm-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px 4px; justify-items: center; } .fm-grid small { font-size: 12px; color: var(--muted); padding-bottom: 2px; }
   .fm-day { position: relative; width: 40px; height: 40px; max-width: 100%; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: color-mix(in srgb, var(--muted) 70%, transparent); font: 400 13.5px var(--f-body); font-variant-numeric: tabular-nums; }
   button.fm-day { cursor: pointer; color: var(--text); transition: transform .12s; } button.fm-day:hover { transform: scale(1.1); } .fm-day b { font-weight: 500; }
   .fm-day svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .fm-day circle { fill: none; stroke: color-mix(in srgb, var(--text) 11%, transparent); stroke-width: 3.5; } .fm-day .on { stroke: var(--green); stroke-linecap: round; }
   .fm-day.full { background: var(--green); color: #fff; } .fm-day.today { background: color-mix(in srgb, var(--text) 13%, transparent); } .fm-day.today.full { background: var(--green); } .fm-day.today b { font-weight: 700; } .fm-day:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  /* The month's calendar pad (ff-), turned by js/flip.js */
+  .ff-pad { --paper: color-mix(in srgb, var(--text) 7%, var(--card)); --edge: color-mix(in srgb, var(--text) 16%, var(--card));
+    position: relative; margin: 38px 0 34px; border-radius: 20px; background: var(--paper); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    box-shadow: 0 0 0 1px var(--edge), 0 5px 0 -1px var(--paper), 0 5px 0 0 var(--edge), 0 10px 0 -2px var(--paper), 0 10px 0 -1px var(--edge), 0 24px 34px -14px rgba(0,0,0,.4); }
+  [data-theme=light] .ff-pad { --paper: #fff; --edge: var(--border); box-shadow: 0 0 0 1px var(--edge), 0 5px 0 -1px var(--paper), 0 5px 0 0 var(--edge), 0 10px 0 -2px var(--paper), 0 10px 0 -1px var(--edge), 0 24px 34px -14px rgba(40,48,90,.25); }
+  .ff-pad.held, .ff-pad.held * { cursor: grabbing; }
+  .ff-page { padding: 24px 16px 14px; }
+  .ff-page .fm-grid { min-height: 260px; align-content: start; }
+  .ff-page.six .fm-grid { row-gap: 0; }
+  .ff-page .fm-day { height: auto; aspect-ratio: 1; }
+  @media (max-width: 480px) { .ff-page { padding: 24px 8px 12px; } }
+  .ff-over { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; pointer-events: none; }
+  .ff-shade { position: absolute; inset: -100% 0 auto; height: calc(100% + 110px); opacity: 0; background: linear-gradient(rgba(0,0,0,.34) calc(100% - 110px), rgba(0,0,0,.1) calc(100% - 60px), transparent); }
+  [data-theme=light] .ff-shade { background: linear-gradient(rgba(26,30,60,.2) calc(100% - 110px), rgba(26,30,60,.06) calc(100% - 60px), transparent); }
+  .ff-ring { position: absolute; top: -15px; width: 6px; height: 30px; border-radius: 3px; pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,.35); background: linear-gradient(90deg, #7d8496, #f7f8fb 38%, #b4bac8 62%, #6d7486); }
+  .ff-sheet { position: absolute; pointer-events: none; }
+  .ff-digit { display: block; height: 1.2em; line-height: 1.2; overflow: hidden; text-align: center; } .ff-digit i { display: block; font-style: normal; }
+  /* Room for the longest text, so the pad doesn't move when the month changes */
+  #foodCard:has(.ff-pad) .fw-top { min-height: 118px; } #foodCard:has(.ff-pad) .fm-got { min-height: 80px; } #foodCard:has(.ff-pad) .fm-meals:last-child { margin-bottom: 96px; }
   .fm-meals:has(+ .fm-got) { margin-bottom: 16px; } .fm-got { font-size: 13.5px; line-height: 1.5; color: var(--muted); padding-top: 14px; border-top: 1px solid var(--border); } .fm-got b { color: var(--text); font-weight: 500; }
   @media (max-width: 480px) {
     .fc-dlg { padding: 22px 18px; } .fc-x { top: 8px; right: 12px; }

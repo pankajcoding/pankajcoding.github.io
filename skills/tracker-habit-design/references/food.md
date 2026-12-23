@@ -12,7 +12,8 @@ Status (Dec 23, 2026): **built** in `tracker/js/food.js` (see "Food marks" in `t
 - **All stats sit behind one button** in the FOOD row beside the clock (chart icon + "78% last 7 days"), which opens a pop-up. An always-visible card on the first page was tried and dropped.
 - **Readable in one look:** no colour key to match. Say it in words and use the same ✓ / ✕ as the first page.
 - **Week view:** the ✓ / ✕ table of the last 7 days, today last on the right, no future days. Then the plan ("Next lunch, I'll have …") and the 12-week line. A calendar with meal counts was tried here and rejected.
-- **Month view:** wanted, with no future days. Proposed look: a small ring per day (solid = fully healthy), a count per meal, what got in the way, arrows to earlier months.
+- **Month view:** no future days. A small ring per day (solid = fully healthy), a count per meal, what got in the way.
+- **The month is a calendar pad whose page turns** (`tracker/js/flip.js`), after a [subscription calendar the user liked](https://x.com/marten_maxxx/status/2135395547121176906). The user asked for WebGL and for grabbing the page by hand; arrows work too. Ours: up = later, down = earlier; pulling past this month lifts the page a little and drops it; days stay buttons. Keep the flip off week views and the timer: it suits something opened now and then.
 - **Header line removed** (app name, palette, email). The palette icon ends the tab row, and its sheet is now called Settings and holds the account. The installed Mac app keeps an empty strip to drag the window.
 
 - **Placement is a setting, synced to the account:** Menu bar (default), Beside clock, Side panel, Top strip, Under START, Like to-dos. Under START is below the fold on a normal laptop window.

@@ -21,6 +21,7 @@ This file lists every feature in one line, with the file and the names to search
 | `js/settings.js` | Theme picker: themes, watch face and colour, gradient, writing paper, settings snapshot |
 | `js/focus.js` | Picture-in-picture, focus mode, reflection modal |
 | `js/breaks.js` | Break suggestions, countdown, Break tab, library editor, reflection buttons |
+| `js/flip.js` | The food month's calendar pad: page turn (WebGL), dragging, rolling numbers. One global, `flipPad` |
 | `js/food.js` | Food marks: the three meals, reasons after ✕, where they sit, stats pop-up, Stats card |
 | `js/app.js` | Tabs, milestone toast, close guard, PWA install, **Boot** (runs last) |
 | `sw.js` | Service worker: network-first, offline fallback. List new files in `SHELL` and bump `CACHE` |
@@ -32,7 +33,7 @@ This file lists every feature in one line, with the file and the names to search
 ## Tests
 
 - `node --test tracker/tests/*.test.mjs` — the session record: one record per session, saved before the reflection, under 5 min discarded, parked = void, offline, two devices, stale tabs, old backups, errors shown.
-- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. Also the food marks: saving, a second device, reload. 31 checks, about a minute and a half.
+- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. Also the food marks: saving, a second device, reload, turning the month. 33 checks, about a minute and a half.
 
 ## Data (Firestore, `users/{uid}/…`)
 
@@ -52,6 +53,7 @@ This file lists every feature in one line, with the file and the names to search
 - Where they sit, picked in Settings and synced: Menu bar (default: three dots that open a card), Beside clock, Side panel, Top strip, Under START, Like to-dos (`FD_PLACES`, `FD_PUT`, `fdSetPlace`).
 - Also in the Journal (dots under each day, the chosen day's meals can be fixed) and in shutdown step 1.
 - Stats pop-up from the "% last 7 days" button: Week (last 7 days, today last, a plan for the hardest meal, 12-week line) and Month (a ring per day) (`fdRenderCard`, `fdWeekHtml`, `fdMonthHtml`). Unfilled meals never count.
+- The month is a ring-bound pad: drag up for a later month, down for an earlier one, or use the arrows; let go early and the page falls back. The % and bars roll to the new month. Without WebGL or with reduced motion the arrows just switch months (`flipPad` in `js/flip.js`: `attach`, `turn`, `FLIP_MS`).
 - Stats tab card "Are you eating better?", hidden until something is marked (`renderFoodStats`).
 
 ## Timer — `js/timer.js`, `js/sessions.js`

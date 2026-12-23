@@ -256,8 +256,8 @@ function fdMonthHtml(dates, t) {
   const more = dateStr(fdMonthStart(fdBack)) > (fdFirstDay() || todayStr());
   const bold = w => `<b>${escHtml(w.toLowerCase())}</b>`;
   const said = [causes.length ? `Why meals slipped: ${causes.map(([w, n]) => `${bold(w)} ${fdTimes(n)}`).join(', ')}.` : '', foods.length ? `Mostly ${foods.map(([w]) => bold(w)).join(' and ')}.` : ''].filter(Boolean).join(' ');
-  return `<div class="fm-cal"><div class="fm-nav"><button data-back="1" aria-label="Month before"${more ? '' : ' disabled'}>‹</button><b>${fdMonthName(fdBack)}</b><button data-back="-1" aria-label="Month after"${fdBack ? '' : ' disabled'}>›</button></div>
-      <div class="fm-grid">${[...'MTWTFSS'].map(L => `<small>${L}</small>`).join('')}${'<span></span>'.repeat((fdMonthStart(fdBack).getDay() + 6) % 7)}${cells}</div></div>
+  return `<div class="ff-pad"><div class="ff-page"><div class="fm-nav"><button data-back="1" aria-label="Month before"${more ? '' : ' disabled'}>‹</button><b>${fdMonthName(fdBack)}</b><button data-back="-1" aria-label="Month after"${fdBack ? '' : ' disabled'}>›</button></div>
+      <div class="fm-grid">${[...'MTWTFSS'].map(L => `<small>${L}</small>`).join('')}${'<span></span>'.repeat((fdMonthStart(fdBack).getDay() + 6) % 7)}${cells}</div></div></div>
     <div class="fm-meals">${t.meal.map((x, i) => `<div><span>${FD_NAMES[i]}</span><b>${x.n ? `${x.ok} of ${x.n}` : '—'}</b><u><i style="width:${x.n ? x.ok / x.n * 100 : 0}%"></i></u></div>`).join('')}</div>
     ${said ? `<p class="fm-got">${said}</p>` : ''}`;
 }
@@ -273,12 +273,13 @@ function fdRenderCard() {
     <div class="fw-top"><div class="fw-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/>${t.pct ? `<circle class="on" cx="60" cy="60" r="52" stroke-dasharray="${C * t.pct / 100} ${C}"/>` : ''}</svg><b>${t.pct === null ? '—' : t.pct + '<sup>%</sup>'}</b></div>
       <div><h3>${title}</h3><p>${text}</p></div></div>
     ${week ? fdWeekHtml(dates) : fdMonthHtml(dates, t)}`;
+  if (!week) flipPad.attach();
 }
 $('foodDlg').addEventListener('click', e => {
   if (e.target === $('foodDlg') || e.target.closest('[data-food-close]')) return $('foodDlg').close();
   const v = e.target.closest('[data-view]'), g = e.target.closest('[data-back]'), d = e.target.closest('[data-day]');
   if (v) { fdView = v.dataset.view; fdBack = 0; fdRenderCard(); $('foodCard').querySelector(`[data-view="${fdView}"]`).focus(); }
-  else if (g) { fdBack += +g.dataset.back; fdRenderCard(); ($('foodCard').querySelector(`[data-back="${g.dataset.back}"]:not(:disabled)`) || $('foodCard').querySelector('[data-back]:not(:disabled)'))?.focus(); }
+  else if (g) { if (flipPad.turn(-g.dataset.back)) return; fdBack += +g.dataset.back; fdRenderCard(); ($('foodCard').querySelector(`[data-back="${g.dataset.back}"]:not(:disabled)`) || $('foodCard').querySelector('[data-back]:not(:disabled)'))?.focus(); }
   else if (d) { $('foodDlg').close(); fdOpenMenu(false); showJournalDay(d.dataset.day); }
 });
 $('foodDlg').addEventListener('change', e => {

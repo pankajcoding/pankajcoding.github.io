@@ -111,6 +111,15 @@
       F('[data-i="1"]').click(); await sleep(100);
       const m = __fs.all()['users/e2e/meta/food'].days[new Date().toLocaleDateString('en-CA')].lunch;
       check('clearing a mark clears its reasons', m.v === 0 && !m.why && !m.how, m);
+      const { doc, setDoc } = firebaseSdk, lastMonth = dateStr(fdMonthStart(1)), title = () => document.querySelector('.fm-nav b').textContent;
+      const lands = async back => { for (let i = 0; i < 80 && title() !== fdMonthName(back); i++) await sleep(100); await sleep(1100); };   // a tab in the background draws few frames
+      await setDoc(doc({}, 'users', 'e2e', 'meta', 'food'), { days: { [lastMonth]: { lunch: { v: 1, why: null, how: null } } } }, { merge: true }); await sleep(100);
+      document.querySelector('[data-food-open]').click(); document.querySelector('[data-view=month]').click();
+      document.querySelector('[data-back="1"]').click(); await lands(1);
+      check('the food month turns back a page and stops at the first month', title() === fdMonthName(1) && document.querySelector('[data-back="1"]').disabled, title());
+      document.querySelector('[data-back="-1"]').click(); await lands(0);
+      check('and forward again to this month', title() === fdMonthName(0) && document.querySelector('[data-back="-1"]').disabled, title());
+      $('foodDlg').close();
     },
     async () => {
       await sleep(400);
