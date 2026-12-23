@@ -276,7 +276,12 @@
         </div>
       </div>
       <div class="tp-block" id="tpTodoBlock">
-        <div class="tp-head"><span>TO-DO</span><span class="tp-head-r" id="tpTodoCount"></span></div>
+        <div class="tp-tabs" id="tpTabs" role="group" aria-label="To-do lists">
+          <button data-tp="today" aria-pressed="true">Today<span></span></button>
+          <button data-tp="learn" aria-pressed="false">Learn &amp; Free<span></span></button>
+          <button data-tp="ideas" aria-pressed="false">Ideas<span></span></button>
+          <button data-tp="someday" aria-pressed="false">Someday<span></span></button>
+        </div>
         <div class="tp-todos" id="tpTodos"></div>
         <button class="tp-add" id="tpAddTodo">+ Add a to-do</button>
       </div>

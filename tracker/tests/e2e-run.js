@@ -137,6 +137,71 @@
       await hold(300); check('a short press just opens Settings', !$('themeSheet').hidden && !seen('.tab[data-tab=journal]')); $('themeSheetClose').click();
       await hold(2300); check('a 2-second hold brings the journal back', $('themeSheet').hidden && seen('.tab[data-tab=journal]') && seen('#journalOpenLink'));
     },
+    async () => {   // to-do tabs: an entry is in one list at a time, moves can be undone, the weekly look offers what waits
+      const { doc, setDoc, Timestamp } = firebaseSdk, day = n => dateStr(new Date(Date.now() - n * 864e5));
+      const put = (id, n, x) => setDoc(doc({}, 'users', 'e2e', 'journal', id), { text: id, date: day(n), tags: [], timestamp: Timestamp.fromMillis(Date.now() - n * 864e5), todoCompleted: false, ...x });
+      await put('old idea', 20, { type: 'idea', isTodo: false }); await put('old later', 10, { type: 'todo', isTodo: true, later: true }); await put('old todo', 3, { type: 'todo', isTodo: true });
+      await loadJournalEntries();
+      const tab = t => document.querySelector(`#tpTabs [data-tp=${t}]`).click(), E = id => __fs.all()['users/e2e/journal/' + id];
+      const row = id => document.querySelector(`#tpTodos [data-id="${id}"]`);
+      const move = async (id, to) => { row(id).querySelector('[data-mv]').click(); row(id).querySelector(`[data-move=${to}]`).click(); await sleep(50); };
+      const names2 = () => [...document.querySelectorAll('#tpTodos .jr-entry')].map(r => r.dataset.id);
+      const move2 = async (id, to) => { tpMove(id, to); await sleep(50); };
+      check('Today shows open to-dos only', row('old todo') && !row('old later') && !row('old idea'));
+      tab('someday'); check('Later to-dos are in Someday', row('old later') && !row('old todo'));
+      tab('ideas'); check('an old Idea is in Ideas, without a checkbox', row('old idea') && !row('old idea').querySelector('[type=checkbox]'));
+      await move('old idea', 'today');
+      check('an idea moved to Today leaves Ideas and becomes a to-do', !row('old idea') && E('old idea').isTodo && E('old idea').type === 'todo');
+      tab('today'); check('…listed in Today with a checkbox', row('old idea')?.querySelector('[type=checkbox]'));
+      $('undoBtn').click(); await sleep(50); check('Undo makes it an idea again', !row('old idea') && E('old idea').type === 'idea' && !E('old idea').isTodo);
+      await move('old todo', 'ideas'); tab('ideas'); check('a to-do can move to Ideas', row('old todo') && E('old todo').type === 'idea');
+      await move('old todo', 'letgo'); check('Let go hides an idea but keeps the entry', !row('old todo') && E('old todo').letGo === true);
+      tab('someday'); $('tpAddTodo').click(); await sleep(600); tpWriter.ta.value = 'new someday'; tpWriter.rich?.set?.('new someday'); if (tpWriter.rich) tpWriter.rich.get = () => 'new someday'; tpWriter.save(); await sleep(200);
+      check('Add to Someday saves there', [...document.querySelectorAll('#tpTodos .jr-text')].some(t => t.textContent === 'new someday'));
+      await put('read', 4, { type: 'todo', isTodo: true, text: 'read\n- [x] one\n- [ ] two' }); await loadJournalEntries();
+      tab('today'); await move('read', 'learn'); check('a to-do moved to Learn leaves Today', !row('read'));
+      tab('someday'); check('…and is not in Someday', !row('read'));
+      tab('learn'); check('…it is in Learn with its steps', row('read')?.querySelector('.tp-bar') && names2().length === 1);
+      row('read').querySelector('.tp-step [data-go]').click(); check('▶ on a step fills the task field', $('labelInput').value === 'read · two', $('labelInput').value); setLabel('');
+      $('tpAddTodo').click(); await sleep(300); tpWriter.rich = null; tpWriter.ta.value = 'new learn'; tpWriter.save(); await sleep(200);
+      check('Add saves to Learn', names2().length === 2 && Object.values(__fs.all()).some(v => v.text === 'new learn' && v.learn === true));
+      await move('read', 'today'); check('moving out of Learn clears it', E('read').learn === false && E('read').later === false); await move2('read', 'letgo');
+      openShutdown(); sdFlow.step = 1; renderShutdownSheet();
+      const cards = l => [...document.querySelectorAll(`#sdBody [data-list=${l}] .sd-item-top span:first-of-type`)].map(x => x.textContent);
+      check('shutdown asks only about Today; the weekly look has the longest-waiting first', !cards('items').includes('old later') && cards('review').join() === 'old idea,old later,new someday,new learn', [cards('items'), cards('review')]);
+      sdFlow.items.forEach(x => { x.choice = 'tomorrow'; });
+      document.querySelector('.sd-later summary').click(); await sleep(100);
+      document.querySelector('#sdBody [data-list=review][data-i="0"] [data-v=tomorrow]').click(); await sleep(50);
+      check('the weekly look stays open after a choice', document.querySelector('.sd-later').open);
+      await sdClose(); await sleep(100);
+      check('an idea sent to Tomorrow is a to-do for tomorrow; Keep only notes the look', E('old idea').isTodo && E('old idea').plannedFor === sdDate(1) && E('old later').later === true && E('old later').reviewedAt > 0);
+      openShutdown(); check('the weekly look is not offered again this week', sdFlow.review.length === 0); closeShutdownSheet(); sdReopen();
+      // Reorder: drag by the grip, or arrow keys on it; kept after a reload of the lists
+      const names = () => [...document.querySelectorAll('#tpTodos .jr-entry:has(.tp-grip)')].map(r => r.dataset.id);
+      const drag = async (id, over, below) => {
+        const r = row(id), g = r.querySelector('.tp-grip'), o = row(over).getBoundingClientRect(), y0 = r.getBoundingClientRect().top + 5, y = below ? o.bottom - 2 : o.top + 2;
+        const fire = (el, t, clientY) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, clientX: 5, clientY }));
+        fire(g, 'pointerdown', y0); fire(window, 'pointermove', (y0 + y) / 2); fire(window, 'pointermove', y); fire(window, 'pointerup', y); await sleep(50);
+      };
+      for (const [i, n] of [['a', 3], ['b', 2], ['c', 1]]) { await put('idea ' + i, n, { type: 'idea', isTodo: false }); await put('todo ' + i, n, { type: 'todo', isTodo: true }); await put('some ' + i, n, { type: 'todo', isTodo: true, later: true }); }
+      await loadJournalEntries();
+      const sub = p => names().filter(x => x.startsWith(p)).map(x => x.slice(-1)).join('');
+      tab('ideas'); check('ideas start newest first', sub('idea') === 'cba', names());
+      await drag('idea a', 'idea c', false); check('an idea can be dragged to the top', sub('idea') === 'acb', names());
+      await put('idea d', 0.5, { type: 'idea', isTodo: false }); await loadJournalEntries();
+      check('the order is kept', sub('idea').replace('d', '') === 'acb', names());
+      tab('someday'); await drag('some c', 'some a', true); check('Someday can be reordered', sub('some') === 'bac', names());
+      tab('today'); check('Today starts with older ones by day', sub('todo ') === 'cba', names());
+      await drag('todo a', 'todo c', false); await loadJournalEntries();
+      check('an old to-do dragged up stays up and says its day', sub('todo ') === 'acb' && /\d/.test(row('todo a').querySelector('.jr-meta').textContent), names());
+      row('todo c').querySelector('.tp-grip').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })); await sleep(50);
+      check('arrow keys on the grip move it too', sub('todo ') === 'cab', names());
+      row('todo a').querySelector('[data-mv]').click(); check('the move menu opens', !!document.querySelector('.tp-move'));
+      document.body.click(); check('a click elsewhere closes it', !document.querySelector('.tp-move'));
+      $('themeToggle').click(); $('quietBtn').click(); tab('ideas');
+      check('Ideas hides with the journal', !document.querySelector('#tpTabs [data-tp=ideas]').getClientRects().length && !row('old todo'));
+      setQuiet(false); tab('today');
+    },
     async () => {
       await sleep(400);
       check('a session an older build left in localStorage is saved once', rec('old build').length === 1 && rec('old build')[0].state === 'done' && !localStorage.getItem('dwt_crash_recovery'));

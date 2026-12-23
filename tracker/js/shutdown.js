@@ -3,7 +3,7 @@
 
 // ─── Shutdown ritual ─────────────────────────────────────────────────────────
 // Four steps in a fixed order: Today → Open loops → Tonight → Tomorrow.
-// Every open to-do gets Tomorrow / Later / Let go; at most 3 get a committed "When…, I'll…" plan;
+// Every open to-do gets Tomorrow / Someday / Let go; at most 3 get a committed "When…, I'll…" plan;
 // the last step lists what carries over to tomorrow and takes anything else to add.
 // Records live in meta/shutdowns { days: { [date]: record } }, so no new rules are needed.
 const SD_STEPS = ['Today', 'Open loops', 'Tonight', 'Tomorrow'];
@@ -72,15 +72,21 @@ function sdReopen() {
   renderButtons();
 }
 
+// Weekly look: once in 7 days, the five that have waited longest across Learn, Ideas and Someday. Keep sends one to the back of the line.
+const sdReviewDue = () => !Object.entries(sdDays).some(([d, r]) => r.reviewed && d > sdDate(-7));
+const sdReviewPick = later => [...later, ...(isQuiet() ? [] : tpIdeas())]
+  .sort((a, b) => (a.reviewedAt || a.ts) - (b.reviewedAt || b.ts)).slice(0, 5);
+
 function openShutdown() {
   const seen = new Set();
   const isOpen = e => e.isTodo && !e.todoCompleted && !seen.has(e) && seen.add(e);
   const all = [...carryTodos, ...journalEntries.slice().sort((a, b) => a.ts - b.ts)].filter(isOpen);
-  const item = e => ({ e, choice: e.later ? 'later' : e.plannedFor === sdDate(1) ? 'tomorrow' : null, plan: e.nextAction || '' });
+  const item = e => ({ e, choice: e.plannedFor === sdDate(1) ? 'tomorrow' : null, plan: e.nextAction || '' });
   sdFlow = {
     step: 0, line: '', capture: '', add: '',
     items: all.filter(e => !e.later).map(item),
-    later: all.filter(e => e.later).map(item),
+    review: sdReviewDue() ? sdReviewPick(all.filter(e => e.later)).map(e => ({ e, choice: 'keep', plan: e.nextAction || '' })) : [],
+    reviewOpen: false, looked: false,
     mind: [],
   };
   [tpWriter, jrWriter].forEach(w => w.close());
@@ -91,15 +97,15 @@ function openShutdown() {
 
 function closeShutdownSheet() { $('sdOverlay').classList.remove('show'); sdFlow = null; }
 
-const sdKept = () => [...sdFlow.items, ...sdFlow.later].filter(x => x.choice === 'tomorrow' || x.choice === 'later');
-const sdTomorrowItems = () => [...sdFlow.items, ...sdFlow.later].filter(x => x.choice === 'tomorrow');
+const sdKept = () => [...sdFlow.items, ...sdFlow.review].filter(x => x.choice === 'tomorrow' || x.choice === 'later');
+const sdTomorrowItems = () => [...sdFlow.items, ...sdFlow.review].filter(x => x.choice === 'tomorrow');
 const sdChoice = (x, i, list) => `<div class="sd-card sd-item${x.choice === 'letgo' ? ' letgo' : ''}${!x.choice ? ' undecided' : ''}" data-list="${list}" data-i="${i}">
-    <div class="sd-item-top"><span>${escHtml(x.e.text.replace(/\s+/g, ' '))}</span>
+    <div class="sd-item-top">${x.e.isTodo ? '' : `<i class="tp-idea">${jrIcon('idea')}</i>`}<span>${escHtml(x.e.text.replace(/\s+/g, ' '))}</span>
       ${(x.e.carryCount || 0) >= 3 ? `<span class="sd-tag">moved ${x.e.carryCount}×</span>` : ''}
       ${x.e.date < todayStr() ? `<span class="sd-tag">${escHtml(jrDayLabel(x.e.date).replace(/^\w+, /, ''))}</span>` : ''}</div>
-    <div class="sd-seg">${[['tomorrow', 'Tomorrow'], ['later', 'Later'], ['letgo', 'Let go']].map(([v, l]) =>
+    <div class="sd-seg">${[['tomorrow', 'Tomorrow'], list === 'review' ? ['keep', 'Keep'] : ['later', 'Someday'], ['letgo', 'Let go']].map(([v, l]) =>
       `<button data-v="${v}" class="${x.choice === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-    ${x.choice === 'letgo' ? `<div class="sd-hint">Let go.${isQuiet() ? '' : ' It stays in the Journal; untick it there to bring it back.'}</div>` : ''}
+    ${x.choice === 'letgo' ? `<div class="sd-hint">Let go.${isQuiet() ? '' : ` It stays in the Journal; ${x.e.isTodo ? 'untick' : 'edit'} it there to bring it back.`}</div>` : ''}
   </div>`;
 
 function renderShutdownSheet() {
@@ -142,7 +148,7 @@ function renderShutdownSheet() {
       <button class="sd-link" data-sd="capture"${s.capture.trim() ? '' : ' hidden'}>+ Add to the list</button>
       ${s.items.map((x, i) => sdChoice(x, i, 'items')).join('') || '<div class="sd-hint" style="margin-bottom:12px">No open to-dos. Nice and quiet.</div>'}
       ${bulk.length ? `<button class="sd-link" data-sd="bulk">Rest → Tomorrow (${bulk.length})${undecided.length > bulk.length ? ' · skips ones moved 3×' : ''}</button>` : ''}
-      ${s.later.length ? `<details class="sd-later"><summary>${s.later.length} waiting in Later · review</summary>${s.later.map((x, i) => sdChoice(x, i, 'later')).join('')}</details>` : ''}
+      ${s.review.length ? `<details class="sd-later"${s.reviewOpen ? ' open' : ''}><summary>Weekly look: ${s.review.length} that have waited longest · optional</summary>${s.review.map((x, i) => sdChoice(x, i, 'review')).join('')}</details>` : ''}
       <div class="refl-actions">${back}<button class="btn btn-primary" data-sd="next" style="flex:1"${undecided.length ? ' disabled' : ''}>${undecided.length ? `${undecided.length} TO DECIDE` : 'NEXT'}</button></div>`;
   } else if (s.step === 2) {
     const kept = sdKept();
@@ -152,7 +158,7 @@ function renderShutdownSheet() {
         const on = s.mind.includes(x);
         return `<div class="sd-card sd-item${on ? ' sd-sel' : ''}" data-k="${kept.indexOf(x)}">
           <label class="sd-pick"><input type="checkbox" data-f="mind" ${on ? 'checked' : ''} ${!on && s.mind.length >= 3 ? 'disabled' : ''} />
-            <span style="flex:1">${escHtml(x.e.text.replace(/\s+/g, ' '))}</span><span class="sd-tag">${x.choice === 'tomorrow' ? 'Tomorrow' : 'Later'}</span></label>
+            <span style="flex:1">${escHtml(x.e.text.replace(/\s+/g, ' '))}</span><span class="sd-tag">${x.choice === 'tomorrow' ? 'Tomorrow' : 'Someday'}</span></label>
           ${on ? `<input type="text" class="reflection-note" data-f="plan" maxlength="200" style="margin-bottom:0"
             placeholder="When [time or cue], I'll [first concrete step]" value="${escHtml(x.plan)}" />
             <div class="sd-hint">One step, not a list of options.</div>` : ''}
@@ -161,9 +167,9 @@ function renderShutdownSheet() {
       <div class="refl-actions">${back}<button class="btn btn-primary" data-sd="next" style="flex:1">NEXT</button></div>`;
   } else {
     const tom = sdTomorrowItems();
-    const later = sdKept().length - tom.length, gone = [...s.items, ...s.later].filter(x => x.choice === 'letgo').length;
+    const later = sdKept().length - tom.length, gone = [...s.items, ...s.review].filter(x => x.choice === 'letgo').length;
     html = `${steps}<div class="refl-title" id="sdTitle">Tomorrow</div>
-      <div class="refl-sub">These carry over. ${later} for later · ${gone} let go</div>
+      <div class="refl-sub">These carry over. ${later} for Someday · ${gone} let go</div>
       ${tom.map(x => `<div class="sd-card" style="font-size:13.5px">${escHtml(x.e.text.replace(/\s+/g, ' '))}
         ${s.mind.includes(x) && x.plan ? `<div class="sd-hint">→ ${escHtml(x.plan)}</div>` : ''}</div>`).join('')
         || '<div class="sd-hint" style="margin-bottom:12px">Nothing carries over. A clear day.</div>'}
@@ -189,19 +195,21 @@ async function sdClose() {
   const s = sdFlow, today = todayStr(), tomorrow = sdDate(1);
   if (s.capture.trim()) sdAddCapture();
   if (s.add.trim()) sdAddCapture('add', 'tomorrow');
-  const all = [...s.items, ...s.later];
+  const all = [...s.items, ...s.review];
   if (s.line.trim()) saveJournalEntry({ text: s.line.trim(), type: 'post' });
   closeShutdownSheet();
   // Notes added in this ritual get their Firestore id a moment after saving
   for (let i = 0; i < 25 && all.some(x => !x.e.id); i++) await new Promise(r => setTimeout(r, 200));
   all.forEach(x => {
     const plan = s.mind.includes(x) ? x.plan.trim() : '';
-    if (x.choice === 'letgo') patchJournalEntry(x.e, { todoCompleted: true, letGo: true });
-    else if (x.choice === 'tomorrow') patchJournalEntry(x.e, { plannedFor: tomorrow, later: false, carryCount: (x.e.carryCount || 0) + 1, nextAction: plan || x.e.nextAction || null });
-    else if (x.choice === 'later') patchJournalEntry(x.e, { later: true, plannedFor: null, nextAction: plan || x.e.nextAction || null });
+    if (x.choice === 'letgo') patchJournalEntry(x.e, tpPatchFor(x.e, 'letgo'));
+    else if (x.choice === 'tomorrow') patchJournalEntry(x.e, { ...(x.e.isTodo && !x.e.later ? {} : { type: 'todo', isTodo: true, todoCompleted: false, learn: false, order: null }), plannedFor: tomorrow, later: false, carryCount: (x.e.carryCount || 0) + 1, nextAction: plan || x.e.nextAction || null });
+    else if (x.choice === 'later') patchJournalEntry(x.e, { later: true, plannedFor: null, order: null, nextAction: plan || x.e.nextAction || null });
+    else if (x.choice === 'keep' && s.looked) patchJournalEntry(x.e, { reviewedAt: Date.now() });
+    holdEntry(x.e.id);   // an idea sent to Tomorrow is a to-do now
   });
   saveShutdown(today, {
-    closedAt: Date.now(), reopenedAt: null,
+    closedAt: Date.now(), reopenedAt: null, ...(s.review.length ? { reviewed: true } : {}),
     deepSecs: todaySessions.reduce((t, x) => t + (x.duration || 0), 0),
     line: s.line.trim() || null,
     decisions: all.filter(x => x.e.id).map(x => ({ todoId: x.e.id, choice: x.choice })),
@@ -243,11 +251,12 @@ $('sdBody').addEventListener('click', e => {
     const x = s[card.dataset.list][+card.dataset.i];
     x.choice = seg.dataset.v;
     if (x.choice === 'letgo') s.mind = s.mind.filter(m => m !== x);
-    const open = card.closest('details')?.open;
     renderShutdownSheet();
-    if (open) $('sdBody').querySelector('.sd-later').open = true;
   }
 });
+$('sdBody').addEventListener('toggle', e => {   // the weekly look stays open while its choices redraw the sheet
+  if (sdFlow && e.target.matches('.sd-later') && e.target.isConnected) { sdFlow.reviewOpen = e.target.open; sdFlow.looked ||= e.target.open; }
+}, true);
 $('sdBody').addEventListener('input', e => {
   const s = sdFlow, f = e.target.dataset.f;
   if (!s || !f) return;

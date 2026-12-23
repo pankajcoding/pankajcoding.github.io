@@ -542,6 +542,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     return true;
   })());
   w.close = () => {
+    w.list = null;   // the tab "+ Add…" was pressed in; holds only while the box is open
     w.stopDictation();
     w.setPaperMenu(false);
     if (w.isFull()) w.setFull(false);
@@ -576,21 +577,21 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     let startedAt = rangeOn ? timeInputToMs(from.value) : null;
     let endedAt = rangeOn ? timeInputToMs(to.value) : null;
     if (startedAt && endedAt && startedAt > endedAt) [startedAt, endedAt] = [endedAt, startedAt];
-    const type = w.type, prompt = w.prompt;
+    const type = w.type, prompt = w.prompt, list = type === 'todo' && w.list !== 'ideas' && w.list || 'today';   // read before w.close clears it
     const sheet = w.isFull() && document.documentElement.hasAttribute('data-typewriter');   // typewriter mode's finished sheet
     const mins = w.writeStart ? Math.round((Date.now() - w.writeStart) / 60000) : 0;
     writers.forEach(o => { o.ta.value = ''; o.writeStart = 0; o.setType('quick'); o.applyPrompt(null); o.setRange(false); o.sync(); });
     try { localStorage.removeItem(JR_DRAFT_KEY); } catch { /* ignore */ }
     if (resting) w.close();
     else { if (w.isFull()) w.setFull(false); w.focus(); }
-    const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c });
+    const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c, list });
     if (!saved) return;
     if (sheet) twSheet(w, saved, mins);
     if (prompt) gaEvent('prompt_answered', { category: prompt.c, count: 1 + prInline(text).length });
     // The invitation moves on once its question is answered (in the strip or added in the text)
     if (prInvite.p && (prompt?.q === prInvite.p.q || prInline(text).some(x => x.p.q === prInvite.p.q))) renderInvite(true);
     // Undo takes the entry back out and puts the text back in the box
-    showUndo(`Saved ${JR_KIND[type][0].toLowerCase()}`, () => {
+    showUndo(list !== 'today' ? `Saved to ${TP_TABS[list]}` : `Saved ${JR_KIND[type][0].toLowerCase()}`, () => {
       saved.cancelled = true;
       twSheetClose();
       dropJournalEntry(saved.id || '\0');

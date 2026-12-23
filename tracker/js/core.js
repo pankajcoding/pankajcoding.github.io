@@ -235,7 +235,8 @@ const isNoteEntry = e => e.type !== 'pomodoro' && e.type !== 'stopwatch';
 // Open to-dos from earlier days, loaded with today's entries for the panel beside the clock.
 // Ticking one off keeps it listed (struck through) until the next load.
 let carryTodos = [];
-const jrLists = () => [journalEntries, jrAll || [], carryTodos];
+let ideaNotes = [];   // Ideas from earlier days, for the panel's Ideas tab
+const jrLists = () => [journalEntries, jrAll || [], carryTodos, ideaNotes];
 const jrFind = id => jrLists().map(l => l.find(e => e.id === id)).find(Boolean);
 
 // Journal tab

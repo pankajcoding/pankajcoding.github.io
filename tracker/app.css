@@ -927,7 +927,7 @@
   .quiet-btn { flex: none; width: 36px; height: 36px; margin: -8px -8px -8px -4px; display: grid; place-items: center; background: none; border: none; border-radius: 9px; color: var(--muted); cursor: pointer; }
   .quiet-btn:hover { color: var(--text); } .quiet-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   .theme-toggle { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-  [data-quiet] :is(.tab[data-tab=journal], #panel-journal, #journalOpenLink, #revisitCard, #stJournal, .quiet-btn) { display: none !important; }
+  [data-quiet] :is(.tab[data-tab=journal], #panel-journal, #journalOpenLink, #revisitCard, #stJournal, .quiet-btn, [data-tp=ideas]) { display: none !important; }
   .theme-group-label {
     font-family: var(--f-head); font-size: 10px; font-weight: 700; letter-spacing: 1.3px;
     text-transform: uppercase; color: var(--muted); margin: 14px 0 8px;
@@ -1336,7 +1336,7 @@
   .sd-seg button { background: none; border: 0; border-radius: 6px; padding: 7px 4px; cursor: pointer; color: var(--muted); font-family: var(--f-body); font-size: 12.5px; }
   .sd-seg button:hover { color: var(--text); }
   .sd-seg button.on[data-v="tomorrow"] { background: var(--blue); color: var(--on-accent); }
-  .sd-seg button.on[data-v="later"] { background: color-mix(in srgb, var(--text) 16%, var(--card)); color: var(--text); }
+  .sd-seg button.on:is([data-v="later"], [data-v="keep"]) { background: color-mix(in srgb, var(--text) 16%, var(--card)); color: var(--text); }
   .sd-seg button.on[data-v="letgo"] { background: color-mix(in srgb, var(--text) 7%, var(--card)); color: var(--muted); text-decoration: line-through; }
   .sd-link { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; cursor: pointer;
     color: var(--text); font-family: var(--f-body); font-size: 12.5px; text-align: left; width: 100%; }
@@ -1402,6 +1402,41 @@
     letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted);
   }
   .tp-head-r { font-family: var(--f-mono); font-weight: 400; letter-spacing: 0; text-transform: none; }
+  /* Today / Learn / Ideas / Someday */
+  .tp-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .tp-tabs button {
+    display: flex; align-items: baseline; gap: 6px; margin-bottom: -1px; padding: 6px 0 9px; cursor: pointer;
+    background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+    font-family: var(--f-head); font-size: 12px; font-weight: 700; letter-spacing: 0.4px;
+  }
+  @media (max-width: 480px) { .tp-tabs { justify-content: space-between; gap: 8px; } .tp-tabs button { font-size: 11px; letter-spacing: 0; gap: 4px; white-space: nowrap; } }
+  .tp-tabs button:hover { color: var(--text); }
+  .tp-tabs button[aria-pressed=true] { color: var(--text); border-color: var(--blue); }
+  .tp-tabs span { font-family: var(--f-mono); font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .tp-idea { flex-shrink: 0; display: inline-flex; margin-top: 2px; color: var(--c-idea); }
+  .tp-idea .jr-ic { width: 16px; height: 16px; }
+  .tp-move {   /* the menu under a row's arrow */
+    position: absolute; top: 28px; right: 0; z-index: 20; width: 160px; padding: 5px; display: flex; flex-direction: column;
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px; box-shadow: 0 14px 36px rgba(0,0,0,0.35);
+  }
+  .tp-move button {
+    padding: 9px 10px; border: 0; border-radius: 7px; background: none; cursor: pointer; text-align: left;
+    font-family: var(--f-body); font-size: 13.5px; color: var(--text);
+  }
+  .tp-move button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .tp-move .q { color: var(--muted); margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; }
+  @media (pointer: coarse) { .tp-move button { padding: 13px 12px; } }
+  /* Drag to reorder: the grip sits in the margin left of the row */
+  .tp-todos .jr-entry { position: relative; }
+  .tp-grip {
+    position: absolute; left: -15px; top: 0; width: 16px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center;
+    background: none; border: 0; color: var(--muted); cursor: grab; touch-action: none; opacity: 0; transition: opacity 0.15s;
+  }
+  .jr-entry:hover > .tp-grip, .tp-grip:focus-visible { opacity: 0.8; }
+  @media (hover: none) { .tp-grip { opacity: 0.45; } }
+  .jr-entry:has(.jr-editbox) > .tp-grip { display: none; }
+  .tp-todos .jr-entry.dragging { z-index: 10; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,0.3); transition: none; user-select: none; }
+  .tp-todos:has(.dragging) { user-select: none; cursor: grabbing; }
   .tp-todos { display: flex; flex-direction: column; }
   .tp-todos .jr-entry { padding: 7px 2px; }
   .tp-todos .jr-meta:empty { display: none; }
@@ -1417,8 +1452,10 @@
   .tp-todos { --tp-bg: var(--bg); }
   @media (min-width: 800px) { .tp-todos { --tp-bg: var(--card); } }
   .tp-acts { display: flex; align-items: center; gap: 2px; flex-shrink: 0; position: relative; }
-  .tp-acts > .tp-go, .tp-step > .tp-go { position: absolute; top: 0; box-shadow: -10px 0 8px -2px var(--tp-bg); background: var(--tp-bg); }
-  .tp-acts > .tp-go { right: calc(100% + 2px); }
+  .tp-step > .tp-go { position: absolute; top: 0; }
+  .tp-step > .tp-go, .tp-float .tp-go { box-shadow: -10px 0 8px -2px var(--tp-bg); background: var(--tp-bg); }
+  .tp-float { position: absolute; top: 0; right: calc(100% + 2px); display: flex; }
+  @media (hover: none) { .tp-float { position: static; } }   /* always shown there, so it takes its own room */
   .tp-step { position: relative; }
   .tp-step > .tp-go { right: 0; }
   .tp-go, .tp-fold {
@@ -1427,10 +1464,10 @@
     border: 1px solid transparent; background: none; color: var(--muted);
   }
   .tp-go { opacity: 0; transition: opacity 0.15s; }
-  .jr-entry:hover > .tp-acts .tp-go, .tp-step:hover > .tp-go, .tp-go:focus-visible { opacity: 1; }
+  .jr-entry:hover > .tp-acts .tp-go, .tp-mv[aria-expanded=true], .tp-step:hover > .tp-go, .tp-go:focus-visible { opacity: 1; }
   .tp-go:hover { border-color: var(--blue); color: var(--blue); background: linear-gradient(color-mix(in srgb, var(--blue) 12%, transparent), color-mix(in srgb, var(--blue) 12%, transparent)) var(--tp-bg, transparent); }
   @media (hover: none) { .tp-go { opacity: 0.6; } }
-  .journal-section.running .tp-go { display: none; }
+  .journal-section.running .tp-go:not(.tp-mv) { display: none; }
   .tp-fold:hover { color: var(--text); }
   .tp-fold svg { transition: transform 0.15s; }
   .tp-fold.open svg { transform: rotate(90deg); }

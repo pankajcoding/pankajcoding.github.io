@@ -1,11 +1,11 @@
-const CACHE = 'dwt-v8';
+const CACHE = 'dwt-v9';
 // The rich editor is stored up front so writing works offline even before a box was ever opened
 const SHELL = ['/tracker/', '/tracker/index.html', '/tracker/app.css',
   ...['firebase', 'core', 'sessions', 'journal', 'prompts', 'timer', 'shutdown', 'stats', 'settings', 'focus', 'breaks', 'flip', 'food', 'app'].map(f => `/tracker/js/${f}.js`),
   '/tracker/vendor/crepe.js', '/tracker/vendor/crepe.css'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' })))));
   self.skipWaiting();
 });
 
@@ -22,9 +22,14 @@ self.addEventListener('fetch', e => {
   // Only intercept same-origin GET requests (let Firebase/Google go to network)
   if (e.request.method !== 'GET') return;
   if (!e.request.url.startsWith(self.location.origin + '/tracker/')) return;
-  // Network-first so new deploys show up immediately; cache is the offline fallback
+  // Network-first so new deploys show up immediately; cache is the offline fallback.
+  // no-cache, on the request and on what the page gets back: the browser always asks whether its saved copy is
+  // still current, so a new page never runs with an old stylesheet or script
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(e.request, { cache: 'no-cache' }).then(net => {
+      const headers = new Headers(net.headers);
+      headers.set('Cache-Control', 'no-cache');
+      const res = new Response(net.body, { status: net.status, statusText: net.statusText, headers });
       if (res.ok) {
         const clone = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, clone));

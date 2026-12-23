@@ -9,13 +9,13 @@ function parseTags(text) {
 }
 
 // Returns the entry straight away (the Firestore write finishes in the background)
-function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null }) {
+function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null, list = 'today' }) {
   if (!text) return;
   const now = Date.now();
   const tags = parseTags(text);
   const entry = { text, type, sessionId, date, tags, resolved: false,
     startedAt: startedAt ?? null, endedAt: endedAt ?? null,
-    isTodo, todoCompleted, ...(prompt ? { prompt, promptCat } : {}) };
+    isTodo, todoCompleted, ...(prompt ? { prompt, promptCat } : {}), ...(list === 'today' ? {} : { later: true, learn: list === 'learn' }) };
   if (!uid || !db) return;
   gaEvent('journal_entry_saved', { type, todo: isTodo, prompt: !!prompt });
   // Shown straight away; a Firestore entry gets its id (needed to edit or delete it) once the write lands
@@ -65,6 +65,11 @@ async function loadJournalEntries() {
     carryTodos = snap.docs.map(journalFromDoc).filter(isCarry).sort((a, b) => a.ts - b.ts);
     renderJournalEntries(); renderJournalTab();
   } catch (err) { console.error('load open to-dos:', err); }
+  try {
+    const snap = await getDocs(query(col, where('type', '==', 'idea')));
+    ideaNotes = snap.docs.map(journalFromDoc).filter(e => e.date < today && !e.letGo);
+    renderJournalEntries();
+  } catch (err) { console.error('load ideas:', err); }
 }
 
 function journalNavLabelFor(v) {
@@ -111,6 +116,7 @@ function tpToggleOpen(id) {
   renderJournalEntries();
 }
 const TP_PLAY_SVG = '<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5v7l6-3.5z" fill="currentColor"/></svg>';
+const TP_MOVE_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9.5M9 4.5L12.5 8 9 11.5"/></svg>';
 const TP_CHEV_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
 
 // Folded: a thin progress bar and the next two open steps. Opened: every step, then "+ Add a step".
@@ -132,8 +138,149 @@ function tpStepsHtml(e) {
 }
 function tpActsHtml(e) {
   const hasSteps = tpSteps(e).length > 0, open = tpOpen.has(e.id);
-  return `<span class="tp-acts">${hasSteps ? `<button class="tp-fold${open ? ' open' : ''}" data-fold aria-expanded="${open}" aria-label="${open ? 'Fold the steps' : 'Show every step'}">${TP_CHEV_SVG}</button>` : ''}`
-    + `<button class="tp-go" data-go aria-label="Start a session on this">${TP_PLAY_SVG}</button></span>`;
+  return `<span class="tp-acts">${hasSteps && e.isTodo ? `<button class="tp-fold${open ? ' open' : ''}" data-fold aria-expanded="${open}" aria-label="${open ? 'Fold the steps' : 'Show every step'}">${TP_CHEV_SVG}</button>` : ''}`
+    + `<span class="tp-float">${e.isTodo ? `<button class="tp-go" data-go aria-label="Start a session on this">${TP_PLAY_SVG}</button>` : ''}`
+    + `<button class="tp-go tp-mv" data-mv aria-expanded="${tpMoving === e.id}" aria-label="Move to another list" title="Move">${TP_MOVE_SVG}</button></span>${tpMoveHtml(e)}</span>`;
+}
+
+// ─── Today / Learn & Free / Ideas / Someday ───
+// Ideas are the journal's Idea entries; Someday is a to-do with `later` set, Learn one with `later` and `learn`. Moving changes the entry itself, so it is only ever in one list.
+const TP_TABS = { today: 'Today', learn: 'Learn & Free', ideas: 'Ideas', someday: 'Someday' };
+const TP_ADD = { today: '+ Add a to-do', learn: '+ Add to Learn & Free', ideas: '+ Add an idea', someday: '+ Add to Someday' };
+const TP_EMPTY = { today: 'Nothing to do yet.', learn: 'Nothing here yet. Good for things to learn, read or watch when you have time.', ideas: 'No ideas yet. Anything you save as an Idea shows here.', someday: 'Nothing parked here. Good for things you might do, with no date.' };
+let tpTab = 'today', tpMoving = null;   // tpMoving: the row whose move menu is open
+const tpListOf = e => !e.isTodo ? 'ideas' : !e.later ? 'today' : e.learn ? 'learn' : 'someday';
+const tpTabNow = () => isQuiet() && tpTab === 'ideas' ? 'today' : tpTab;   // ideas are journal entries: hidden with the journal
+// Order by hand. Learn, Ideas and Someday: newest first, and `order` is a place on that same scale, so new ones still come on top.
+// Today: `order` is a rank; ranked ones come first, then today's others, then older ones by day.
+const tpKey = e => e.order ?? -e.ts;
+const tpIdeas = () => [...journalEntries, ...ideaNotes.filter(e => !journalEntries.some(x => x.id === e.id))]
+  .filter(e => e.type === 'idea' && !e.isTodo && !e.letGo).sort((a, b) => tpKey(a) - tpKey(b));
+
+// A tab's open items in the order they show
+function tpOpenList(tab) {
+  if (tab === 'ideas') return tpIdeas();
+  const open = [...carryTodos, ...[...journalEntries].sort((a, b) => a.ts - b.ts)].filter(e => e.isTodo && !e.todoCompleted && tpListOf(e) === tab);
+  if (tab !== 'today') return open.sort((a, b) => tpKey(a) - tpKey(b));
+  const rest = open.filter(e => e.order == null);
+  return [...open.filter(e => e.order != null).sort((a, b) => a.order - b.order), ...rest.filter(e => !tpIsOld(e)),
+    ...rest.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts)];
+}
+// Puts an item right after another one (null: first) and saves only the places that changed
+function tpReorder(id, afterId) {
+  const tab = tpTabNow(), list = tpOpenList(tab), item = list.find(e => e.id === id);
+  const rest = list.filter(e => e !== item), at = afterId ? rest.findIndex(e => e.id === afterId) + 1 : 0;
+  if (item && at !== list.indexOf(item)) {
+    const next = [...rest.slice(0, at), item, ...rest.slice(at)];
+    const a = at && tpKey(rest[at - 1]), b = at < rest.length && tpKey(rest[at]);
+    const mid = !at ? b - 1000 : at === rest.length ? a + 1000 : (a + b) / 2;
+    if (tab === 'today') {   // everything above the drop is ranked too, so it stays where you see it
+      const last = Math.max(at, next.findLastIndex(e => e.order != null));
+      next.slice(0, last + 1).forEach((e, i) => { if (e.order !== i) patchJournalEntry(e, { order: i }); });
+    } else if ((!at || mid > a) && (at === rest.length || mid < b)) patchJournalEntry(item, { order: mid });
+    else { const top = tpKey(next[0]); next.forEach((e, i) => patchJournalEntry(e, { order: top + i * 1000 })); }   // no room left between the two
+  }
+  renderJournalEntries();
+}
+
+// Drag by the grip (mouse or finger), or arrow keys on it. The dragged row stays put in the page and its neighbours hop over it, so a finger never loses it.
+let tpDragging = false;
+const TP_GRIP = '<button class="tp-grip" data-grip aria-label="Reorder: drag, or use the up and down arrow keys" title="Drag to reorder"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></button>';
+const tpGripRows = () => [...$('tpTodos').querySelectorAll('.jr-entry[data-id]:not([data-id=""]):has(> .tp-grip)')];
+$('tpTodos').addEventListener('pointerdown', e => {
+  const row = e.target.closest('[data-grip]')?.closest('.jr-entry');
+  if (!row?.dataset.id || e.button || tpDragging) return;
+  e.preventDefault();
+  tpMoveClose();
+  const grab = e.clientY - row.getBoundingClientRect().top;
+  tpDragging = true;
+  row.classList.add('dragging');
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    const rows = tpGripRows(), i = rows.indexOf(row), mid = r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
+    for (let k = i - 1; k >= 0 && ev.clientY < mid(rows[k]); k--) row.after(rows[k]);
+    for (let k = i + 1; k < rows.length && ev.clientY > mid(rows[k]); k++) row.before(rows[k]);
+    row.style.transform = '';
+    row.style.transform = `translateY(${ev.clientY - grab - row.getBoundingClientRect().top}px)`;
+  };
+  const end = ev => {
+    if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    if (ev.type === 'keydown') ev.stopPropagation();
+    window.removeEventListener('pointermove', move);
+    ['pointerup', 'pointercancel'].forEach(t => window.removeEventListener(t, end));
+    window.removeEventListener('keydown', end, true);
+    tpDragging = false;
+    const rows = tpGripRows();
+    if (ev.type === 'pointerup') tpReorder(row.dataset.id, rows[rows.indexOf(row) - 1]?.dataset.id || null);
+    else renderJournalEntries();
+  };
+  window.addEventListener('pointermove', move);
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, end));
+  window.addEventListener('keydown', end, true);
+});
+$('tpTodos').addEventListener('keydown', e => {
+  const row = e.target.closest('[data-grip]')?.closest('.jr-entry'), d = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!row?.dataset.id || !d) return;
+  e.preventDefault();
+  const ids = tpGripRows().map(r => r.dataset.id), id = row.dataset.id, i = ids.indexOf(id);
+  if (!ids[i + d]) return;
+  tpReorder(id, d > 0 ? ids[i + 1] : ids[i - 2] || null);
+  tpGripRows().find(r => r.dataset.id === id)?.querySelector('[data-grip]').focus();
+});
+
+function tpMoveHtml(e) {
+  if (!e.id || tpMoving !== e.id) return '';
+  const here = tpTabNow();
+  return `<div class="tp-move">${Object.entries(TP_TABS).filter(([k]) => k !== here && !(k === 'ideas' && isQuiet()))
+    .map(([k, l]) => `<button data-move="${k}">${l}</button>`).join('')}${here === 'today' ? '' : '<button class="q" data-move="letgo">Let go</button>'}</div>`;
+}
+// Closes the menu without redrawing the list, so a click elsewhere still lands
+function tpMoveClose() {
+  if (!tpMoving) return;
+  tpMoving = null;
+  $('tpTodos').querySelector('.tp-move')?.remove();
+  $('tpTodos').querySelector('[data-mv][aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.tp-move, [data-mv]')) tpMoveClose(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !tpMoving) return;
+  e.stopPropagation();
+  const b = $('tpTodos').querySelector('[data-mv][aria-expanded=true]');
+  tpMoveClose(); b?.focus();
+}, true);
+
+function tpIdeaHtml(e) {
+  return `<div class="jr-entry opens" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:var(--c-idea)">
+    ${TP_GRIP}<span class="tp-idea">${jrIcon('idea')}</span>
+    <div class="jr-body">
+      <div class="jr-text">${jrRichText(e.text)}</div>
+      <div class="jr-meta">${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</div>
+    </div>
+    ${tpActsHtml(e)}
+    <button class="journal-entry-del jr-del" aria-label="Delete entry">×</button>
+  </div>`;
+}
+
+// An entry from an earlier day that became an open to-do or an idea joins the list the panel reads it from
+function holdEntry(id) {
+  const e = jrFind(id);
+  if (!e || e.date >= todayStr()) return;
+  if (e.isTodo && !e.todoCompleted && !carryTodos.some(c => c.id === id)) carryTodos = [...carryTodos, e].sort((a, b) => a.ts - b.ts);
+  if (e.type === 'idea' && !e.isTodo && !ideaNotes.some(c => c.id === id)) ideaNotes = [...ideaNotes, e];
+}
+const tpPatchFor = (e, to) => to === 'letgo' ? (e.isTodo ? { todoCompleted: true, letGo: true } : { letGo: true })
+  : { type: to === 'ideas' ? 'idea' : 'todo', isTodo: to !== 'ideas', todoCompleted: false, letGo: false, later: to === 'someday' || to === 'learn', learn: to === 'learn', order: null, plannedFor: to === 'today' ? todayStr() : null };
+function tpMove(id, to) {
+  const e = jrFind(id);
+  if (!e) return;
+  const before = { type: e.type, isTodo: !!e.isTodo, todoCompleted: !!e.todoCompleted, letGo: !!e.letGo, later: !!e.later, learn: !!e.learn, plannedFor: e.plannedFor ?? null, order: e.order ?? null };
+  const set = patch => { patchJournalEntry(jrFind(id) || e, patch); holdEntry(id); renderJournalEntries(); renderJournalTab(); };
+  const name = todoTitle(e.text), short = name.length > 40 ? name.slice(0, 40) + '…' : name;
+  tpMoving = null;
+  set(tpPatchFor(e, to));
+  gaEvent('todo_moved', { to });
+  showUndo(to === 'letgo' ? `Let go of “${short}”` : `Moved “${short}” to ${TP_TABS[to]}`, () => set(before));
 }
 
 // ▶ puts the to-do (or "to-do · step") in the task field, ready for START
@@ -162,29 +309,33 @@ async function setTodoStep(id, line, done) {
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text }); }
   catch (err) { showError('Couldn’t save the step: ' + err.message); }
 }
-let tpAll = false;   // journal hidden: "Show all" opens the rest here, as there is no Journal tab to go to
+let tpAll = false;   // "Show all" opened the rest here (every tab but Today, and Today when the journal is hidden)
 function renderJournalEntries() {
   renderShutdownState();
   const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
   const carried = carryTodos.filter(e => e.isTodo);
-  // Items sent to Later at shutdown wait in the Journal (Open to-dos filter), not beside the clock
-  const later = [...carried, ...today].filter(e => !e.todoCompleted && e.later);
-  const open = [...carried.filter(e => !e.todoCompleted && !e.later), ...today.filter(e => !e.todoCompleted && !e.later)];
-  const done = [...carried, ...today].filter(e => e.todoCompleted && !e.letGo);
-  // Today's to-dos first with no date; older ones under one date line per day, newest day first
-  const all = isQuiet() && tpAll, pool = all ? [...open, ...later] : open;
-  const fresh = pool.filter(e => !tpIsOld(e));
-  const old = pool.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts);
-  const shown = [...fresh, ...old].slice(0, all ? Infinity : TP_TODO_MAX);
-  if ($('journalSection').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
-  $('tpTodoCount').textContent = open.length ? `${open.length} open` : '';
+  const open = tpOpenList('today'), tab = tpTabNow(), list = tpOpenList(tab);
+  const done = [...carried, ...today].filter(e => e.todoCompleted && !e.letGo && tpListOf(e) === tab);
+  // Ranked by hand and today's to-dos first; older ones under one date line per day, newest day first
+  const all = isQuiet() && tpAll, byDay = e => e.order == null && tpIsOld(e);
+  const shown = open.slice(0, all ? Infinity : TP_TODO_MAX);
+  if ($('journalSection').querySelector('.jr-edit') || tpDragging) return;   // don't wipe an edit or a drag in progress
+  $('tpTabs').querySelectorAll('button').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.tp === tab);
+    b.lastElementChild.textContent = tpOpenList(b.dataset.tp).length || '';
+  });
+  $('tpAddTodo').textContent = TP_ADD[tab];
   const row = e => jrRowHtml(e, { compact: true });
   let day = null;
-  $('tpTodos').innerHTML = shown.filter(e => !tpIsOld(e)).map(row).join('') + done.map(row).join('')
-    + shown.filter(tpIsOld).map(e => (e.date !== day ? `<div class="tp-day">${escHtml(jrDayLabel(day = e.date).replace(/^\w+, /, ''))}</div>` : '') + row(e)).join('')
-    + (all ? '' : open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>`
-      : later.length ? `<button class="tp-more" data-more>${later.length} in Later →</button>` : '')
-    + (open.length || done.length ? '' : `<div class="tp-empty">Nothing to do yet.</div>`);
+  if (tab !== 'today') {
+    $('tpTodos').innerHTML = (tpAll ? list : list.slice(0, TP_TODO_MAX)).map(tab === 'ideas' ? tpIdeaHtml : row).join('')
+      + done.map(row).join('')
+      + (!tpAll && list.length > TP_TODO_MAX ? `<button class="tp-more" data-more>Show all ${list.length}</button>` : '')
+      + (list.length || done.length ? '' : `<div class="tp-empty">${TP_EMPTY[tab]}</div>`);
+  } else $('tpTodos').innerHTML = shown.filter(e => !byDay(e)).map(row).join('') + done.map(row).join('')
+    + shown.filter(byDay).map(e => (e.date !== day ? `<div class="tp-day">${escHtml(jrDayLabel(day = e.date).replace(/^\w+, /, ''))}</div>` : '') + row(e)).join('')
+    + (all ? '' : open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>` : '')
+    + (open.length || done.length ? '' : `<div class="tp-empty">${TP_EMPTY.today}</div>`);
   renderTpNow();
   const notes = journalEntries.filter(e => !e.isTodo).length;
   $('journalOpenLink').textContent = notes ? `Open journal · ${notes} note${notes === 1 ? '' : 's'} today →` : 'Open journal →';
@@ -231,10 +382,11 @@ function renderTpNow() {
 
 // Takes an entry off screen; returns what was removed so it can be put back
 function dropJournalEntry(id) {
-  const gone = { j: journalEntries.find(e => e.id === id), a: jrAll?.find(e => e.id === id), c: carryTodos.find(e => e.id === id) };
+  const gone = { j: journalEntries.find(e => e.id === id), a: jrAll?.find(e => e.id === id), c: carryTodos.find(e => e.id === id), i: ideaNotes.find(e => e.id === id) };
   const keep = e => e.id !== id && !e.cancelled;
   journalEntries = journalEntries.filter(keep);
   carryTodos = carryTodos.filter(keep);
+  ideaNotes = ideaNotes.filter(keep);
   if (jrAll) jrAll = jrAll.filter(keep);
   renderJournalEntries(); renderJournalTab();
   return gone;
@@ -245,6 +397,7 @@ function restoreJournalEntry(gone) {
   if (gone.j) journalEntries = [...journalEntries, gone.j].sort(newest);
   if (gone.a && jrAll) jrAll = [...jrAll, gone.a].sort(newest);
   if (gone.c) carryTodos = [...carryTodos, gone.c].sort((a, b) => a.ts - b.ts);
+  if (gone.i) ideaNotes = [...ideaNotes, gone.i];
   renderJournalEntries(); renderJournalTab();
 }
 
@@ -265,13 +418,15 @@ async function removeJournalEntryFromStore(id) {
 }
 
 $('tpTodos').addEventListener('click', e => {
-  if (e.target.closest('[data-more]') && isQuiet()) { tpAll = true; renderJournalEntries(); return; }
+  if (e.target.closest('[data-more]') && (isQuiet() || tpTab !== 'today')) { tpAll = true; renderJournalEntries(); return; }
   if (e.target.closest('[data-more]')) { jrFilter = 'todo'; jrQuery = ''; $('jrSearch').value = ''; showJournalDay(todayStr()); jrGo(1, true); return; }
   const row = e.target.closest('.jr-entry'), id = row?.dataset.id;
   if (id && e.target.closest('[data-fold]')) { tpToggleOpen(id); return; }
   if (id && e.target.closest('[data-go]')) { tpStartOn(id, e.target.closest('.tp-step')?.dataset.line); return; }
   if (id && e.target.closest('[data-addstep]')) { jrStartEdit(row, id, { addStep: true }); return; }
-  if (e.target.closest('.tp-steps')) return;
+  if (id && e.target.closest('[data-mv]')) { tpMoving = tpMoving === id ? null : id; renderJournalEntries(); $('tpTodos').querySelector('.tp-move')?.scrollIntoView({ block: 'nearest' }); return; }
+  if (id && e.target.closest('[data-move]')) { tpMove(id, e.target.closest('[data-move]').dataset.move); return; }
+  if (e.target.closest('.tp-steps, .tp-move, [data-grip]')) return;
   jrEntryClick(e, false);
 });
 $('tpTodos').addEventListener('change', e => {
@@ -284,7 +439,16 @@ $('tpNow').addEventListener('click', e => {
   if (b) { labelInput.value = b.dataset.next; labelInput.focus(); return; }
   jrEntryClick(e, false);
 });
-$('tpAddTodo').addEventListener('click', () => tpWriter.open('todo'));
+$('tpAddTodo').addEventListener('click', () => {
+  tpWriter.open(tpTabNow() === 'ideas' ? 'idea' : 'todo');
+  tpWriter.list = tpTabNow();
+});
+$('tpTabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  tpTab = b.dataset.tp; tpAll = false; tpMoving = null;
+  renderJournalEntries();
+});
 
 async function toggleTodoComplete(id, completed) {
   jrLists().forEach(list => list.forEach(e => { if (e.id === id) e.todoCompleted = completed; }));
@@ -297,11 +461,11 @@ async function toggleTodoComplete(id, completed) {
 async function editJournalEntry(id, text, type, prompt) {
   const tags = parseTags(text);
   const isTodo = type === 'todo';
-  const patch = { text, tags, type, isTodo, ...(prompt !== undefined ? { prompt: prompt?.q || null, promptCat: prompt?.c || null } : {}) };
+  const patch = { text, tags, type, isTodo, ...(prompt !== undefined ? { prompt: prompt?.q || null, promptCat: prompt?.c || null } : {}),
+    ...(type === 'idea' ? { letGo: false } : {}),
+    ...((jrFind(id)?.isTodo ? 'todo' : jrFind(id)?.type) !== type ? { order: null } : {}) };   // editing an idea that was let go brings it back
   jrLists().forEach(list => list.forEach(e => { if (e.id === id) Object.assign(e, patch); }));
-  const e = jrFind(id);   // an older note turned into a to-do joins the carried-over list
-  if (e && isTodo && !e.todoCompleted && e.date < todayStr() && !carryTodos.some(c => c.id === id))
-    carryTodos = [...carryTodos, e].sort((a, b) => a.ts - b.ts);
+  holdEntry(id);
   renderJournalEntries(); renderJournalTab();
   if (!uid || !db) return;
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), patch); }
@@ -398,7 +562,8 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
   const kind = `<span class="jr-kind">${jrIcon(e.isTodo ? 'todo' : e.type)}${escHtml(label)}</span>`;
   const meta = !compact ? `${kind}<span>${when}</span>`
-    : e.isTodo ? (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
+    : e.isTodo ? (!done && !e.later && e.order != null && tpIsOld(e) ? `<span>${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')   // ranked by hand: off its date line, so it says its day
+      + (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
     : `${kind}<span>${when}</span>`;
   const check = `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`;
   const left = e.isTodo ? check : `<span class="jr-bar"></span>`;
@@ -420,7 +585,7 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   }
   const panelTodo = compact && e.isTodo;
   return `${open}
-    ${left}
+    ${panelTodo && !done ? TP_GRIP : ''}${left}
     <div class="jr-body">
       ${e.prompt ? `<div class="jr-prompt">${escHtml(e.prompt)}</div>` : ''}
       <div class="jr-text${done ? ' done' : ''}">${jrRichText(panelTodo ? todoName(e.text) : e.text, q)}</div>
