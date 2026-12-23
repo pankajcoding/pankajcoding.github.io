@@ -569,6 +569,7 @@ async function loadAllSessions() {
 
 async function renderStats() {
   if (!uid || !db) return;
+  renderFoodStats();
   try {
     renderStatsFromSessions(await loadAllSessions());
   } catch (err) { showError('Stats: ' + err.message); }

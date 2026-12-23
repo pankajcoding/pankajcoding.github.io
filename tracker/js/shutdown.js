@@ -128,6 +128,7 @@ function renderShutdownSheet() {
         ${diff != null && avg > 0 ? `<div><b>${diff >= 0 ? '+' : '−'}${fmtHM(Math.abs(diff))}</b><span>vs your ${monthChartModel.length}-day average</span></div>` : ''}</div></div>
       ${moved.length ? `<div class="sd-card"><div class="refl-label">Moved forward</div><div class="sd-moved">
         ${moved.map(([t, src]) => `<div><span>${escHtml(t.replace(/\s+/g, ' '))}</span><em>${src}</em></div>`).join('')}</div></div>` : ''}
+      <div class="sd-card">${fdBlock(todayStr(), 'shutdown')}</div>
       <div class="refl-label">${prompt} · optional</div>
       <input type="text" class="reflection-note" data-f="line" maxlength="200" placeholder="One line" value="${escHtml(s.line)}" />
       <div class="refl-actions">${back}<button class="btn btn-primary" data-sd="next" style="flex:1">NEXT</button></div>`;

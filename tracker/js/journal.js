@@ -449,9 +449,10 @@ function renderJrDay() {
   for (let off = end + 6; off >= end; off--) {
     const date = jrDateAt(off), d = new Date(date + 'T12:00:00');
     strip += `<button class="jr-ds${off === sel ? ' on' : ''}" data-date="${date}" aria-label="${jrDayLabel(date)}"${off === sel ? ' aria-current="date"' : ''}>
-      <small>${'SMTWTFS'[d.getDay()]}</small><b>${d.getDate()}</b><i class="${has.has(date) ? 'has' : ''}"></i></button>`;
+      <small>${'SMTWTFS'[d.getDay()]}</small><b>${d.getDate()}</b><i class="${has.has(date) ? 'has' : ''}"></i><span class="fd-dots">${fdDots(date)}</span></button>`;
   }
   $('jrStrip').innerHTML = strip;
+  $('jrFood').innerHTML = fdBlock(jrSel, 'journal');
   const full = new Date(jrSel + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   $('jrDayTitle').textContent = sel <= 1 ? `${jrDayLabel(jrSel)} · ${full}` : jrDayLabel(jrSel);
 

@@ -94,7 +94,7 @@ function sendSettingsSnapshot() {
   localStorage.setItem(KEY, today);
   const p = themePrefs;
   gaEvent('settings_snapshot', { theme: resolvedThemeId(), follow_system: !!p.follow, gradient: !!p.gradient, accent: p.accent || 'solid',
-    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none', typewriter: p.typewriter === true,
+    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none', typewriter: p.typewriter === true, food_place: fdPlace,
     focus_full_screen: !!fmPrefs.fullScreen, focus_auto: !!fmPrefs.autoEnter });
 }
 

@@ -46,12 +46,8 @@
 <body>
 <div class="app">
 
-  <div class="header">
-    <div class="header-dot" id="statusDot"></div>
-    <h1>deep work tracker</h1>
-    <button class="theme-toggle" id="themeToggle" title="Theme" aria-label="Choose theme" aria-haspopup="dialog">🎨</button>
-    <span class="auth-status" id="authStatus">connecting…</span>
-  </div>
+  <!-- Only shown in the installed app, as the empty strip that drags the window -->
+  <div class="header"></div>
 
   <div class="banner" id="errorBanner"></div>
 
@@ -87,6 +83,16 @@
       </svg>
       BREAK
     </button>
+    <button class="fd-tab" id="fdTab" aria-expanded="false"></button>
+    <button class="theme-toggle" id="themeToggle" title="Settings" aria-label="Settings and theme" aria-haspopup="dialog">
+      <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c1 0 1.5-.7 1.5-1.4 0-1-.8-1.2-.8-2 0-.7.6-1.2 1.4-1.2h1.6c1.4 0 2.5-1 2.5-2.4C14.2 4 11.4 1.8 8 1.8z"/>
+        <g fill="currentColor" stroke="none"><circle cx="4.7" cy="8.2" r="1"/><circle cx="6.2" cy="5.1" r="1"/><circle cx="9.7" cy="4.7" r="1"/></g>
+      </svg>
+      <span class="header-dot" id="statusDot"></span>
+    </button>
+    <!-- Today's food marks; js/food.js moves them to the place picked in Settings -->
+    <div class="fd" id="fdClock" data-where="clock"></div>
   </div>
 
   <!-- TIMER PANEL -->
@@ -306,7 +312,7 @@
   <div class="theme-sheet-backdrop" id="themeSheet" hidden>
     <div class="theme-sheet" role="dialog" aria-modal="true" aria-labelledby="themeSheetTitle">
       <div class="theme-sheet-head">
-        <span class="theme-sheet-title" id="themeSheetTitle">Theme</span>
+        <span class="theme-sheet-title" id="themeSheetTitle">Settings</span>
         <button class="theme-sheet-close" id="themeSheetClose" aria-label="Close">×</button>
       </div>
       <div class="theme-group-label">Dark</div>
@@ -331,6 +337,8 @@
       <div class="theme-acc-opts face-faces" id="faceOpts" role="group" aria-label="Watch face"></div>
       <div class="theme-group-label">Watch colour · the ring and digits, any theme</div>
       <div class="theme-acc-opts face-colours" id="faceColourOpts" role="group" aria-label="Watch colour"></div>
+      <div class="theme-group-label" style="margin-top:18px">Meal marks · synced to your account</div>
+      <div class="theme-acc-opts face-faces" id="foodPlaceOpts" role="group" aria-label="Where the meal marks sit"></div>
       <div class="theme-group-label" style="margin-top:18px">Focus mode · synced to your account</div>
       <label class="theme-follow">
         <span>Hide numbers<small>While a session runs in focus mode, show only the ring and the line at the top.</small></span>
@@ -344,6 +352,7 @@
         <span>Full screen<small>Focus mode also hides the browser's tabs and bar. Off: it stays inside this tab, so other tabs are a click away.</small></span>
         <input type="checkbox" id="fmFull">
       </label>
+      <div class="theme-account"><span>Signed in as</span><span class="auth-status" id="authStatus">connecting…</span></div>
     </div>
   </div>
 
@@ -391,6 +400,14 @@
         <p class="st-a" id="stTasksA"></p>
         <div class="st-rows" id="stTasksList"></div>
       </section>
+      <section class="st-card st-wide" id="stFood" hidden>
+        <h3 class="st-q">Are you eating better?</h3>
+        <p class="st-a" id="stFoodA"></p>
+        <div class="st-jcols">
+          <div><div class="st-sub">Healthy share of the meals you marked, last 12 weeks</div><div class="cc" id="stFoodWeeks"></div></div>
+          <div id="stFoodWhyWrap"><div class="st-sub">Why meals slipped, last 4 weeks (the 4 before)</div><div class="st-rows" id="stFoodWhy"></div></div>
+        </div>
+      </section>
       <section class="st-card st-wide" id="stJournal">
         <h3 class="st-q">What did you capture?</h3>
         <p class="st-a" id="stJournalA"></p>
@@ -426,6 +443,7 @@
           <span class="jr-daycount" id="jrDayCount"></span>
         </div>
         <div class="jr-strip" id="jrStrip"></div>
+        <div id="jrFood"></div>
         <button class="jr-carry" id="jrCarry" hidden></button>
         <div class="jr-composer wr wr-rest" id="jrComposer">
           <textarea class="wr-text" id="jrText" maxlength="5000" rows="1" placeholder="Write a note, idea or to-do…" aria-label="New journal entry"></textarea>
@@ -915,6 +933,12 @@
   </div>
 </div>
 
+  <!-- FOOD STATS -->
+  <dialog class="fc-dlg" id="foodDlg" aria-label="Food stats">
+    <button class="theme-sheet-close fc-x" data-food-close aria-label="Close">×</button>
+    <div id="foodCard"></div>
+  </dialog>
+
   <script type="module" src="js/firebase.js"></script>
   <script defer src="js/core.js"></script>
   <script defer src="js/sessions.js"></script>
@@ -926,6 +950,7 @@
   <script defer src="js/settings.js"></script>
   <script defer src="js/focus.js"></script>
   <script defer src="js/breaks.js"></script>
+  <script defer src="js/food.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

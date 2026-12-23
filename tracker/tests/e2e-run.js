@@ -24,7 +24,7 @@
   const reload = () => { sessionStorage.setItem(LOG, JSON.stringify(log)); setTimeout(() => location.reload(), 50); };
 
   const steps = [
-    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); sessionStorage.removeItem('e2e_errors'); reload(); },
+    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); localStorage.removeItem('dwt_food_place'); sessionStorage.removeItem('e2e_errors'); reload(); },
 
     async () => {   // a finished session is recorded before the reflection, and stays when the tab closes with it open
       click('STOPWATCH'); setLabel('stopwatch'); click('START'); await sleep(200);
@@ -88,6 +88,29 @@
       const now = Date.now();
       localStorage.setItem('dwt_crash_recovery', JSON.stringify({ startedAt: now - 40 * 60000, endedAt: now - 10 * 60000, mode: 'pomodoro', pomoDuration: 1800, label: 'old build', elapsed: 1800, ts: now, sid: 'old-build', extra: null }));
       reload();
+    },
+    async () => {   // food marks: a tap saves its own meal only, answers and the place come back after a reload
+      const F = s => document.querySelector('#fdClock ' + s), food = () => __fs.all()['users/e2e/meta/food'];
+      const today = new Date().toLocaleDateString('en-CA');
+      check('food marks start in the menu bar, not filled', $('fdClock').dataset.place === 'menu' && document.querySelectorAll('#fdTab .fd-0').length === 3);
+      $('fdTab').click(); F('[data-i="0"]').click(); await sleep(100);
+      check('one tap saves a healthy breakfast', food().days[today].breakfast.v === 1 && !food().days[today].lunch);
+      const { doc, setDoc } = firebaseSdk;   // another device marks dinner and picks a place
+      await setDoc(doc({}, 'users', 'e2e', 'meta', 'food'), { days: { [today]: { dinner: { v: 1, why: null, how: null } } }, place: 'side' }, { merge: true }); await sleep(100);
+      check('another device’s mark and place show up here', F('[data-i="2"] .fd-1') && $('fdClock').dataset.place === 'side' && food().days[today].breakfast.v === 1);
+      F('[data-i="1"]').click(); F('[data-i="1"]').click(); F('[data-own]').click(); F('.fd-own input').value = 'pizza <b>'; F('.fd-own [type=submit]').click(); F('[data-w="No time"]').click(); await sleep(100);
+      const m = food().days[today].lunch;
+      check('✕ keeps a typed answer and the cause', m.v === 2 && m.why === 'Pizza <b>' && m.how === 'No time' && !F('.fd-n b'), m);
+      $('themeToggle').click(); document.querySelector('[data-place-pick="todo"]').click(); $('themeSheetClose').click(); await sleep(100);
+      check('the place picked in Settings is saved', food().place === 'todo' && $('fdClock').dataset.place === 'todo');
+      reload();
+    },
+    async () => {
+      const F = s => document.querySelector('#fdClock ' + s);
+      check('food marks and place are back after a reload', $('fdClock').dataset.place === 'todo' && F('[data-i="0"] .fd-1') && F('[data-i="1"] .fd-2') && F('[data-i="2"] .fd-1'));
+      F('[data-i="1"]').click(); await sleep(100);
+      const m = __fs.all()['users/e2e/meta/food'].days[new Date().toLocaleDateString('en-CA')].lunch;
+      check('clearing a mark clears its reasons', m.v === 0 && !m.why && !m.how, m);
     },
     async () => {
       await sleep(400);

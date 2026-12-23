@@ -57,7 +57,10 @@
   const orderBy = (f, dir = 'asc') => ({ f, dir });
 
   const put = (r, data, merge) => { docs[r.path] = enc(merge && docs[r.path] ? { ...dec(docs[r.path]), ...data } : data); save(); notify(); };
-  const setDoc = async (r, data, opts) => put(r, data, opts?.merge);
+  // As in Firestore, setDoc with merge goes into nested maps; updateDoc replaces them
+  const isMap = v => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Timestamp);
+  const deep = (a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([k, v]) => [k, isMap(v) && isMap(a[k]) ? deep(a[k], v) : v])) });
+  const setDoc = async (r, data, opts) => put(r, opts?.merge && docs[r.path] ? deep(dec(docs[r.path]), data) : data);
   const updateDoc = async (r, data) => {
     if (!(r.path in docs)) throw Object.assign(new Error('No document to update: ' + r.path), { code: 'not-found' });
     put(r, data, true);

@@ -21,6 +21,7 @@ This file lists every feature in one line, with the file and the names to search
 | `js/settings.js` | Theme picker: themes, watch face and colour, gradient, writing paper, settings snapshot |
 | `js/focus.js` | Picture-in-picture, focus mode, reflection modal |
 | `js/breaks.js` | Break suggestions, countdown, Break tab, library editor, reflection buttons |
+| `js/food.js` | Food marks: the three meals, reasons after ✕, where they sit, stats pop-up, Stats card |
 | `js/app.js` | Tabs, milestone toast, close guard, PWA install, **Boot** (runs last) |
 | `sw.js` | Service worker: network-first, offline fallback. List new files in `SHELL` and bump `CACHE` |
 | `vendor/crepe.*` | Prebuilt Milkdown Crepe editor. Don't edit; rebuild with `vendor/build-crepe.sh` |
@@ -31,17 +32,27 @@ This file lists every feature in one line, with the file and the names to search
 ## Tests
 
 - `node --test tracker/tests/*.test.mjs` — the session record: one record per session, saved before the reflection, under 5 min discarded, parked = void, offline, two devices, stale tabs, old backups, errors shown.
-- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. 24 checks, about a minute.
+- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. Also the food marks: saving, a second device, reload. 31 checks, about a minute and a half.
 
 ## Data (Firestore, `users/{uid}/…`)
 
 - `sessions/{sid}` — one record per session, created at START (see the header of `js/sessions.js`). Live: `state` running/paused, `elapsedBefore`, `runStartedAt`, `lastSeen`. Finished: `state: 'done'`, `endedAt`, `duration` (secs), plus `date` (start day), `label`, `type` (pomodoro/stopwatch), `pomoDuration`, and optional `voided`, `parkReason`, `done`, `focusRating`, `distractions[]`, `brainDump`, `nextUp`. **Finished = has `endedAt`**; every list and chart filters with `isFinished`.
 - `journal/{id}` — `text`, `type`, `date`, `timestamp`, `tags[]`, `isTodo`, `todoCompleted`, optional `sessionId`, `startedAt`/`endedAt`, `prompt`/`promptCat`, shutdown fields (`plannedFor`, `later`, `letGo`, `carryCount`, `nextAction`).
 - `meta/prefs` — `theme` (theme prefs), `focus` (focus mode options), `shutdown` (`at`). `meta/shutdowns` — `days: { [date]: { closedAt, reopenedAt, deepSecs, line, decisions, plans } }`.
+- `meta/food` — `days: { [date]: { breakfast|lunch|dinner: { v: 0 not filled / 1 healthy / 2 off, why, how } } }`, `plans: { [meal]: text }`, `place` (where the marks sit). Followed live; a tap writes only its own meal.
 - `break_library/{id}`, `break_log/{id}`.
 - Security rules: each user reads and writes only their own `users/{uid}/…` documents (set in the Firebase console, not in this repo).
 - Offline: Firestore's persistent cache (shared by tabs) keeps every write on disk and syncs later.
 - Old, unused: `meta/activeTimer` (live sync before Dec 2026) and `pomodoro`/`stopwatch` journal entries from old builds (hidden by `isNoteEntry`).
+
+## Food marks — `js/food.js`
+
+- Three marks a day (breakfast, lunch, dinner): a tap goes yellow (not filled) → green ✓ → soft red ✕ → yellow. Hidden while a session runs and in focus mode (`fdHtml`, `fdSetMeal`).
+- After ✕, two optional questions, "What was it?" then "Why?", each with + Other (your last three stay as choices) and Skip (`FD_ASK`, `fdAnswer`, `fdOwn`).
+- Where they sit, picked in Settings and synced: Menu bar (default: three dots that open a card), Beside clock, Side panel, Top strip, Under START, Like to-dos (`FD_PLACES`, `FD_PUT`, `fdSetPlace`).
+- Also in the Journal (dots under each day, the chosen day's meals can be fixed) and in shutdown step 1.
+- Stats pop-up from the "% last 7 days" button: Week (last 7 days, today last, a plan for the hardest meal, 12-week line) and Month (a ring per day) (`fdRenderCard`, `fdWeekHtml`, `fdMonthHtml`). Unfilled meals never count.
+- Stats tab card "Are you eating better?", hidden until something is marked (`renderFoodStats`).
 
 ## Timer — `js/timer.js`, `js/sessions.js`
 

@@ -352,8 +352,10 @@ async function initFirebase(cfg) {
         subscribeLive();
         pullThemePrefs();
         pullFocusPrefs();
+        loadFood();
       } else {
         uid = null;
+        unloadFood();
         statusDot.style.background = 'var(--muted)';
         authStatus.textContent = 'signed out';
         loginOverlay.style.display = 'flex';
