@@ -26,6 +26,30 @@ window.addEventListener('beforeunload', e => {
   }
 });
 
+// ─── Shortcut guide ───────────────────────────────────────────────────────────
+// I opens and closes it; not while typing, with a writing box open, over another sheet, or signed out.
+// Captured on the window, so no page shortcut fires behind the open guide (Esc still closes it: that's the browser's own)
+const keysDlg = $('keysDlg');
+keysDlg.querySelectorAll('[data-mod]').forEach(k => { k.textContent = JR_MOD; });
+window.addEventListener('keydown', e => {
+  const isI = e.key.toLowerCase() === 'i' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing;
+  if (keysDlg.open) {
+    e.stopPropagation();
+    if (isI && !e.repeat) { e.preventDefault(); keysDlg.close(); }
+    return;
+  }
+  if (!isI || e.repeat || !uid) return;
+  const a = document.activeElement;
+  if (a && (['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) || a.isContentEditable)) return;
+  if (!$('themeSheet').hidden || !$('plSheet').hidden || jrEditRoot.classList.contains('open')
+    || document.querySelector('dialog[open], .wr.open, .tw-sheet:not([hidden]), [class*="overlay"].show')) return;
+  e.preventDefault();
+  keysDlg.showModal();
+}, true);
+$('keysClose').addEventListener('click', () => keysDlg.close());
+keysDlg.addEventListener('click', e => { if (e.target === keysDlg) keysDlg.close(); });   // the backdrop
+$('keysOpen').addEventListener('click', () => { closeThemeSheet(); keysDlg.showModal(); });
+
 // ─── PWA ──────────────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/tracker/sw.js', { scope: '/tracker/' })

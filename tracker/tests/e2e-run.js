@@ -54,6 +54,17 @@
       check('STOP opens the Park sheet', $('parkOverlay').classList.contains('show'));
       $('parkSaveBtn').click(); await sleep(500);
       check('under 5 min leaves no record and keeps the task name', rec('short park').length === 0 && $('labelInput').value === 'short park');
+      const press = (k, el = document.activeElement || document.body) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      const goTab = t => document.querySelector(`.tab[data-tab="${t}"]`).click();
+      setLabel('keys'); goTab('stats'); press('s'); goTab('timer'); $('labelInput').focus(); press('s'); $('labelInput').blur(); press(' ');
+      check('S does nothing on another tab or while typing, Space nothing when idle', timerState === 'idle');
+      btn('20m').focus(); press('s'); await sleep(200);
+      check('S starts the timer, also right after a button was used', state() === 'focus' && rec('keys')[0]?.state === 'running', state());
+      document.activeElement.blur(); press(' '); check('Space pauses', timerState === 'paused');
+      btn('RESUME').focus(); press(' '); check('Space on a button is left to the button', timerState === 'paused');
+      document.activeElement.blur(); press('s'); check('S does not restart a paused session', timerState === 'paused' && rec('keys').length === 1);
+      press(' '); check('Space resumes', timerState === 'running');
+      click('STOP'); await sleep(400); $('parkSaveBtn').click(); await sleep(500);
       setLabel('long park'); click('START'); await sleep(200); await pass(10); click('STOP'); await sleep(400);
       document.querySelector('.park-chip[data-r="external"]').click(); $('parkNext').value = 'next step'; $('parkSaveBtn').click(); await sleep(600);
       const p = rec('long park')[0];
@@ -117,6 +128,15 @@
       pick('appFontOpts', 'Technical');
       $('themeSheetClose').click(); await sleep(100);
       check('the place picked in Settings is saved', food().place === 'todo' && $('fdClock').dataset.place === 'todo');
+      const key = (k, el = document.body, o = {}) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+      document.activeElement.blur();
+      key('i'); check('I opens the shortcut guide', keysDlg.open);
+      key('z'); key('n'); check('other shortcuts wait while the guide is open', keysDlg.open && !document.body.classList.contains('focus-mode') && !document.querySelector('.wr.open'));
+      key('i'); check('I closes it again', !keysDlg.open);
+      labelInput.focus(); key('i', labelInput); labelInput.blur(); key('i', document.body, { metaKey: true });
+      openShutdown(); key('i'); closeShutdownSheet();
+      check('I does nothing while typing, with ⌘, or over a sheet', !keysDlg.open);
+      $('themeToggle').click(); $('keysOpen').click(); check('Settings opens the guide too', keysDlg.open && $('themeSheet').hidden); $('keysClose').click();
       reload();
     },
     async () => {

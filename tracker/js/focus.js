@@ -135,18 +135,21 @@ labelInput.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing && fmOn() && timerState === 'idle') { e.preventDefault(); labelInput.blur(); startTimer(); }
 });
 
-// Z enters or leaves · Esc leaves · Space pauses or resumes · N parks a thought (see the writing box's key handler)
+// Z enters or leaves · Esc leaves · N parks a thought (see the writing box's key handler)
+// S starts the timer and Space pauses or resumes it, in focus mode and on the Timer tab
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const inFocus = fmOn();
   if (e.key === 'Escape') { if (inFocus) fmSet(false); return; }
   const a = document.activeElement;
-  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.tagName === 'BUTTON' || a.isContentEditable)) return;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)) return;
   if (!$('themeSheet').hidden || !$('plSheet').hidden || jrEditRoot.classList.contains('open')) return;
   if ([reflectionOverlay, $('sdOverlay'), breakSuggestionOverlay, breakCountdownOverlay].some(o => o?.classList.contains('show'))) return;
   const k = e.key.toLowerCase();
   if (k === 'z' && !e.repeat) { e.preventDefault(); fmSet(!inFocus); }
-  else if (e.key === ' ' && inFocus && timerState !== 'idle') { e.preventDefault(); if (!e.repeat) fmTogglePause(); }
+  if (e.defaultPrevented || !inFocus && !$('panel-timer').classList.contains('active') || document.querySelector('dialog[open], .wr.open, .tw-sheet:not([hidden])')) return;
+  if (k === 's' && !e.repeat && timerState === 'idle' && !sdIsClosed()) { e.preventDefault(); startTimer(); }
+  else if (k === ' ' && timerState !== 'idle' && a?.tagName !== 'BUTTON') { e.preventDefault(); if (!e.repeat) fmTogglePause(); }   // on a button, Space presses it
 });
 
 // Options: Hide numbers, Enter focus mode on START

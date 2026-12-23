@@ -366,6 +366,7 @@
         <span>Full screen<small>Focus mode also hides the browser's tabs and bar. Off: it stays inside this tab, so other tabs are a click away.</small></span>
         <input type="checkbox" id="fmFull">
       </label>
+      <button class="keys-open" id="keysOpen">Keyboard shortcuts<kbd>I</kbd></button>
       <div class="theme-account"><span>Signed in as</span><span class="auth-status" id="authStatus">connecting…</span><button class="quiet-btn" id="quietBtn" aria-label="Quiet mode"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13.5C3 7 8 3.5 16.5 3.5c0 8.5-3.5 13.5-10 12-1-.3-1.7-1-2-2zM3.5 17.5C5 13.5 7.5 11 11.5 8.5"/></svg></button></div>
     </div>
   </div>
@@ -948,6 +949,36 @@
 </div>
 
   <!-- FOOD STATS -->
+  <!-- SHORTCUT GUIDE (I); list only keys that work, and keep it in step when one changes -->
+  <dialog class="keys-dlg" id="keysDlg" aria-labelledby="keysTitle">
+    <div class="theme-sheet-head"><span class="theme-sheet-title" id="keysTitle">Keyboard shortcuts</span><button class="theme-sheet-close" id="keysClose" aria-label="Close">×</button></div>
+    <div class="keys-cols">
+      <section><h3>Main</h3><dl>
+        <div><dt>Start the timer</dt><dd><kbd>S</kbd></dd></div>
+        <div><dt>Pause or resume</dt><dd><kbd>Space</kbd></dd></div>
+        <div><dt>Write a note, idea or to-do</dt><dd><kbd>N</kbd></dd></div>
+        <div><dt>Write in full screen</dt><dd><kbd>F</kbd></dd></div>
+        <div><dt>Focus mode on or off</dt><dd><kbd>Z</kbd></dd></div>
+        <div><dt>This guide</dt><dd><kbd>I</kbd></dd></div>
+      </dl></section>
+      <section><h3>In focus mode</h3><dl>
+        <div><dt>Start, from the task field</dt><dd><kbd>Enter</kbd></dd></div>
+        <div><dt>Park a thought</dt><dd><kbd>N</kbd></dd></div>
+        <div><dt>Leave focus mode</dt><dd><kbd>Esc</kbd></dd></div>
+      </dl></section>
+      <section><h3>While writing</h3><dl>
+        <div><dt>Save</dt><dd><kbd data-mod></kbd><kbd>Enter</kbd></dd></div>
+        <div><dt>Next type (Note, To-do, Idea…)</dt><dd><kbd>Tab</kbd></dd></div>
+        <div><dt>Headings, lists and more</dt><dd><kbd>/</kbd></dd></div>
+        <div><dt>Bold</dt><dd><kbd data-mod></kbd><kbd>B</kbd></dd></div>
+        <div><dt>Italic</dt><dd><kbd data-mod></kbd><kbd>I</kbd></dd></div>
+        <div><dt>Close, your text is kept</dt><dd><kbd>Esc</kbd></dd></div>
+      </dl></section>
+      <section><h3>To-do lists</h3><dl>
+        <div><dt>Move a row, with its grip selected</dt><dd><kbd>↑</kbd><kbd>↓</kbd></dd></div>
+      </dl></section>
+    </div>
+  </dialog>
   <dialog class="fc-dlg" id="foodDlg" aria-label="Food stats">
     <button class="theme-sheet-close fc-x" data-food-close aria-label="Close">×</button>
     <div id="foodCard"></div>

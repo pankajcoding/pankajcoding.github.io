@@ -60,6 +60,7 @@ This file lists every feature in one line, with the file and the names to search
 
 - Layout by window width (`app.css`, `.timer-main`, `.timer-day`): one column on phones; two from 800px (to-dos left; clock, Today and last 30 days right), wider from 1200px; from 1600px a larger clock, text and controls (`--big`: 1, 1.1 from 2000px), up to 1694px wide.
 - Pomodoro (15–50 min pills, 25 default) or Stopwatch; the idle clock shows the chosen length.
+- S starts the timer and Space pauses or resumes it, on the Timer tab and in focus mode; not while typing, over a sheet, or once the day is closed (key handler in `js/focus.js`).
 - START creates the session record; PAUSE / RESUME update it; a heartbeat every 30 s while running (`syncSession`).
 - Stopwatch: STOP under 5 min (Park sheet), FINISH from 5 min (saves, then reflection). `MIN_SESSION_SECS` = 5 min; shorter is discarded.
 - Pomodoro reaching its end: chime, notification if the tab isn't in front, gold flash, confetti, reflection (`autoCompletePomodoro`). Only one device claims it (`finishSession(…, claim)`); a hidden tab waits 3 s.
@@ -124,6 +125,10 @@ This file lists every feature in one line, with the file and the names to search
 ## Breaks — `js/breaks.js`
 
 - Suggestion sheet after a session: 6 activities scored by time of day, session length and recency; START BREAK → countdown (opens the activity's link). Break tab: suggestions, recent breaks, Break Impact (focus after each break type, from 3 breaks), library editor.
+
+## Shortcut guide — `js/app.js`
+
+- I opens and closes a list of every keyboard shortcut (`keysDlg`, `#keysOpen`); also a row at the bottom of Settings on devices with a mouse. Quiet while typing, with a writing box open, or over another sheet. The list is plain markup in `index.html`: change it whenever a shortcut changes.
 
 ## Theme and look — `js/settings.js`
 
