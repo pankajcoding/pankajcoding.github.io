@@ -100,7 +100,7 @@ function closeShutdownSheet() { $('sdOverlay').classList.remove('show'); sdFlow 
 const sdKept = () => [...sdFlow.items, ...sdFlow.review].filter(x => x.choice === 'tomorrow' || x.choice === 'later');
 const sdTomorrowItems = () => [...sdFlow.items, ...sdFlow.review].filter(x => x.choice === 'tomorrow');
 const sdChoice = (x, i, list) => `<div class="sd-card sd-item${x.choice === 'letgo' ? ' letgo' : ''}${!x.choice ? ' undecided' : ''}" data-list="${list}" data-i="${i}">
-    <div class="sd-item-top">${x.e.isTodo ? '' : `<i class="tp-idea">${jrIcon('idea')}</i>`}<span>${escHtml(x.e.text.replace(/\s+/g, ' '))}</span>
+    <div class="sd-item-top">${x.e.isTodo ? '' : `<i class="tp-idea">${jrIcon('idea')}</i>`}<span>${escHtml(unAngle(x.e.text).replace(/\s+/g, ' '))}</span>
       ${(x.e.carryCount || 0) >= 3 ? `<span class="sd-tag">moved ${x.e.carryCount}×</span>` : ''}
       ${x.e.date < todayStr() ? `<span class="sd-tag">${escHtml(jrDayLabel(x.e.date).replace(/^\w+, /, ''))}</span>` : ''}</div>
     <div class="sd-seg">${[['tomorrow', 'Tomorrow'], list === 'review' ? ['keep', 'Keep'] : ['later', 'Someday'], ['letgo', 'Let go']].map(([v, l]) =>
@@ -158,7 +158,7 @@ function renderShutdownSheet() {
         const on = s.mind.includes(x);
         return `<div class="sd-card sd-item${on ? ' sd-sel' : ''}" data-k="${kept.indexOf(x)}">
           <label class="sd-pick"><input type="checkbox" data-f="mind" ${on ? 'checked' : ''} ${!on && s.mind.length >= 3 ? 'disabled' : ''} />
-            <span style="flex:1">${escHtml(x.e.text.replace(/\s+/g, ' '))}</span><span class="sd-tag">${x.choice === 'tomorrow' ? 'Tomorrow' : 'Someday'}</span></label>
+            <span style="flex:1">${escHtml(unAngle(x.e.text).replace(/\s+/g, ' '))}</span><span class="sd-tag">${x.choice === 'tomorrow' ? 'Tomorrow' : 'Someday'}</span></label>
           ${on ? `<input type="text" class="reflection-note" data-f="plan" maxlength="200" style="margin-bottom:0"
             placeholder="When [time or cue], I'll [first concrete step]" value="${escHtml(x.plan)}" />
             <div class="sd-hint">One step, not a list of options.</div>` : ''}
@@ -170,7 +170,7 @@ function renderShutdownSheet() {
     const later = sdKept().length - tom.length, gone = [...s.items, ...s.review].filter(x => x.choice === 'letgo').length;
     html = `${steps}<div class="refl-title" id="sdTitle">Tomorrow</div>
       <div class="refl-sub">These carry over. ${later} for Someday · ${gone} let go</div>
-      ${tom.map(x => `<div class="sd-card" style="font-size:13.5px">${escHtml(x.e.text.replace(/\s+/g, ' '))}
+      ${tom.map(x => `<div class="sd-card" style="font-size:13.5px">${escHtml(unAngle(x.e.text).replace(/\s+/g, ' '))}
         ${s.mind.includes(x) && x.plan ? `<div class="sd-hint">→ ${escHtml(x.plan)}</div>` : ''}</div>`).join('')
         || '<div class="sd-hint" style="margin-bottom:12px">Nothing carries over. A clear day.</div>'}
       <div class="refl-label">Anything to add for tomorrow?</div>

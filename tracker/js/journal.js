@@ -103,8 +103,10 @@ function todoName(text) {
 }
 // The panel folds steps only under a name; a to-do that is all checklist shows as written
 const tpSteps = e => todoName(e.text) === e.text ? [] : todoSteps(e.text);
+// The rich editor saves a pasted link as <https://…>: the brackets are never shown
+const unAngle = s => (s || '').replace(/<(https?:\/\/[^\s<>]+)>/g, '$1');
 // Words without Markdown, for the task field
-const mdPlain = s => (s || '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\s*([-*•]|\d+[.)]|#{1,6}|>)\s+/, '').replace(/^\[[ xX]\]\s+/, '').replace(/[*_`]/g, '').trim();
+const mdPlain = s => unAngle(s).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\s*([-*•]|\d+[.)]|#{1,6}|>)\s+/, '').replace(/^\[[ xX]\]\s+/, '').replace(/[*_`]/g, '').trim();
 const todoTitle = text => mdPlain((todoName(text) || '').split('\n').find(l => l.trim()) || '');
 
 // Which to-dos have their steps opened in the panel (kept on this device)
@@ -528,11 +530,11 @@ function jrRichText(text, q) {
     return hl(p);
   }).join('');
   const inline = s => {
-    const linkRe = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"]/g;
+    const linkRe = /<(https?:\/\/[^\s<>]+)>|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"]/g;
     let out = '', last = 0, m;
     while ((m = linkRe.exec(s))) {
-      const url = m[2] || m[0];
-      const label = m[1] || url.replace(/^https?:\/\/(www\.)?/, '');
+      const url = m[1] || m[3] || m[0];
+      const label = m[2] || url.replace(/^https?:\/\/(www\.)?/, '');
       out += fmt(s.slice(last, m.index)) + `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">${hl(label)}</a>`;
       last = linkRe.lastIndex;
     }

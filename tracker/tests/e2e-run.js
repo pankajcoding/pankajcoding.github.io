@@ -166,6 +166,10 @@
       $('tpAddTodo').click(); await sleep(300); tpWriter.rich = null; tpWriter.ta.value = 'new learn'; tpWriter.save(); await sleep(200);
       check('Add saves to Learn', names2().length === 2 && Object.values(__fs.all()).some(v => v.text === 'new learn' && v.learn === true));
       await move('read', 'today'); check('moving out of Learn clears it', E('read').learn === false && E('read').later === false); await move2('read', 'letgo');
+      await put('apply', 0, { type: 'todo', isTodo: true, text: 'Apply\n- [ ] <https://example.com/a_b/25698>' }); await loadJournalEntries(); tab('today');
+      const link = row('apply').querySelector('.tp-step-t');
+      check('a pasted link shows without < >', link.textContent === 'example.com/a_b/25698' && link.querySelector('a')?.href === 'https://example.com/a_b/25698', link.innerHTML);
+      await firebaseSdk.deleteDoc(doc({}, 'users', 'e2e', 'journal', 'apply')); await loadJournalEntries();
       openShutdown(); sdFlow.step = 1; renderShutdownSheet();
       const cards = l => [...document.querySelectorAll(`#sdBody [data-list=${l}] .sd-item-top span:first-of-type`)].map(x => x.textContent);
       check('shutdown asks only about Today; the weekly look has the longest-waiting first', !cards('items').includes('old later') && cards('review').join() === 'old idea,old later,new someday,new learn', [cards('items'), cards('review')]);

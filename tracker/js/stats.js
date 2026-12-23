@@ -247,7 +247,7 @@ const stPlural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const stClock = h => new Date(2000, 0, 1, h % 24).toLocaleTimeString('en-US', { hour: 'numeric' });
 const stShort = h => h % 24 === 0 ? '12a' : h < 12 ? h + 'a' : h === 12 ? '12p' : (h - 12) + 'p';
 // Markdown off, one line, for quoting an entry
-const stPlain = t => (t || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+const stPlain = t => unAngle(t).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/^\s*(#{1,3}\s|[-*]\s(\[[ x]\]\s)?|\d+\.\s|>\s?)/gm, '').replace(/\*\*|\*|~~|`/g, '').replace(/\s+/g, ' ').trim();
 const stDayAt = (to, back) => { const d = new Date(to + 'T12:00:00'); d.setDate(d.getDate() - back); return dateStr(d); };
 

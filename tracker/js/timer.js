@@ -89,12 +89,12 @@ document.addEventListener('pointerdown', e => {
   [tpWriter, jrWriter].forEach(w => { if (!w.root.contains(e.target)) w.close(); });
 });
 
-// Phones: the panel sits right under the start button; wide screens: beside the clock
+// Phones: the panel sits right under the start button; wide screens: left of the clock
 (() => {
   const mq = window.matchMedia('(min-width: 800px)');
   const place = () => {
     const sec = $('journalSection');
-    if (mq.matches) $('panel-timer').appendChild(sec);
+    if (mq.matches) $('panel-timer').prepend(sec);
     else $('btnRow').after(sec);
     tpWriter.close();
   };
