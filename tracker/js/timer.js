@@ -718,7 +718,7 @@ function parkNote(park, label, secs) {
     const head = [`Parked ${label ? `“${label}”` : 'a session'}`, mins ? `${mins} min` : '', PARK_REASONS[park.reason] || ''].filter(Boolean).join(' · ');
     saveJournalEntry({ text: [head, ...lines].join('\n'), type: 'post' });
   }
-  showToast('⏸', 'Parked', lines.length ? 'Your note is in the Journal' : null);
+  showToast('⏸', 'Parked', lines.length ? 'Your note is saved' : null);
 }
 
 document.querySelectorAll('.park-chip').forEach(chip => chip.addEventListener('click', () => {

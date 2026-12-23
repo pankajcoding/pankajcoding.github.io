@@ -99,7 +99,7 @@ const sdChoice = (x, i, list) => `<div class="sd-card sd-item${x.choice === 'let
       ${x.e.date < todayStr() ? `<span class="sd-tag">${escHtml(jrDayLabel(x.e.date).replace(/^\w+, /, ''))}</span>` : ''}</div>
     <div class="sd-seg">${[['tomorrow', 'Tomorrow'], ['later', 'Later'], ['letgo', 'Let go']].map(([v, l]) =>
       `<button data-v="${v}" class="${x.choice === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-    ${x.choice === 'letgo' ? '<div class="sd-hint">Let go. It stays in the Journal; untick it there to bring it back.</div>' : ''}
+    ${x.choice === 'letgo' ? `<div class="sd-hint">Let go.${isQuiet() ? '' : ' It stays in the Journal; untick it there to bring it back.'}</div>` : ''}
   </div>`;
 
 function renderShutdownSheet() {

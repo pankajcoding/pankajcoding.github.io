@@ -229,7 +229,24 @@ function renderThemePicker() {
 
 function openThemeSheet() { renderThemePicker(); $('themeSheet').hidden = false; $('themeSheetClose').focus(); }
 function closeThemeSheet() { $('themeSheet').hidden = true; themeToggle.focus(); }
-themeToggle.addEventListener('click', openThemeSheet);
+// Hides the journal on this device: its tab, links and quoted entries. Writing box, to-dos and food stay, and
+// everything still saves. Nothing on screen says so; holding the palette icon for 2 seconds brings it back.
+function setQuiet(on) {
+  document.documentElement.toggleAttribute('data-quiet', on);
+  if (on) localStorage.setItem('dwt_quiet', '1'); else localStorage.removeItem('dwt_quiet');
+  if (on && $('panel-journal').classList.contains('active')) document.querySelector('.tab[data-tab="timer"]').click();
+  tpAll = false;
+  renderJournalEntries();
+}
+$('quietBtn').addEventListener('click', () => { closeThemeSheet(); setQuiet(true); });
+let quietHold = 0, quietHeld = false;
+themeToggle.addEventListener('pointerdown', () => {
+  quietHeld = false;
+  if (isQuiet()) quietHold = setTimeout(() => { quietHeld = true; setQuiet(false); }, 2000);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(k => themeToggle.addEventListener(k, () => clearTimeout(quietHold)));
+themeToggle.addEventListener('contextmenu', e => { if (isQuiet() || quietHeld) e.preventDefault(); });   // a long press on phones
+themeToggle.addEventListener('click', () => { if (quietHeld) quietHeld = false; else openThemeSheet(); });
 $('themeSheetClose').addEventListener('click', closeThemeSheet);
 $('themeSheet').addEventListener('click', e => { if (e.target.id === 'themeSheet') closeThemeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('themeSheet').hidden) closeThemeSheet(); });

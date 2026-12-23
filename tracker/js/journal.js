@@ -162,6 +162,7 @@ async function setTodoStep(id, line, done) {
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text }); }
   catch (err) { showError('Couldn’t save the step: ' + err.message); }
 }
+let tpAll = false;   // journal hidden: "Show all" opens the rest here, as there is no Journal tab to go to
 function renderJournalEntries() {
   renderShutdownState();
   const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
@@ -171,16 +172,17 @@ function renderJournalEntries() {
   const open = [...carried.filter(e => !e.todoCompleted && !e.later), ...today.filter(e => !e.todoCompleted && !e.later)];
   const done = [...carried, ...today].filter(e => e.todoCompleted && !e.letGo);
   // Today's to-dos first with no date; older ones under one date line per day, newest day first
-  const fresh = open.filter(e => !tpIsOld(e));
-  const old = open.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts);
-  const shown = [...fresh, ...old].slice(0, TP_TODO_MAX);
+  const all = isQuiet() && tpAll, pool = all ? [...open, ...later] : open;
+  const fresh = pool.filter(e => !tpIsOld(e));
+  const old = pool.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts);
+  const shown = [...fresh, ...old].slice(0, all ? Infinity : TP_TODO_MAX);
   if ($('journalSection').querySelector('.jr-edit')) return;   // don't wipe an edit in progress
   $('tpTodoCount').textContent = open.length ? `${open.length} open` : '';
   const row = e => jrRowHtml(e, { compact: true });
   let day = null;
   $('tpTodos').innerHTML = shown.filter(e => !tpIsOld(e)).map(row).join('') + done.map(row).join('')
     + shown.filter(tpIsOld).map(e => (e.date !== day ? `<div class="tp-day">${escHtml(jrDayLabel(day = e.date).replace(/^\w+, /, ''))}</div>` : '') + row(e)).join('')
-    + (open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>`
+    + (all ? '' : open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>`
       : later.length ? `<button class="tp-more" data-more>${later.length} in Later →</button>` : '')
     + (open.length || done.length ? '' : `<div class="tp-empty">Nothing to do yet.</div>`);
   renderTpNow();
@@ -210,12 +212,12 @@ function renderTpNow() {
     const mins = Math.floor(currentElapsed() / 60);
     const end = timerMode === 'pomodoro' && timerState === 'running' ? ` – ${jrClock(Date.now() + (pomodoroDuration - currentElapsed()) * 1000)}` : '';
     // the intention saved from the label at start would only repeat the title
-    const notes = journalEntries.filter(e => !e.isTodo && (e.ts || 0) >= start - 5000 && !(e.type === 'pre' && e.text === label))
+    const notes = isQuiet() ? [] : journalEntries.filter(e => !e.isTodo && (e.ts || 0) >= start - 5000 && !(e.type === 'pre' && e.text === label))
       .sort((a, b) => a.ts - b.ts);
     el.className = 'tp-now';
     el.innerHTML = `<div class="tp-now-top"><span class="tp-now-title">${icon} ${escHtml(label)}</span>
       <span class="tp-now-meta" id="tpNowMeta">${jrClock(start)}${end} · ${timerState === 'paused' ? 'paused' : `${mins} min in`}</span></div>
-      ${notes.length ? notes.map(e => jrRowHtml(e, { compact: true })).join('') : `<div class="tp-now-sub">Notes you write now show up here.</div>`}`;
+      ${notes.length ? notes.map(e => jrRowHtml(e, { compact: true })).join('') : isQuiet() ? '' : `<div class="tp-now-sub">Notes you write now show up here.</div>`}`;
     el.hidden = false;
     return;
   }
@@ -263,6 +265,7 @@ async function removeJournalEntryFromStore(id) {
 }
 
 $('tpTodos').addEventListener('click', e => {
+  if (e.target.closest('[data-more]') && isQuiet()) { tpAll = true; renderJournalEntries(); return; }
   if (e.target.closest('[data-more]')) { jrFilter = 'todo'; jrQuery = ''; $('jrSearch').value = ''; showJournalDay(todayStr()); jrGo(1, true); return; }
   const row = e.target.closest('.jr-entry'), id = row?.dataset.id;
   if (id && e.target.closest('[data-fold]')) { tpToggleOpen(id); return; }
@@ -624,6 +627,7 @@ function jrOpenDay(date, flashId = null) {
 
 // Opens the Journal tab on a given day (Timer screen link, revisit card)
 function showJournalDay(date) {
+  if (isQuiet()) return;
   jrSel = date;
   document.querySelector('.tab[data-tab="journal"]').click();
   jrGo(0, true);

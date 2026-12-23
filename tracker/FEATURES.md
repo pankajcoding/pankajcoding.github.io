@@ -33,7 +33,7 @@ This file lists every feature in one line, with the file and the names to search
 ## Tests
 
 - `node --test tracker/tests/*.test.mjs` — the session record: one record per session, saved before the reflection, under 5 min discarded, parked = void, offline, two devices, stale tabs, old backups, errors shown.
-- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. Also the food marks: saving, a second device, reload, turning the month. 33 checks, about a minute and a half.
+- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. Also the food marks: saving, a second device, reload, turning the month. 39 checks, including hiding the journal, about a minute and a half.
 
 ## Data (Firestore, `users/{uid}/…`)
 
@@ -104,6 +104,8 @@ This file lists every feature in one line, with the file and the names to search
 - Panel beside the clock, top to bottom: writing box, Review card, Now card (running session and notes since it started; "Next up" when idle), To-do list, Open journal, SHUT DOWN THE DAY. Design: board U option A in `skills/tracker-journal-design`.
 - Panel to-dos: today's first with no date, older ones under one date line per day, newest first (`tpIsOld`, `.tp-day`); 2 lines each, a click opens all of it to edit; ▶ on hover puts the to-do in the task field, hidden while a session runs, and the to-do being worked on says "now" (`tpStartOn`, `.tp-go`, `.jr-entry.now`); tick, edit, delete.
 - Steps inside a to-do: checklist lines under its name (`- [ ] step`, one level of nesting; also inside a quote, `> - [ ] step`), added with "Add a step" in the writing box or edit box (to-dos only; `addTask` in `makeRich`, `wrAddStep`), Enter continues a step. In the panel: a thin bar and the next two open steps, the arrow opens every step and "+ Add a step" (remembered in `dwt_tp_open`); tick a step in place, ▶ on a step fills "to-do · step"; ticking the last step ticks the to-do, with Undo, which also unticks that step (`todoSteps`, `tpStepsHtml`, `setTodoStep`). Stored in the text, so the to-do moves as one at shutdown.
+
+- Hide the journal, on this device only (`dwt_quiet`, `data-quiet`, `setQuiet`, `isQuiet`): the unlabelled leaf at the bottom of Settings, after the email, hides the tab, Open journal, the Review card, notes in the Now card and the Stats journal card. Writing box, to-dos and food stay, and everything still saves. Holding the palette icon for 2 seconds brings it back. Hides it from view only; it isn't a lock.
 
 ## Shutdown ritual — `js/shutdown.js`
 

@@ -922,6 +922,12 @@
   .theme-sheet-title { font-family: var(--f-head); font-weight: 700; font-size: 16px; color: var(--text); }
   .theme-sheet-close { background: none; border: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 2px 6px; }
   .theme-sheet-close:hover { color: var(--text); }
+  /* Journal hidden on this device (setQuiet). The icon that hides it has no label, and goes too. */
+  .theme-account { align-items: center; } .theme-account .auth-status { margin-left: auto; }
+  .quiet-btn { flex: none; width: 36px; height: 36px; margin: -8px -8px -8px -4px; display: grid; place-items: center; background: none; border: none; border-radius: 9px; color: var(--muted); cursor: pointer; }
+  .quiet-btn:hover { color: var(--text); } .quiet-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .theme-toggle { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  [data-quiet] :is(.tab[data-tab=journal], #panel-journal, #journalOpenLink, #revisitCard, #stJournal, .quiet-btn) { display: none !important; }
   .theme-group-label {
     font-family: var(--f-head); font-size: 10px; font-weight: 700; letter-spacing: 1.3px;
     text-transform: uppercase; color: var(--muted); margin: 14px 0 8px;

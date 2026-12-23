@@ -28,6 +28,7 @@ const CX = 130, CY = 130;
 
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
+const isQuiet = () => document.documentElement.hasAttribute('data-quiet');   // the journal is hidden on this device
 
 // ─── Theme registry ──────────────────────────────────────────────────────────
 // Each theme is a set of CSS variables plus ring colours and (optionally) its own fonts.

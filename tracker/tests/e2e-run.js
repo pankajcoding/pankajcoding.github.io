@@ -24,7 +24,7 @@
   const reload = () => { sessionStorage.setItem(LOG, JSON.stringify(log)); setTimeout(() => location.reload(), 50); };
 
   const steps = [
-    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); localStorage.removeItem('dwt_food_place'); sessionStorage.removeItem('e2e_errors'); reload(); },
+    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); localStorage.removeItem('dwt_food_place'); localStorage.removeItem('dwt_quiet'); sessionStorage.removeItem('e2e_errors'); reload(); },
 
     async () => {   // a finished session is recorded before the reflection, and stays when the tab closes with it open
       click('STOPWATCH'); setLabel('stopwatch'); click('START'); await sleep(200);
@@ -120,6 +120,22 @@
       document.querySelector('[data-back="-1"]').click(); await lands(0);
       check('and forward again to this month', title() === fdMonthName(0) && document.querySelector('[data-back="-1"]').disabled, title());
       $('foodDlg').close();
+      // The journal can be hidden: nothing shows or opens it, the writing box and to-dos stay, a long hold brings it back
+      const seen = s => !!document.querySelector(s)?.getClientRects().length;
+      $('themeToggle').click(); $('quietBtn').click();
+      showJournalDay(lastMonth);
+      check('hiding the journal removes its tab and link', !seen('.tab[data-tab=journal]') && !seen('#journalOpenLink') && !seen('#panel-journal'));
+      check('the writing box, to-dos and food stay', seen('#tpWriter') && seen('#tpTodoBlock') && seen('#fdClock'));
+      $('themeToggle').click(); check('Settings says nothing about it', !seen('#quietBtn') && !$('themeSheet').hidden); $('themeSheetClose').click();
+      reload();
+    },
+    async () => {
+      const seen = s => !!document.querySelector(s)?.getClientRects().length, hold = async ms => {
+        $('themeToggle').dispatchEvent(new PointerEvent('pointerdown')); await sleep(ms);
+        $('themeToggle').dispatchEvent(new PointerEvent('pointerup')); $('themeToggle').click(); };
+      check('it is still hidden after a reload', !seen('.tab[data-tab=journal]'));
+      await hold(300); check('a short press just opens Settings', !$('themeSheet').hidden && !seen('.tab[data-tab=journal]')); $('themeSheetClose').click();
+      await hold(2300); check('a 2-second hold brings the journal back', $('themeSheet').hidden && seen('.tab[data-tab=journal]') && seen('#journalOpenLink'));
     },
     async () => {
       await sleep(400);

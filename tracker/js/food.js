@@ -280,6 +280,7 @@ $('foodDlg').addEventListener('click', e => {
   const v = e.target.closest('[data-view]'), g = e.target.closest('[data-back]'), d = e.target.closest('[data-day]');
   if (v) { fdView = v.dataset.view; fdBack = 0; fdRenderCard(); $('foodCard').querySelector(`[data-view="${fdView}"]`).focus(); }
   else if (g) { if (flipPad.turn(-g.dataset.back)) return; fdBack += +g.dataset.back; fdRenderCard(); ($('foodCard').querySelector(`[data-back="${g.dataset.back}"]:not(:disabled)`) || $('foodCard').querySelector('[data-back]:not(:disabled)'))?.focus(); }
+  else if (d && isQuiet()) $('foodCard').querySelector('.fw-top p').textContent = d.title;   // no Journal to open: say the day's meals here
   else if (d) { $('foodDlg').close(); fdOpenMenu(false); showJournalDay(d.dataset.day); }
 });
 $('foodDlg').addEventListener('change', e => {
