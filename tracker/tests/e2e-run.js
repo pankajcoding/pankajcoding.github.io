@@ -1,8 +1,10 @@
 // Click-through test of the real tracker page on the fake backend. Open tests/e2e.html#run (after node tracker/tests/make-e2e.mjs).
 // Each step uses the screen as a person would (buttons, the Park sheet, the reflection, reloads standing in for a closed tab).
+// #run=10-11 runs only those steps (in a fresh browser profile), so parts can run side by side.
 // Steps that reload carry on after the reload (the step number is kept in sessionStorage). Results: window.__e2e and the box top-left.
 (() => {
-  if (location.hash !== '#run') return;
+  const range = location.hash.match(/^#run(?:=(\d+)-(\d+))?$/);   // #run=10-11 runs only those steps, on an empty account
+  if (!range) return;
   const STEP = 'e2e_step', LOG = 'e2e_log';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const $ = id => document.getElementById(id);
@@ -255,6 +257,109 @@
       check('Today total = sum of the sessions', shown === want, [shown, want]);
       check('no script errors on any page load', errors.length === 0, errors);
     },
+    async () => {   // days, repeats and meetings: tomorrow at 11:30
+      const { doc, setDoc, deleteDoc, Timestamp } = firebaseSdk, J = 'users/e2e/journal/';
+      const goTo = (days, h, m) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); __shift(d - Date.now()); };
+      Object.keys(__fs.all()).filter(k => k.startsWith(J)).forEach(k => deleteDoc(doc({}, ...k.split('/'))));
+      goTo(1, 11, 30); subscribeToday(); await sleep(300);
+      const today = todayStr(), all = () => Object.entries(__fs.all()).filter(([k]) => k.startsWith(J)).map(([k, v]) => ({ id: k.slice(J.length), ...v }));
+      const named = n => all().filter(e => e.text === n), one = (n, open = true) => named(n).find(e => e.todoCompleted === !open);
+      const rows = () => [...document.querySelectorAll('#tpTodos .jr-entry:not(.tp-up)')].map(r => r.querySelector('.jr-text').textContent);
+      const ups = () => [...document.querySelectorAll('#tpTodos .tp-up')].map(r => r.textContent.replace(/[×\s]+/g, ' ').trim());
+      const rowOf = n => [...document.querySelectorAll('#tpTodos .jr-entry')].find(r => r.querySelector('.jr-text').textContent === n);
+      const box = $('tpWriter'), put = (sel, v) => { const i = box.querySelector(sel); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); };
+      const write = async (text, type, set) => {
+        document.querySelector('#tpTabs [data-tp=today]').click(); $('tpAddTodo').click(); await sleep(100);
+        if (type !== 'todo') box.querySelector(`.jr-type[data-type=${type}]`).click(); else box.querySelector('.wr-when-btn').click();
+        set(); if (tpWriter.rich) tpWriter.rich.get = () => text; tpWriter.ta.value = text; await tpWriter.save(); await sleep(150);
+      };
+      const tap = sel => box.querySelector('.wh ' + sel).click();
+      const act = (n, sel) => { const r = () => [...document.querySelectorAll('#tpTodos .jr-entry:has([data-mv])')].find(x => x.querySelector('.jr-text').textContent === n); r().querySelector('[data-mv]').click(); r().querySelector(sel).click(); };
+
+      await write('plain', 'todo', () => { });
+      check('a to-do left on Today has no day or time saved', one('plain').date === today && !('at' in one('plain')), one('plain'));
+      await write('passport', 'todo', () => { tap('[data-mode=day]'); put('[data-f=date]', whAdd(today, 12)); });
+      check('a to-do for a later day is not in Today, and waits under Coming up', !rows().includes('passport') && document.querySelector('.tp-upfold').textContent === '1 coming up', rows());
+      check('the Today count leaves it out', document.querySelector('#tpTabs [data-tp=today] span').textContent === '1');
+      await write('plants', 'todo', () => { tap('[data-mode=repeat]'); tap('[data-kind=every]'); });
+      check('alternate days: shows today, with its repeat', rows().includes('plants') && rowOf('plants').querySelector('.jr-meta').textContent === 'Every 2 days');
+      rowOf('plants').querySelector('.journal-entry-check').click(); await sleep(150);
+      check('ticking it makes the next one, 2 days on', named('plants').length === 2 && one('plants').date === whAdd(today, 2) && one('plants', false).date === today, named('plants').map(e => [e.id, e.date]));
+      document.querySelector('.tp-upfold').click(); check('Coming up lists it before the passport', ups().length === 2 && /plants/.test(ups()[0]), ups());
+      $('undoBtn').click(); await sleep(150); check('Undo takes the next one back', named('plants').length === 1 && !one('plants', false) && ups().length === 1, named('plants'));
+      rowOf('plants').querySelector('.journal-entry-check').click(); await sleep(150);
+      act('plants', '[data-skip]'); await sleep(100); check('an upcoming one can be skipped too', one('plants')?.date === whAdd(today, 4), one('plants')?.date);
+      act('passport', '[data-move=today]'); await sleep(100); check('Move to Today brings an upcoming one here', rows().includes('passport') && one('passport').date === today);
+      act('passport', '[data-when]'); await sleep(100);
+      const dlg = $('whDlg'); check('When… opens for a to-do that exists', dlg.open && dlg.querySelector('[data-mode=today]').getAttribute('aria-pressed') === 'true');
+      dlg.querySelector('[data-mode=repeat]').click(); dlg.querySelector('[data-set="1,2,3,4,5"]').click(); const at = dlg.querySelector('[data-f=at]'); at.value = '15:00'; at.dispatchEvent(new Event('change', { bubbles: true }));
+      dlg.querySelector('.btn-primary').click(); await sleep(150);
+      check('…and saves Mon–Fri at 3 PM', !dlg.open && whMeta(one('passport')) === '3 PM · Mon–Fri' && one('passport').date === whFirst({ kind: 'days', days: [1, 2, 3, 4, 5] }, today), one('passport'));
+      act('passport', '[data-move=someday]'); await sleep(100); check('moved to Someday it loses its day and repeat', one('passport').later && !one('passport').repeat && !one('passport').at && one('passport').date === today);
+
+      await setDoc(doc({}, 'users', 'e2e', 'journal', 'gym'), { text: 'gym', type: 'todo', isTodo: true, todoCompleted: false, tags: [], date: whAdd(today, -3), timestamp: Timestamp.fromMillis(Date.now() - 3 * 864e5), repeat: { kind: 'every', n: 1 }, repId: 'g', repN: 0 });
+      await loadJournalEntries(); check('a repeat missed for 3 days is there once, with today’s', rows().filter(r => r === 'gym').length === 1 && !document.querySelector('.tp-day'), rows());
+      openShutdown(); sdFlow.step = 1; renderShutdownSheet();
+      const items = sdFlow.items.map(x => x.e.text); check('shutdown asks about it, not about what is coming up', items.includes('gym') && !items.includes('plants'), items);
+      sdFlow.items.forEach(x => { x.choice = x.e.text === 'gym' ? 'letgo' : 'tomorrow'; }); renderShutdownSheet();
+      check('Let go of a repeat says it skips one', /Skips this one\. Next: Tomorrow/.test($('sdBody').textContent));
+      await sdClose(); await sleep(150); check('…and it comes back on its next day', one('gym').date === whAdd(today, 1) && !one('gym').letGo); sdReopen();
+
+      await write('Standup', 'meeting', () => { tap('[data-mode=repeat]'); tap('[data-set="0,1,2,3,4,5,6"]'); put('[data-f=at]', '12:00'); put('[data-f=until]', '12:30'); });
+      const strip = () => $('tpMeets').hidden ? '' : $('tpMeets').textContent;
+      check('a meeting is in the strip, not among the to-dos or in the journal', /12–12:30 PM.*Standup.*in 30 min/.test(strip()) && !rows().includes('Standup') && !named('Standup').length, strip());
+      await write('Review', 'meeting', () => { put('[data-f=at]', '09:30'); put('[data-f=until]', '10:00'); });
+      check('meetings are in time order and a past one is faded', strip().indexOf('Review') < strip().indexOf('Standup') && document.querySelector('#tpMeets .mt.past')?.textContent.includes('Review'));
+      click('POMODORO'); click('50m'); check('a Pomodoro that would run into it says so', /Standup at 12 PM, in 30 min/.test($('mtLine').textContent) && !$('mtLine').hidden, $('mtLine').textContent);
+      $('mtLine').querySelector('button').click(); check('…and offers one that fits', pomodoroDuration === 25 * 60 && $('mtLine').hidden, pomodoroDuration);
+      click('START'); await sleep(100); check('no line during the session', $('mtLine').hidden); for (let i = 0; i < 24; i++) { __shift(60000); await sleep(20); } renderMeetLine(); check('nothing until the last 5 minutes', $('mtLine').hidden);
+      __shift(120000); renderMeetLine(); check('then one line', /Standup in \d min/.test($('mtLine').textContent) && !$('mtLine').hidden, $('mtLine').textContent);
+      await sleep(700); skipReflection(); closeBreak(); await sleep(300); if (timerState !== 'idle') resetTimer();
+      document.querySelector('#tpMeets [data-mt]:last-child .mt-row').click(); document.querySelector('[data-mact=skip]').click(); await sleep(50);
+      if (!tpUpOpen) document.querySelector('.tp-upfold').click();
+      check('Skip today moves it to Coming up, tomorrow', !strip().includes('Standup') && ups().some(u => /Standup.*Tomorrow/.test(u)), ups());
+      $('undoBtn').click(); await sleep(50); check('Undo puts it back', strip().includes('Standup'));
+      reload();
+    },
+    async () => {
+      await sleep(300);
+      check('meetings and repeats are still there after a reload', $('tpMeets').textContent.includes('Standup') && upTodos.some(e => e.text === 'gym'), $('tpMeets').textContent);
+      $('panel-journal') && document.querySelector('.tab[data-tab=journal]').click(); await sleep(300);
+      check('the journal leaves later days out', jrAll && jrAll.every(e => e.date <= todayStr()));
+      document.querySelector('.tab[data-tab=timer]').click();
+      const day = todayStr(); __shift(864e5); subscribeToday(); await sleep(300);
+      check('the next day the repeat is in Today by itself', todayStr() !== day && tpOpenList('today').some(e => e.text === 'gym') && !upTodos.some(e => e.text === 'gym'));
+      check('yesterday’s one-time meeting is gone, the repeating one is on', !$('tpMeets').textContent.includes('Review') && $('tpMeets').textContent.includes('Standup'));
+      check('still no script errors', errors.length === 0, errors);
+      reload();
+    },
+    async () => {   // the phone widget: a copy of today at phone/{code}, ticks and new to-dos back through its inbox
+      const code = 'test-code-'.padEnd(40, 'x'), path = `phone/${code}`, J = () => __fs.all(), copy = () => JSON.parse(J()[path].json), wait = () => sleep(500);
+      const add = (id, f) => setDoc(doc({}, 'users', 'e2e', 'journal', id), { text: id, type: 'todo', isTodo: true, todoCompleted: false, tags: [], date: todayStr(), timestamp: Timestamp.fromMillis(Date.now()), ...f });
+      const op = (id, f) => setDoc(doc({}, 'phone', code, 'inbox', id), { at: Date.now(), ...f });
+      check('no copy for the phone until it is turned on', !Object.keys(J()).some(k => k.startsWith('phone/')));
+      $('phoneCode').value = 'short'; $('phoneBtn').click(); await wait(); check('a wrong code is refused', !J()['users/e2e/meta/phone']);
+      $('phoneCode').value = code; $('phoneBtn').click(); await wait(); phSend(); await wait();
+      check('the code turns it on and today is copied', copy().day === todayStr() && copy().goal === 12600 && $('phoneBtn').textContent === 'Turn off', J()[path]);
+      await add('ph1', { text: 'Read [the brief](https://secret.example/x)\n- [ ] a step' }); await add('ph2', { text: 'https://secret.example/y' }); await add('ph3', { date: whAdd(todayStr(), 1) }); await add('ph4', { later: true }); await wait();
+      const names = () => copy().todos.map(t => t.name);
+      check('names only: no links, steps, later days or other lists', names().includes('Read the brief') && names().includes('A link') && !names().includes('ph3') && !names().includes('ph4') && !J()[path].json.includes('secret') && !J()[path].json.includes('a step') && copy().tomorrow >= 1, copy());
+      await op('o1', { do: 'done', id: 'ph1' }); await wait(); await wait();
+      check('a tick on the phone ticks it here and leaves the copy', J()['users/e2e/journal/ph1'].todoCompleted === true && !names().includes('Read the brief') && !J()[`${path}/inbox/o1`]);
+      await op('o2', { do: 'open', id: 'ph1' }); await wait(); await wait(); check('unticking brings it back', J()['users/e2e/journal/ph1'].todoCompleted === false && names().includes('Read the brief'));
+      await op('o3', { do: 'add', text: ' From the <b>phone</b> ' }); await wait(); await wait();
+      check('a to-do added on the phone is in Today, under its own id', J()['users/e2e/journal/o3']?.text === 'From the <b>phone</b>' && copy().todos.some(t => t.id === 'o3') && !$('tpTodos').querySelector('b') && tpOpenList('today').some(e => e.id === 'o3'));
+      await setDoc(doc({}, 'users', 'e2e', 'journal', 'note1'), { text: 'a note', type: 'quick', isTodo: false, date: todayStr(), tags: [], timestamp: Timestamp.fromMillis(Date.now()) });
+      await op('o4', { do: 'done', id: 'note1' }); await op('o5', { do: 'done', id: '../x' }); await op('o6', { do: 'wipe', id: 'ph2' }); await op('o7', { do: 'add', text: 5 }); await wait(); await wait();
+      check('anything else in the inbox is dropped', !J()['users/e2e/journal/note1'].todoCompleted && !J()['users/e2e/journal/ph2'].todoCompleted && !Object.keys(J()).some(k => k.includes('/inbox/')));
+      if (timerState !== 'idle') resetTimer();
+      click('POMODORO'); click('25m'); setLabel('widget'); click('START'); await wait(); phSend(); await wait();
+      const run = copy().run; check('the running task and its clock are copied', run?.task === 'widget' && run.total === 1500 && !run.paused && Math.abs(run.since - Date.now()) < 5000, run);
+      const was = J()[path].json; __shift(60000); phSend(); check('nothing is sent while nothing changes', J()[path].json === was);
+      click('PAUSE'); await wait(); phSend(); await wait(); check('a pause too', copy().run.paused && copy().run.since === null && copy().run.secs >= 60, copy().run);
+      $('phoneBtn').click(); await wait(); phSend(); await wait(); check('Turn off deletes the copy', !J()[path] && !J()['users/e2e/meta/phone'] && $('phoneBtn').textContent === 'Connect');
+      check('no script errors with the phone widget', errors.length === 0, errors);
+    },
   ];
 
   const done = () => {
@@ -270,11 +375,11 @@
 
   addEventListener('load', async () => {
     await sleep(700);   // sign-in and the first snapshots
-    let i = +(sessionStorage.getItem(STEP) || 0);
-    while (i < steps.length) {
+    let i = +(sessionStorage.getItem(STEP) || range[1] || 0);
+    while (i < Math.min(steps.length, +(range[2] ?? steps.length) + 1)) {
       sessionStorage.setItem(STEP, i + 1);
       const willReload = steps[i].toString().includes('reload()');
-      try { await steps[i](); } catch (e) { check(`step ${i} threw`, false, e.message); if (willReload) reload(); }
+      try { await steps[i](); } catch (e) { check(`step ${i} threw`, false, `${e.message} ${(e.stack.match(/e2e-run\.js[^)\n]*/) || [''])[0]}`); if (willReload) reload(); }
       if (willReload) { sessionStorage.setItem(LOG, JSON.stringify(log)); return; }
       i++;
     }

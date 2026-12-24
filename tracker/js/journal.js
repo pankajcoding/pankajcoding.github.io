@@ -9,19 +9,22 @@ function parseTags(text) {
 }
 
 // Returns the entry straight away (the Firestore write finishes in the background)
-function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null, list = 'today' }) {
+function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null, list = 'today', when = null }) {
   if (!text) return;
-  const now = Date.now();
+  if (when) date = when.date;
+  const now = date > todayStr() ? whStamp(when) : Date.now();
   const tags = parseTags(text);
   const entry = { text, type, sessionId, date, tags, resolved: false,
     startedAt: startedAt ?? null, endedAt: endedAt ?? null,
-    isTodo, todoCompleted, ...(prompt ? { prompt, promptCat } : {}), ...(list === 'today' ? {} : { later: true, learn: list === 'learn' }) };
+    isTodo, todoCompleted, ...(prompt ? { prompt, promptCat } : {}), ...(list === 'today' ? {} : { later: true, learn: list === 'learn' }),
+    ...(when ? { at: when.at, until: when.until, repeat: when.repeat, ...(when.repeat ? { repId: crypto.randomUUID(), repN: 0 } : {}) } : {}) };
   if (!uid || !db) return;
   gaEvent('journal_entry_saved', { type, todo: isTodo, prompt: !!prompt });
   // Shown straight away; a Firestore entry gets its id (needed to edit or delete it) once the write lands
   const local = { ...entry, id: '', ts: now };
-  if (date === todayStr()) journalEntries.unshift(local);
-  if (jrAll) jrAll.unshift(local);
+  if (date > todayStr()) upTodos.push(local);
+  else if (date === todayStr()) journalEntries.unshift(local);
+  if (jrAll && date <= todayStr()) jrAll.unshift(local);
   renderJournalEntries(); renderJournalTab();
   (async () => {
     try {
@@ -37,6 +40,9 @@ function saveJournalEntry({ text, type, sessionId = null, startedAt = null, ende
   return local;
 }
 
+// A to-do for a later day is dated that day, so it simply turns up in Today when the day comes (at its time, or first thing)
+const whStamp = v => whDay(v.date).setHours(0, v.at ? whMins(v.at) : 0, 0, 0);
+
 function journalFromDoc(d) {
   const data = d.data();
   return { id: d.id, ...data,
@@ -50,6 +56,7 @@ function journalFromDoc(d) {
 async function loadJournalEntries() {
   jrAll = null;
   loadShutdowns();
+  loadMeetings();
   if ($('panel-journal').classList.contains('active')) loadJournalAll();
   const today = todayStr();
   const isCarry = e => e.isTodo && !e.todoCompleted && e.date < today;
@@ -62,7 +69,9 @@ async function loadJournalEntries() {
   } catch (err) { console.error('loadJournalEntries:', err); }
   try {
     const snap = await getDocs(query(col, where('isTodo', '==', true), where('todoCompleted', '==', false)));
-    carryTodos = snap.docs.map(journalFromDoc).filter(isCarry).sort((a, b) => a.ts - b.ts);
+    const open = snap.docs.map(journalFromDoc);
+    carryTodos = open.filter(isCarry).sort((a, b) => a.ts - b.ts);
+    upTodos = open.filter(e => e.date > today);
     renderJournalEntries(); renderJournalTab();
   } catch (err) { console.error('load open to-dos:', err); }
   try {
@@ -83,8 +92,9 @@ function journalNavLabelFor(v) {
 
 // Panel beside the clock: open to-dos (with ones left from earlier days), the current pomodoro, a link to the Journal tab
 const TP_TODO_MAX = 8;
-// A to-do left from an earlier day (one planned for today at shutdown counts as today's)
-const tpIsOld = e => e.date < todayStr() && !(e.plannedFor && e.plannedFor <= todayStr());
+// A to-do left from an earlier day (one planned for today at shutdown,
+// or that repeats, counts as today's)
+const tpIsOld = e => e.date < todayStr() && !e.repeat && !(e.plannedFor && e.plannedFor <= todayStr());
 
 // Steps inside a to-do: the checklist lines of its text ("- [ ] step", "  - [x] step", also inside a quote: "> - [ ] step"); the other lines are its name
 const TODO_STEP_RE = /^(?:>\s?)*(\s*)[-*•]\s+\[([ xX])\]\s+(.*)$/;
@@ -163,7 +173,9 @@ const tpIdeas = () => [...journalEntries, ...ideaNotes.filter(e => !journalEntri
 function tpOpenList(tab) {
   if (tab === 'ideas') return tpIdeas();
   const open = [...carryTodos, ...[...journalEntries].sort((a, b) => a.ts - b.ts)].filter(e => e.isTodo && !e.todoCompleted && tpListOf(e) === tab);
-  if (tab !== 'today') return open.sort((a, b) => tpKey(a) - tpKey(b));
+  return tab === 'today' ? tpTodayOrder(open) : open.sort((a, b) => tpKey(a) - tpKey(b));
+}
+function tpTodayOrder(open) {
   const rest = open.filter(e => e.order == null);
   return [...open.filter(e => e.order != null).sort((a, b) => a.order - b.order), ...rest.filter(e => !tpIsOld(e)),
     ...rest.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts)];
@@ -234,7 +246,8 @@ $('tpTodos').addEventListener('keydown', e => {
 function tpMoveHtml(e) {
   if (!e.id || tpMoving !== e.id) return '';
   const here = tpTabNow();
-  return `<div class="tp-move">${Object.entries(TP_TABS).filter(([k]) => k !== here && !(k === 'ideas' && isQuiet()))
+  const later = e.date > todayStr();   // under Coming up
+  return `<div class="tp-move">${e.isTodo ? `<button data-when>When…</button>${e.repeat ? '<button data-skip>Skip this one</button>' : ''}` : ''}${Object.entries(TP_TABS).filter(([k]) => (k !== here || later) && !(k === 'ideas' && isQuiet()))
     .map(([k, l]) => `<button data-move="${k}">${l}</button>`).join('')}${here === 'today' ? '' : '<button class="q" data-move="letgo">Let go</button>'}</div>`;
 }
 // Closes the menu without redrawing the list, so a click elsewhere still lands
@@ -264,25 +277,92 @@ function tpIdeaHtml(e) {
   </div>`;
 }
 
-// An entry from an earlier day that became an open to-do or an idea joins the list the panel reads it from
+// An entry whose day or kind changed goes to the list the panel reads it from: a later day, today, or left from an earlier one
 function holdEntry(id) {
-  const e = jrFind(id);
-  if (!e || e.date >= todayStr()) return;
+  const e = jrFind(id), today = todayStr();
+  if (!e) return;
+  const has = l => l.some(x => x.id === id), out = l => has(l) ? l.filter(x => x.id !== id) : l;
+  if (e.date > today) {
+    journalEntries = out(journalEntries); carryTodos = out(carryTodos);
+    if (jrAll) jrAll = out(jrAll);
+    if (!has(upTodos)) upTodos = [...upTodos, e];
+    return;
+  }
+  upTodos = out(upTodos);
+  if (jrAll && !has(jrAll)) jrAll = [...jrAll, e].sort((a, b) => b.ts - a.ts);
+  if (e.date === today) {
+    carryTodos = out(carryTodos);
+    if (!has(journalEntries)) journalEntries = [...journalEntries, e].sort((a, b) => b.ts - a.ts);
+    return;
+  }
+  journalEntries = out(journalEntries);
   if (e.isTodo && !e.todoCompleted && !carryTodos.some(c => c.id === id)) carryTodos = [...carryTodos, e].sort((a, b) => a.ts - b.ts);
   if (e.type === 'idea' && !e.isTodo && !ideaNotes.some(c => c.id === id)) ideaNotes = [...ideaNotes, e];
 }
+// No time and no repeat: the other lists are for things without a day
+const WHEN_OFF = { at: null, until: null, repeat: null, repId: null, repN: null };
+const whenOf = e => ({ date: e.date, at: e.at ?? null, until: e.until ?? null, repeat: e.repeat ?? null, repId: e.repId ?? null, repN: e.repN ?? null });
 const tpPatchFor = (e, to) => to === 'letgo' ? (e.isTodo ? { todoCompleted: true, letGo: true } : { letGo: true })
-  : { type: to === 'ideas' ? 'idea' : 'todo', isTodo: to !== 'ideas', todoCompleted: false, letGo: false, later: to === 'someday' || to === 'learn', learn: to === 'learn', order: null, plannedFor: to === 'today' ? todayStr() : null };
+  : { type: to === 'ideas' ? 'idea' : 'todo', isTodo: to !== 'ideas', todoCompleted: false, letGo: false, later: to === 'someday' || to === 'learn', learn: to === 'learn', order: null, plannedFor: to === 'today' ? todayStr() : null,
+    ...(to === 'today' ? {} : WHEN_OFF), ...(e.date > todayStr() ? { date: todayStr() } : {}) };
 function tpMove(id, to) {
   const e = jrFind(id);
   if (!e) return;
-  const before = { type: e.type, isTodo: !!e.isTodo, todoCompleted: !!e.todoCompleted, letGo: !!e.letGo, later: !!e.later, learn: !!e.learn, plannedFor: e.plannedFor ?? null, order: e.order ?? null };
+  const before = { ...whenOf(e), type: e.type, isTodo: !!e.isTodo, todoCompleted: !!e.todoCompleted, letGo: !!e.letGo, later: !!e.later, learn: !!e.learn, plannedFor: e.plannedFor ?? null, order: e.order ?? null };
   const set = patch => { patchJournalEntry(jrFind(id) || e, patch); holdEntry(id); renderJournalEntries(); renderJournalTab(); };
   const name = todoTitle(e.text), short = name.length > 40 ? name.slice(0, 40) + '…' : name;
   tpMoving = null;
   set(tpPatchFor(e, to));
   gaEvent('todo_moved', { to });
   showUndo(to === 'letgo' ? `Let go of “${short}”` : `Moved “${short}” to ${TP_TABS[to]}`, () => set(before));
+}
+
+// When… in the arrow menu: a day, a time, a repeat. It is a dated to-do then, so it leaves Someday or Learn & Free.
+const tpShort = e => { const n = todoTitle(e.text); return n.length > 40 ? n.slice(0, 40) + '…' : n; };
+function tpPatchUndo(id, patch, text) {
+  const e = jrFind(id), before = { ...whenOf(e), later: !!e.later, learn: !!e.learn, plannedFor: e.plannedFor ?? null, order: e.order ?? null };
+  const set = p => { patchJournalEntry(jrFind(id) || e, p); holdEntry(id); renderJournalEntries(); renderJournalTab(); };
+  tpMoving = null;
+  set(patch);
+  showUndo(text, () => set(before));
+}
+function tpWhen(id) {
+  const e = jrFind(id);
+  tpMoveClose();
+  openWhen({ title: tpShort(e), value: whenOf(e), onSave: v => {
+    if (!jrFind(id)) return;
+    tpPatchUndo(id, { ...v, repId: v.repeat ? e.repId || crypto.randomUUID() : null, repN: v.repeat ? e.repN || 0 : null, later: false, learn: false, plannedFor: null, ...(v.date === e.date ? {} : { order: null }) }, `“${tpShort(e)}”: ${whShort(v)}`);
+    gaEvent('todo_when', { repeat: v.repeat?.kind || 'none', time: !!v.at });
+  } });
+}
+// Skips this time of a repeating to-do: the same one, on its next day
+const tpSkipPatch = e => ({ date: whNext(e.repeat, e.date > todayStr() ? e.date : todayStr()), plannedFor: null, order: null });
+function tpSkip(id) {
+  const e = jrFind(id), patch = tpSkipPatch(e);
+  tpPatchUndo(id, patch, `Skipped. Next: ${whDateLabel(patch.date)}`);
+}
+
+// Ticking a repeating to-do makes the next one (whFollow); unticking takes it back. Writes go one after another, so a quick Undo can't be overtaken.
+let _repWrites = Promise.resolve();
+function todoRepeat(e, done) {
+  const ref = id => doc(db, 'users', uid, 'journal', id), later = f => { _repWrites = _repWrites.then(f).catch(err => showError('Couldn’t save the next to-do: ' + err.message)); };
+  if (!done) {
+    const next = jrFind(`${e.repId}-${(e.repN || 0) + 1}`);
+    if (!next || next.todoCompleted) { patchJournalEntry(e, WHEN_OFF); return; }   // the ones after it carry on without this one
+    dropJournalEntry(next.id);
+    if (uid && db) later(() => deleteDoc(ref(next.id)));
+    return;
+  }
+  const { id, ...f } = whFollow(e, todayStr());
+  const next = { ...f, type: 'todo', isTodo: true, todoCompleted: false, tags: e.tags || [], resolved: false, sessionId: null, startedAt: null, endedAt: null };
+  const ts = whStamp(next);
+  upTodos = [...upTodos.filter(x => x.id !== id), { ...next, id, ts }];
+  if (uid && db) later(async () => {
+    const was = await getDoc(ref(id)).catch(() => null);
+    if (was?.exists() && was.data().todoCompleted) { dropJournalEntry(id); return; }   // ticked on another device long ago
+    return void setDoc(ref(id), { ...next, timestamp: Timestamp.fromMillis(ts) }).catch(err => showError('Couldn’t save the next to-do: ' + err.message));
+  });
+  showUndo(`Done. Next: ${whDateLabel(next.date)}`, () => toggleTodoComplete(e.id, false));
 }
 
 // ▶ puts the to-do (or "to-do · step") in the task field, ready for START
@@ -311,9 +391,22 @@ async function setTodoStep(id, line, done) {
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), { text }); }
   catch (err) { showError('Couldn’t save the step: ' + err.message); }
 }
+// Coming up: to-dos and meetings for later days, folded at the end of Today
+let tpUpOpen = false;
+function tpUpHtml() {
+  const list = [...upTodos.filter(e => e.isTodo && !e.todoCompleted).map(e => ({ on: e.date, at: e.at, e })), ...mtUpcoming().map(m => ({ on: m.on, at: m.at, m }))]
+    .sort((a, b) => a.on.localeCompare(b.on) || (a.at || '').localeCompare(b.at || ''));
+  if (!list.length) return '';
+  return `<button class="tp-upfold${tpUpOpen ? ' open' : ''}" data-up aria-expanded="${tpUpOpen}">${TP_CHEV_SVG}${list.length} coming up</button>`
+    + (tpUpOpen ? list.map(x => x.m ? mtUpHtml(x.m) : `<div class="jr-entry tp-up" data-id="${x.e.id || ''}" data-date="${x.e.date}">
+      <div class="jr-body"><div class="jr-text">${jrRichText(todoName(x.e.text))}</div>${whMeta(x.e) ? `<div class="jr-meta">${whMeta(x.e)}</div>` : ''}</div>
+      <em>${whDateLabel(x.e.date)}</em>${tpActsHtml({ ...x.e, text: todoName(x.e.text) })}
+      <button class="journal-entry-del jr-del" aria-label="Delete entry">×</button></div>`).join('') : '');
+}
 let tpAll = false;   // "Show all" opened the rest here (every tab but Today, and Today when the journal is hidden)
 function renderJournalEntries() {
   renderShutdownState();
+  renderMeets();
   const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
   const carried = carryTodos.filter(e => e.isTodo);
   const open = tpOpenList('today'), tab = tpTabNow(), list = tpOpenList(tab);
@@ -337,7 +430,8 @@ function renderJournalEntries() {
   } else $('tpTodos').innerHTML = shown.filter(e => !byDay(e)).map(row).join('') + done.map(row).join('')
     + shown.filter(byDay).map(e => (e.date !== day ? `<div class="tp-day">${escHtml(jrDayLabel(day = e.date).replace(/^\w+, /, ''))}</div>` : '') + row(e)).join('')
     + (all ? '' : open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>` : '')
-    + (open.length || done.length ? '' : `<div class="tp-empty">${TP_EMPTY.today}</div>`);
+    + (open.length || done.length ? '' : `<div class="tp-empty">${TP_EMPTY.today}</div>`)
+    + tpUpHtml();
   renderTpNow();
   const notes = journalEntries.filter(e => !e.isTodo).length;
   $('journalOpenLink').textContent = notes ? `Open journal · ${notes} note${notes === 1 ? '' : 's'} today →` : 'Open journal →';
@@ -384,11 +478,12 @@ function renderTpNow() {
 
 // Takes an entry off screen; returns what was removed so it can be put back
 function dropJournalEntry(id) {
-  const gone = { j: journalEntries.find(e => e.id === id), a: jrAll?.find(e => e.id === id), c: carryTodos.find(e => e.id === id), i: ideaNotes.find(e => e.id === id) };
+  const gone = { j: journalEntries.find(e => e.id === id), a: jrAll?.find(e => e.id === id), c: carryTodos.find(e => e.id === id), i: ideaNotes.find(e => e.id === id), u: upTodos.find(e => e.id === id) };
   const keep = e => e.id !== id && !e.cancelled;
   journalEntries = journalEntries.filter(keep);
   carryTodos = carryTodos.filter(keep);
   ideaNotes = ideaNotes.filter(keep);
+  upTodos = upTodos.filter(keep);
   if (jrAll) jrAll = jrAll.filter(keep);
   renderJournalEntries(); renderJournalTab();
   return gone;
@@ -400,6 +495,7 @@ function restoreJournalEntry(gone) {
   if (gone.a && jrAll) jrAll = [...jrAll, gone.a].sort(newest);
   if (gone.c) carryTodos = [...carryTodos, gone.c].sort((a, b) => a.ts - b.ts);
   if (gone.i) ideaNotes = [...ideaNotes, gone.i];
+  if (gone.u) upTodos = [...upTodos, gone.u];
   renderJournalEntries(); renderJournalTab();
 }
 
@@ -409,7 +505,7 @@ function deleteJournalEntry(id) {
   if (!entry) return;
   const gone = dropJournalEntry(id);
   const words = entry.text.replace(/\s+/g, ' ').trim();
-  showUndo(`Deleted “${words.length > 40 ? words.slice(0, 40) + '…' : words}”`,
+  showUndo(`Deleted “${words.length > 40 ? words.slice(0, 40) + '…' : words}”${entry.isTodo && entry.repeat && !entry.todoCompleted ? ', and its repeats' : ''}`,
     () => restoreJournalEntry(gone),
     () => removeJournalEntryFromStore(id));
 }
@@ -422,7 +518,10 @@ async function removeJournalEntryFromStore(id) {
 $('tpTodos').addEventListener('click', e => {
   if (e.target.closest('[data-more]') && (isQuiet() || tpTab !== 'today')) { tpAll = true; renderJournalEntries(); return; }
   if (e.target.closest('[data-more]')) { jrFilter = 'todo'; jrQuery = ''; $('jrSearch').value = ''; showJournalDay(todayStr()); jrGo(1, true); return; }
+  if (e.target.closest('[data-up]')) { tpUpOpen = !tpUpOpen; renderJournalEntries(); return; }
   const row = e.target.closest('.jr-entry'), id = row?.dataset.id;
+  if (id && e.target.closest('[data-when]')) { tpWhen(id); return; }
+  if (id && e.target.closest('[data-skip]')) { tpSkip(id); return; }
   if (id && e.target.closest('[data-fold]')) { tpToggleOpen(id); return; }
   if (id && e.target.closest('[data-go]')) { tpStartOn(id, e.target.closest('.tp-step')?.dataset.line); return; }
   if (id && e.target.closest('[data-addstep]')) { jrStartEdit(row, id, { addStep: true }); return; }
@@ -454,6 +553,8 @@ $('tpTabs').addEventListener('click', e => {
 
 async function toggleTodoComplete(id, completed) {
   jrLists().forEach(list => list.forEach(e => { if (e.id === id) e.todoCompleted = completed; }));
+  const e = jrFind(id);
+  if (e?.repeat && e.repId) todoRepeat(e, completed);
   renderJournalEntries(); renderJournalTab();
   if (!uid || !db) return;
   try { await updateDoc(doc(db, 'users', uid, 'journal', id), { todoCompleted: completed }); }
@@ -465,6 +566,7 @@ async function editJournalEntry(id, text, type, prompt) {
   const isTodo = type === 'todo';
   const patch = { text, tags, type, isTodo, ...(prompt !== undefined ? { prompt: prompt?.q || null, promptCat: prompt?.c || null } : {}),
     ...(type === 'idea' ? { letGo: false } : {}),
+    ...(!isTodo && jrFind(id)?.date > todayStr() ? { date: todayStr() } : {}),
     ...((jrFind(id)?.isTodo ? 'todo' : jrFind(id)?.type) !== type ? { order: null } : {}) };   // editing an idea that was let go brings it back
   jrLists().forEach(list => list.forEach(e => { if (e.id === id) Object.assign(e, patch); }));
   holdEntry(id);
@@ -478,10 +580,10 @@ async function editJournalEntry(id, text, type, prompt) {
 // Day pane (week strip, writing box, timeline with 🍅 dividers) and List & search pane.
 // Phones swipe between them; wide screens show both side by side (CSS).
 const JR_KIND = { quick: ['Note', 'var(--blue)'], idea: ['Idea', 'var(--c-idea)'], insight: ['Insight', 'var(--c-insight)'], learning: ['Learning', 'var(--c-learn)'], question: ['Question', 'var(--c-question)'],
-  pre: ['Intention', 'var(--green)'], post: ['Reflection', 'var(--yellow)'], win: ['Win', 'var(--c-win)'], gratitude: ['Gratitude', 'var(--c-grat)'], diary: ['Diary', 'var(--c-diary)'], todo: ['To-do', 'var(--c-todo)'] };
+  pre: ['Intention', 'var(--green)'], post: ['Reflection', 'var(--yellow)'], win: ['Win', 'var(--c-win)'], gratitude: ['Gratitude', 'var(--c-grat)'], diary: ['Diary', 'var(--c-diary)'], todo: ['To-do', 'var(--c-todo)'], meeting: ['Meeting', 'var(--c-meet)'] };
 // One icon per type. No bulb: the bulb is the writing box's question button.
 // Note: a page · Idea: a flask (something to try) · Insight: dots joined into a warm spark (connecting the dots, then it clicks) · Question: a question mark in a circle ·
-// Learning: an open book · Intention: a target · Reflection: a clock turning back · Win: a trophy · Gratitude: a heart · Diary: a closed notebook with a ribbon bookmark · To-do: a ticked box
+// Learning: an open book · Intention: a target · Reflection: a clock turning back · Win: a trophy · Gratitude: a heart · Diary: a closed notebook with a ribbon bookmark · To-do: a ticked box · Meeting: a calendar page with one day marked
 const JR_ICON = {
   quick: '<rect class="jr-ic-tint" x="3" y="1.8" width="10" height="12.4" rx="2"/><rect x="3" y="1.8" width="10" height="12.4" rx="2"/><path class="jr-ic-hl" d="M5.6 5.6h4.8M5.6 8.2h4.8M5.6 10.8h2.8"/>',
   idea: '<path class="jr-ic-tint" d="M4.4 10.2h7.2l1.1 2.4a1 1 0 0 1-.9 1.4H4.2a1 1 0 0 1-.9-1.4z"/><path d="M6 1.8h4M6.6 1.8v4L3.3 12.6A1 1 0 0 0 4.2 14h7.6a1 1 0 0 0 .9-1.4L9.4 5.8v-4"/><circle class="jr-ic-hi" cx="6.9" cy="12" r=".8"/><circle class="jr-ic-hi" cx="9.3" cy="11.5" r=".65"/><circle class="jr-ic-hi" cx="8.3" cy="8.5" r=".55"/>',
@@ -493,6 +595,7 @@ const JR_ICON = {
   win: '<path class="jr-ic-tint" d="M5 2.5h6V6a3 3 0 0 1-6 0z"/><path d="M5 2.5h6V6a3 3 0 0 1-6 0z"/><path d="M5 3.8H2.8v.7A2.3 2.3 0 0 0 5 6.8M11 3.8h2.2v.7A2.3 2.3 0 0 1 11 6.8M8 9v3M5.5 13.5h5"/><path class="jr-ic-hf" d="M8 3.8 8.5 4.8 9.5 5.3 8.5 5.8 8 6.8 7.5 5.8 6.5 5.3 7.5 4.8z"/>',
   gratitude: '<path class="jr-ic-tint" d="M8 13.4S2.3 10.2 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 4.1-5.7 7.3-5.7 7.3z"/><path d="M8 13.4S2.3 10.2 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 4.1-5.7 7.3-5.7 7.3z"/><path class="jr-ic-hl" d="M4.6 6.5a1.7 1.7 0 0 1 1.3-1.4"/>',
   diary: '<rect class="jr-ic-tint" x="3.2" y="1.8" width="9.8" height="12.4" rx="1.6"/><rect x="3.2" y="1.8" width="9.8" height="12.4" rx="1.6"/><path d="M5.8 1.8v12.4"/><path class="jr-ic-hf" d="M9.4 1.8h2.2v5.4l-1.1-1-1.1 1z"/>',
+  meeting: '<rect class="jr-ic-tint" x="2.4" y="3.2" width="11.2" height="10.6" rx="2"/><rect x="2.4" y="3.2" width="11.2" height="10.6" rx="2"/><path d="M2.4 6.6h11.2M5.4 1.8v2.6M10.6 1.8v2.6"/><rect class="jr-ic-hf" x="8.2" y="8.6" width="3" height="3" rx=".8"/>',
   todo: '<rect class="jr-ic-tint" x="2.5" y="2.5" width="11" height="11" rx="2.6"/><rect x="2.5" y="2.5" width="11" height="11" rx="2.6"/><path class="jr-ic-hl" d="M5.4 8.2 7.2 10l3.4-3.7"/>',
 };
 const jrIcon = t => `<svg class="jr-ic" viewBox="0 0 16 16" aria-hidden="true">${JR_ICON[t] || JR_ICON.quick}</svg>`;
@@ -564,7 +667,7 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
   const kind = `<span class="jr-kind">${jrIcon(e.isTodo ? 'todo' : e.type)}${escHtml(label)}</span>`;
   const meta = !compact ? `${kind}<span>${when}</span>`
-    : e.isTodo ? (!done && !e.later && e.order != null && tpIsOld(e) ? `<span>${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')   // ranked by hand: off its date line, so it says its day
+    : e.isTodo ? (whMeta(e) ? `<span>${whMeta(e)}</span>` : '') + (!done && !e.later && e.order != null && tpIsOld(e) ? `<span>${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')   // ranked by hand: off its date line, so it says its day
       + (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
     : `${kind}<span>${when}</span>`;
   const check = `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`;
@@ -758,7 +861,7 @@ async function loadJournalAll() {
   }
   // keep entries saved here whose Firestore write hasn't come back yet
   const pending = journalEntries.filter(p => !p.id && !all.some(a => a.ts === p.ts && a.text === p.text));
-  jrAll = [...pending, ...all].sort((a, b) => b.ts - a.ts);
+  jrAll = [...pending, ...all].filter(e => e.date <= todayStr()).sort((a, b) => b.ts - a.ts);   // later days wait in upTodos
   jrLoadedAt = Date.now();
   journalEntries = jrAll.filter(e => e.date === todayStr());
   renderJournalEntries(); renderJournalTab();
@@ -812,7 +915,7 @@ function jrStartEdit(row, id, { addStep = false } = {}) {
   const useRich = !!crepeMod;
   if (!useRich) loadCrepe();   // next edit gets the rich editor
   box.innerHTML = `<textarea class="jr-edit" rows="2"></textarea>${useRich ? '<div class="jr-edit-rich"></div>' : wrToolsHtml()}
-    <div class="jr-comp-row">${JR_PICK.filter(t => t !== 'quick').map(t => [t, JR_KIND[t]]).map(([t, [label, color]]) =>
+    <div class="jr-comp-row">${JR_PICK.filter(t => t !== 'quick' && t !== 'meeting').map(t => [t, JR_KIND[t]]).map(([t, [label, color]]) =>
       `<button type="button" class="jr-type${t === type ? ' active' : ''}" data-type="${t}" style="--tc:${color}">${jrIcon(t)}${label}</button>`).join('')}</div>
     <button type="button" class="wr-step-btn"${type === 'todo' ? '' : ' hidden'}>${WR_STEP_HTML}</button>`;
   const ta = box.querySelector('textarea');

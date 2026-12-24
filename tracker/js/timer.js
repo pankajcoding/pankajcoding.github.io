@@ -494,6 +494,7 @@ function stopLabel() {
 
 function renderButtons() {
   renderTpNow();
+  renderMeetLine();
   btnRow.innerHTML = '';
   if (timerState === 'idle') {
     if (sdIsClosed()) btnRow.appendChild(makeBtn('REOPEN DAY', 'secondary', sdReopen));

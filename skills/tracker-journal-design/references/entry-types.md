@@ -17,6 +17,7 @@ Code: `JR_KIND` (key → [label, colour], defines Tab order), `JR_PICK` (what th
 | `gratitude` | Gratitude | pink `--c-grat` | What are you grateful for? | Something good that came to you. Two types (Win and Gratitude), not one |
 | `diary` | Diary | indigo `--c-diary` `#818CF8` | Dear diary, … | Longer personal writing about the day (added 2026-12-12 at the user's request; name, colour and icon were my first pick, not brainstormed on the canvas — open to change). Indigo is the one hue family no other type used. Filter chip "Diary" |
 | `todo` | To-do | grey `--c-todo` | What needs doing? | Checkbox, carries over; edits in place, not full screen |
+| `meeting` | Meeting | sky blue `--c-meet` `#38BDF8` | What’s the meeting? | Saved to `meta/meetings`, not the journal; opens with the When picker showing. No chip, and a saved entry can't turn into one. Colour and icon were my pick, open to change |
 
 Red is reserved for errors and delete, so nothing unfinished looks like an error.
 

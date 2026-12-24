@@ -119,7 +119,7 @@ const wrNoLocal = new Set();   // languages the device refused this visit: they 
 
 const writers = [];
 const WR_PH = { quick: 'Capture a thought…', idea: 'What’s the idea?', insight: 'What do you understand now?', learning: 'What did you learn?', question: 'What are you wondering about?',
-  pre: 'What will you focus on next?', post: 'How did that session go?', win: 'What went well?', gratitude: 'What are you grateful for?', diary: 'Dear diary, …', todo: 'What needs doing?' };
+  pre: 'What will you focus on next?', post: 'How did that session go?', win: 'What went well?', gratitude: 'What are you grateful for?', diary: 'Dear diary, …', todo: 'What needs doing?', meeting: 'What’s the meeting?' };
 const WR_X_SVG = n => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
 const WR_CLOCK_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5" stroke-linecap="round"/></svg>';
 // edit: the box that opens a saved entry full screen; it keeps no draft and doesn't share text with the other boxes
@@ -357,7 +357,24 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   const stepBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'wr-step-btn', innerHTML: WR_STEP_HTML, hidden: true });
   stepBtn.addEventListener('pointerdown', e => e.preventDefault());   // keeps the caret in the text
   stepBtn.addEventListener('click', () => (w.rich ? w.rich.addTask() : wrAddStep(ta)));
-  meta.append(ctx, range, rangeBtn, stepBtn);
+  // To-dos and meetings: a day, a time, a repeat (js/when.js). Each keeps its own, so passing Meeting with Tab leaves a to-do as it was.
+  const whenBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'wr-step-btn wr-when-btn', hidden: true });
+  const whenBox = Object.assign(document.createElement('div'), { className: 'wh', hidden: true });
+  w.whens = { todo: null, meeting: null };
+  const whenLabel = () => {
+    const v = w.whens[w.type] || (w.type === 'meeting' ? whMeetingNow() : null);
+    whenBtn.innerHTML = `${WH_CAL}${v ? whShort(v) : 'Today'}`;
+    whenBtn.classList.toggle('on', !!v);
+  };
+  const whenPick = whPicker(whenBox, v => { w.whens[w.type] = w.type === 'todo' && v.date === todayStr() && !v.at && !v.repeat ? null : v; whenLabel(); share(); });
+  w.setWhens = x => { w.whens = { todo: null, meeting: null, ...x }; whenLabel(); if (!whenBox.hidden) whenPick.set(w.whens[w.type], w.type === 'meeting'); };
+  const whenShow = on => {
+    whenBox.hidden = !on;
+    whenBtn.setAttribute('aria-expanded', on);
+    if (on) whenPick.set(w.whens[w.type], w.type === 'meeting');
+  };
+  whenBtn.addEventListener('click', () => whenShow(whenBox.hidden));
+  meta.append(ctx, range, rangeBtn, whenBtn, stepBtn);
   const foot = Object.assign(document.createElement('div'), { className: 'wr-foot' });
   foot.innerHTML = `<span class="wr-hints"><span><kbd>Tab</kbd> type</span><span><kbd>Esc</kbd> close</span></span>
     <span class="wr-actions"><button type="button" class="wr-cancel">Cancel</button></span>`;
@@ -365,7 +382,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   foot.querySelector('.wr-actions').append(saveBtn);
   const saveLbl = document.createElement('span');
   saveBtn.firstChild.replaceWith(saveLbl);
-  root.querySelector('.wr-more > .jr-comp-row').replaceWith(meta, foot);
+  root.querySelector('.wr-more > .jr-comp-row').replaceWith(meta, whenBox, foot);
   head.querySelector('.wr-close-btn').addEventListener('click', () => w.close());
   foot.querySelector('.wr-cancel').addEventListener('click', () => w.close());
   range.querySelector('.wr-range-x').addEventListener('click', () => w.setRange(false));
@@ -377,7 +394,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     root.classList.toggle('full', on);
     document.body.classList.toggle('wr-full-open', on);
     // Full screen: the type pills and the time range (meta row) sit in the footer row
-    if (on) foot.prepend(types, meta); else { head.after(types); foot.before(meta); }
+    if (on) foot.prepend(types, meta); else { head.after(types); whenBox.before(meta); }
     fullBtn.textContent = on ? '⤡' : '⤢';
     fullBtn.dataset.tip = on ? 'Exit full screen (Esc)' : 'Full screen';
     fullBtn.setAttribute('aria-label', fullBtn.dataset.tip);
@@ -455,6 +472,9 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     head.querySelector('.wr-hic').innerHTML = jrIcon(w.type);
     root.classList.toggle('is-todo', w.type === 'todo');
     stepBtn.hidden = w.type !== 'todo';
+    whenBtn.hidden = w.type !== 'todo' && w.type !== 'meeting';
+    whenLabel();
+    whenShow(w.type === 'meeting');   // a meeting is its time, so its picker is open from the start
     w.ph();
     saveLbl.textContent = `Save ${label.toLowerCase()}`;
   };
@@ -494,10 +514,10 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   const share = () => {
     if (edit) return;
     try {
-      if (ta.value.trim() || w.prompt) localStorage.setItem(JR_DRAFT_KEY, JSON.stringify({ text: ta.value, type: w.type, prompt: w.prompt }));
+      if (ta.value.trim() || w.prompt) localStorage.setItem(JR_DRAFT_KEY, JSON.stringify({ text: ta.value, type: w.type, prompt: w.prompt, whens: w.whens }));
       else localStorage.removeItem(JR_DRAFT_KEY);
     } catch { /* storage full or blocked: the draft just isn't kept */ }
-    writers.forEach(o => { if (o !== w) { o.ta.value = ta.value; o.setType(w.type); o.applyPrompt(w.prompt); o.sync(); } });
+    writers.forEach(o => { if (o !== w) { o.ta.value = ta.value; o.setWhens(w.whens); o.setType(w.type); o.applyPrompt(w.prompt); o.sync(); } });
   };
   w.open = type => {
     if (type) { w.setType(type); share(); }
@@ -577,28 +597,33 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     let startedAt = rangeOn ? timeInputToMs(from.value) : null;
     let endedAt = rangeOn ? timeInputToMs(to.value) : null;
     if (startedAt && endedAt && startedAt > endedAt) [startedAt, endedAt] = [endedAt, startedAt];
-    const type = w.type, prompt = w.prompt, list = type === 'todo' && w.list !== 'ideas' && w.list || 'today';   // read before w.close clears it
+    const whens = w.whens, day = whens[w.type], when = (w.type === 'todo' || w.type === 'meeting') && day && { ...day, date: day.date < todayStr() ? (day.repeat ? whFirst(day.repeat, todayStr()) : todayStr()) : day.date };   // a draft from an earlier day
+    const type = w.type, prompt = w.prompt, list = type === 'todo' && !when && w.list !== 'ideas' && w.list || 'today';   // read before w.close clears it
     const sheet = w.isFull() && document.documentElement.hasAttribute('data-typewriter');   // typewriter mode's finished sheet
     const mins = w.writeStart ? Math.round((Date.now() - w.writeStart) / 60000) : 0;
-    writers.forEach(o => { o.ta.value = ''; o.writeStart = 0; o.setType('quick'); o.applyPrompt(null); o.setRange(false); o.sync(); });
+    writers.forEach(o => { o.ta.value = ''; o.writeStart = 0; o.setWhens(null); o.setType('quick'); o.applyPrompt(null); o.setRange(false); o.sync(); });
     try { localStorage.removeItem(JR_DRAFT_KEY); } catch { /* ignore */ }
     if (resting) w.close();
     else { if (w.isFull()) w.setFull(false); w.focus(); }
-    const saved = saveJournalEntry({ text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c, list });
+    const back = () => { writers.forEach(o => { o.ta.value = text; o.setWhens(whens); o.setType(type); o.applyPrompt(prompt); o.sync(); }); share(); w.open(); };
+    if (type === 'meeting') {
+      const v = when || whMeetingNow(), id = addMeeting(todoTitle(text), v);
+      showUndo(`Meeting: ${whShort(v)}`, () => { saveMeeting(id, { gone: true }); back(); });
+      return;
+    }
+    const saved = saveJournalEntry({ when: when || null, text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c, list });
     if (!saved) return;
     if (sheet) twSheet(w, saved, mins);
     if (prompt) gaEvent('prompt_answered', { category: prompt.c, count: 1 + prInline(text).length });
     // The invitation moves on once its question is answered (in the strip or added in the text)
     if (prInvite.p && (prompt?.q === prInvite.p.q || prInline(text).some(x => x.p.q === prInvite.p.q))) renderInvite(true);
     // Undo takes the entry back out and puts the text back in the box
-    showUndo(list !== 'today' ? `Saved to ${TP_TABS[list]}` : `Saved ${JR_KIND[type][0].toLowerCase()}`, () => {
+    showUndo(when ? `Saved to-do: ${whShort(when)}` : list !== 'today' ? `Saved to ${TP_TABS[list]}` : `Saved ${JR_KIND[type][0].toLowerCase()}`, () => {
       saved.cancelled = true;
       twSheetClose();
       dropJournalEntry(saved.id || '\0');
       if (saved.id) removeJournalEntryFromStore(saved.id);
-      writers.forEach(o => { o.ta.value = text; o.setType(type); o.applyPrompt(prompt); o.sync(); });
-      share();
-      w.open();
+      back();
     });
   };
 
@@ -637,7 +662,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   }
   let d = null;
   try { d = JSON.parse(localStorage.getItem(JR_DRAFT_KEY) || 'null'); } catch { /* ignore */ }
-  if (d?.text) ta.value = d.text;
+  if (d?.text) { ta.value = d.text; w.setWhens(d.whens); }
   w.setType(d?.text ? d.type : 'quick');
   w.applyPrompt(d?.text && d?.prompt?.q ? d.prompt : null);   // only with something written under it
   w.ctx(); w.sync();
@@ -686,6 +711,7 @@ const jrEditRoot = $('jrComposer').cloneNode(true);
 jrEditRoot.id = 'jrEditor';
 jrEditRoot.className = 'wr wr-rest wr-edit';
 jrEditRoot.querySelector('textarea').removeAttribute('id');
+jrEditRoot.querySelector('[data-type=meeting]').remove();   // a saved entry doesn't turn into a meeting
 jrEditRoot.querySelector('textarea').setAttribute('aria-label', 'Edit entry');
 document.body.append(jrEditRoot);
 const jrEditor = makeWriter(jrEditRoot, { resting: true, edit: true });

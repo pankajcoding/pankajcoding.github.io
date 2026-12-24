@@ -13,36 +13,40 @@ This file lists every feature in one line, with the file and the names to search
 | `js/firebase.js` | The one ES module: loads the Firebase SDK and hands it over as `window.firebaseSdk` |
 | `js/core.js` | Config, analytics `gaEvent`, constants, DOM refs, `THEMES` registry, timer and Firebase state, sign-in, `initFirebase`, date helpers, today's session list subscription, delete / rename, shared helpers (`escHtml`, `showToast`, `showError`) |
 | `js/sessions.js` | **The session record**: create at START, update, finish, discard, reflection, `planLive` (what to do with live sessions from other tabs/devices). No DOM; tested in Node |
+| `js/when.js` | Days, times and repeats of to-dos and meetings: the rules (no DOM; tested in Node), their words, the picker and its dialog |
 | `js/journal.js` | Journal saving/loading, writing box, Journal tab, formatting, undo, rich editor (Crepe) |
 | `js/prompts.js` | Journal questions (`PROMPTS`), invitation, library, question strip, `makeWriter`, journal V2 backfill |
 | `js/timer.js` | Revisit card, session list, start/pause/stop, live sync, lost card, end alert, Park sheet, mode toggle, Pomodoro end |
 | `js/shutdown.js` | Shutdown ritual |
+| `js/meetings.js` | Meetings: saving, the strip above Today, Coming up rows, the line by the clock |
 | `js/stats.js` | Stats tab, column charts, 15/30-day card |
 | `js/settings.js` | Theme picker: themes, watch face and colour, gradient, writing paper, settings snapshot |
 | `js/focus.js` | Picture-in-picture, focus mode, reflection modal |
 | `js/breaks.js` | Break suggestions, countdown, Break tab, library editor, reflection buttons |
 | `js/flip.js` | The food month's calendar pad: page turn (WebGL), dragging, rolling numbers. One global, `flipPad` |
 | `js/food.js` | Food marks: the three meals, reasons after ✕, where they sit, stats pop-up, Stats card |
+| `js/phone.js` | The phone widget's copy of today, its inbox, and the Settings row |
 | `js/app.js` | Tabs, milestone toast, close guard, PWA install, **Boot** (runs last) |
 | `js/mac.js` | The Mac app's bar and sizes; does nothing in a browser |
 | `sw.js` | Service worker: network-first, offline fallback. List new files in `SHELL` and bump `CACHE` |
 | `vendor/crepe.*` | Prebuilt Milkdown Crepe editor. Don't edit; rebuild with `vendor/build-crepe.sh` |
-| `tests/` | `sessions.test.mjs` (Node), `e2e-run.js` + `fake-firebase.js` (click-through on the real page) |
+| `tests/` | `sessions.test.mjs`, `when.test.mjs` (Node), `e2e-run.js` + `fake-firebase.js` (click-through on the real page) |
 
 **How the JS files load:** plain scripts with `defer`, in the order in `index.html`, sharing one global scope (top-level `let`/`const`/`function` are visible across files). A file may only *call at load time* functions from files loaded before it; anything that must run once everything exists goes in **Boot** at the end of `app.js`. After moving code between files, load the page and check the console.
 
 ## Tests
 
 - `node --test tracker/tests/*.test.mjs` — the session record: one record per session, saved before the reflection, under 5 min discarded, parked = void, offline, two devices, stale tabs, old backups, errors shown.
-- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. Also the food marks: saving, a second device, reload, turning the month. 39 checks, including hiding the journal, about a minute and a half.
+- `node tracker/tests/make-e2e.mjs`, then open `http://localhost:8765/tracker/tests/e2e.html#run` (`#run=10-11` for only those steps, in a fresh browser profile) — clicks through the real page on a fake backend (finish, Pomodoro end, skip/rate reflection, park short/long, focus mode, reload mid-session, closed tab → lost card, old backup) and checks the Today total adds up. Also the food marks: saving, a second device, reload, turning the month. 39 checks, including hiding the journal, about a minute and a half.
 
 ## Data (Firestore, `users/{uid}/…`)
 
 - `sessions/{sid}` — one record per session, created at START (see the header of `js/sessions.js`). Live: `state` running/paused, `elapsedBefore`, `runStartedAt`, `lastSeen`. Finished: `state: 'done'`, `endedAt`, `duration` (secs), plus `date` (start day), `label`, `type` (pomodoro/stopwatch), `pomoDuration`, and optional `voided`, `parkReason`, `done`, `focusRating`, `distractions[]`, `brainDump`, `nextUp`. **Finished = has `endedAt`**; every list and chart filters with `isFinished`.
-- `journal/{id}` — `text`, `type`, `date`, `timestamp`, `tags[]`, `isTodo`, `todoCompleted`, optional `sessionId`, `startedAt`/`endedAt`, `prompt`/`promptCat`, shutdown fields (`plannedFor`, `later`, `letGo`, `carryCount`, `nextAction`).
-- `meta/prefs` — `theme` (theme prefs), `focus` (focus mode options), `shutdown` (`at`). `meta/shutdowns` — `days: { [date]: { closedAt, reopenedAt, deepSecs, line, decisions, plans } }`.
+- `journal/{id}` — `text`, `type`, `date`, `timestamp`, `tags[]`, `isTodo`, `todoCompleted`, optional `sessionId`, `startedAt`/`endedAt`, `prompt`/`promptCat`, shutdown fields (`plannedFor`, `later`, `letGo`, `carryCount`, `nextAction`), when fields (`at`, `until`, `repeat`, `repId`, `repN`). A to-do for a later day has that day as its `date`.
+- `meta/prefs` — `theme` (theme prefs), `focus` (focus mode options), `shutdown` (`at`). `meta/meetings` — `items: { [id]: { name, date, at, until, repeat, skip[], gone } }`. `meta/shutdowns` — `days: { [date]: { closedAt, reopenedAt, deepSecs, line, decisions, plans } }`.
 - `meta/food` — `days: { [date]: { breakfast|lunch|dinner: { v: 0 not filled / 1 healthy / 2 off, why, how } } }`, `plans: { [meal]: text }`, `place` (where the marks sit). Followed live; a tap writes only its own meal.
 - `break_library/{id}`, `break_log/{id}`.
+- `meta/phone` — `code` of the phone widget. The one thing outside `users/`: `phone/{code}` (`owner`, `json`, `at`) and `phone/{code}/inbox/{id}` (`do`, `id` or `text`, `at`), see Phone widget.
 - Security rules: each user reads and writes only their own `users/{uid}/…` documents (set in the Firebase console, not in this repo).
 - Offline: Firestore's persistent cache (shared by tabs) keeps every write on disk and syncs later.
 - Old, unused: `meta/activeTimer` (live sync before Dec 2026) and `pomodoro`/`stopwatch` journal entries from old builds (hidden by `isNoteEntry`).
@@ -101,11 +105,35 @@ This file lists every feature in one line, with the file and the names to search
 - Size, full, pin and hide show while the mouse is over the window (`macHover`, sent by the app); start / pause / stop stay put. A thin line under the bar fills with the Pomodoro, or once an hour for the stopwatch (`.mac-line`). Design: artifact `737f3308-929f-438e-8a1d-6f3bb23823f8`, option A on every board.
 - The page asks with `macAsk` (`size`, `height`, `top`, `hide`, `drag`, `notify`, `ready`), the app answers with `macState`. No focus mode in Slim and List.
 
+## Phone widget — `js/phone.js`
+
+- An Android home screen widget made in the Claude app (a private artifact, "Deep Work Today"; its code holds the secret code, so it is never committed). Shows today's to-dos, focus time against the goal and the running timer; ticks and adds to-dos. Reads about every 15 min.
+- Off until its code is pasted in Settings → Phone widget (`phDraw`, `#phoneCode`, `#phoneBtn`); Turn off deletes the copy.
+- The copy (`phCopy`): names of today's open to-dos without links, notes or steps, focus seconds, the running task. Any open tracker sends it when it changes (`phSend`, every 5 s).
+- The inbox: ticks and new to-dos from the phone, each taken by one open tracker in a transaction (`phTake`, `phApply`). So they reach the list when a tracker is open.
+- Database rules it needs, inside `match /databases/{database}/documents`:
+
+```
+match /phone/{code} {
+  allow get: if true;
+  allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
+  allow update: if request.auth != null && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+  allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+  match /inbox/{id} {
+    allow create: if exists(/databases/$(database)/documents/phone/$(code))
+      && request.resource.data.keys().hasOnly(['do', 'id', 'text', 'at'])
+      && request.resource.data.get('id', '').size() < 200 && request.resource.data.get('text', '').size() <= 500;
+    allow read, delete: if request.auth != null
+      && get(/databases/$(database)/documents/phone/$(code)).data.owner == request.auth.uid;
+  }
+}
+```
+
 ## Journal — `js/journal.js`, `js/prompts.js`
 
 - One writing box beside the clock and in the Journal tab: rests as one line; N / J open, F opens full screen; Quick capture card (bottom sheet on phones); shared draft (`dwt_journal_draft`).
 - Rich editor (Crepe): "/" menu, selection toolbar, Markdown shortcuts; plain box with toolbar if it can't load. Stored as plain text. 5,000 chars.
-- Entry types: Note (default, no pill), Idea, Insight, Learning, Question, Win, Gratitude, Diary ("Dear diary, …", indigo notebook icon), To-do; Intention and Reflection are saved automatically. Tab cycles types (`JR_KIND`, `JR_PICK`, `WR_PH`, `JR_ICON` tritone icons). Design rules: `skills/tracker-journal-design`.
+- Entry types: Note (default, no pill), Idea, Insight, Learning, Question, Win, Gratitude, Diary ("Dear diary, …", indigo notebook icon), To-do, Meeting (not a journal entry, see Meetings); Intention and Reflection are saved automatically. Tab cycles types (`JR_KIND`, `JR_PICK`, `WR_PH`, `JR_ICON` tritone icons). Design rules: `skills/tracker-journal-design`.
 - ⌘/Ctrl+Enter or ⌘/Ctrl+S saves (never downloads the page); 5 s Undo after save and delete.
 - Notes written while the timer runs are linked to the session.
 - Writing paper: pattern (Plain, Dots, Lines, Margin, Grid) × colour (Page, Cream, Ivory, Sky, Sage); full screen becomes the paper; quiet while typing (`data-paper`, `data-paper-color`).
@@ -116,6 +144,10 @@ This file lists every feature in one line, with the file and the names to search
 - Panel beside the clock (on its left on wide screens, above it on phones and small windows), top to bottom: writing box, Review card, Now card (running session and notes since it started; "Next up" when idle), To-do list, Open journal, SHUT DOWN THE DAY. Design: board U option A in `skills/tracker-journal-design`.
 - Panel to-dos: today's first with no date, older ones under one date line per day, newest first (`tpIsOld`, `.tp-day`); 2 lines each, a click opens all of it to edit; ▶ on hover puts the to-do in the task field, hidden while a session runs, and the to-do being worked on says "now" (`tpStartOn`, `.tp-go`, `.jr-entry.now`); tick, edit, delete.
 - To-do lists: Today / Learn & Free / Ideas / Someday tabs over the panel's list, always starting on Today (`tpTab`, `TP_TABS`, `#tpTabs`). Ideas are the journal's Idea entries, newest first, with a flask instead of a checkbox (`tpIdeas`, `ideaNotes`, `tpIdeaHtml`); Someday is to-dos with `later` set; Learn & Free (things to learn, read or watch in free time) is to-dos with `later` and `learn` set (`tpListOf`). The arrow on a row opens a small menu of the other lists, with Undo (`tpMove`, `tpPatchFor`, `tpMoveHtml`): the entry itself changes, so it is in one list only. Let go (all but Today) hides it here but keeps it in the Journal; editing a let-go idea brings it back. The add button adds to the open tab. With the journal hidden, Ideas hides too.
+- When, on a to-do: a day, a time (with an optional end), or a repeat: certain days, every few days, monthly. Set with the When button in the writing box, or When… in a row's arrow menu (`whPicker`, `openWhen`, `tpWhen`). To-dos for later days wait folded under "N coming up" at the end of Today and turn up in Today on their day (`upTodos`, `tpUpHtml`, `holdEntry`).
+- Repeating to-dos: one open copy at a time. Ticking makes the next one, unticking takes it back; a missed one waits in Today without piling up. Every few days counts from the day it was done, certain days and monthly keep their days (`whFollow`, `todoRepeat`). Skip this one, and Let go at shutdown, move it to its next day (`tpSkip`). Moving to another list, or deleting, ends the repeat.
+- Meetings: a name with a start and end, once or repeating. A strip above Today's to-dos in time order, past ones faded, the next one says "in 30 min"; tap one to skip today, change it or stop it. Never ticked, carried over, asked about at shutdown or counted in Stats (`js/meetings.js`, `renderMeets`, `mtUpcoming`).
+- Meeting line by the clock: before START only when the Pomodoro would run into a meeting, with a shorter one that fits; during a session only in the last 5 minutes, also in focus mode. No sound or notification (`renderMeetLine`, `#mtLine`).
 - Order by hand in each tab: drag the grip left of a row (mouse or touch), or arrow keys on it; saved in `order` and synced (`tpReorder`, `tpOpenList`, `tpKey`, `.tp-grip`). Learn, Ideas and Someday: new ones still come on top. Today: ranked ones stay first, an older one leaves its date line and shows its day under it. Moving to another list clears the order.
 - Steps inside a to-do: checklist lines under its name (`- [ ] step`, one level of nesting; also inside a quote, `> - [ ] step`), added with "Add a step" in the writing box or edit box (to-dos only; `addTask` in `makeRich`, `wrAddStep`), Enter continues a step. In the panel: a thin bar and the next two open steps, the arrow opens every step and "+ Add a step" (remembered in `dwt_tp_open`); tick a step in place, ▶ on a step fills "to-do · step"; ticking the last step ticks the to-do, with Undo, which also unticks that step (`todoSteps`, `tpStepsHtml`, `setTodoStep`). Stored in the text, so the to-do moves as one at shutdown.
 
@@ -149,6 +181,6 @@ This file lists every feature in one line, with the file and the names to search
 - Sign in: email/password or Google; there is no guest mode.
 - Save errors (sessions, journal, to-dos, shutdown) show in the red banner, never silently.
 - PWA: installable, window controls overlay, install banner.
-- Analytics (`gaEvent`): `login`, `sign_up`, `timer_start`, `session_complete`, `pomodoro_complete`, `session_parked`, `reflection_submitted`, `journal_entry_saved` {type, todo, prompt}, `todo_moved` {to}, `focus_mode_on`, `settings_snapshot` (once a day: theme, face, paper, gradient, focus options), `prompt_answered`, `prompt_library_open`, `dictation_start`, `dictation_install`, `pip_open`, `journal_tab_view`, `stats_view`, `break_tab_view`, `break_started`, `break_completed`, `break_ended_early`, `break_skipped`, `shutdown_open`, `shutdown_complete`, `shutdown_reopened`.
+- Analytics (`gaEvent`): `login`, `sign_up`, `timer_start`, `session_complete`, `pomodoro_complete`, `session_parked`, `reflection_submitted`, `journal_entry_saved` {type, todo, prompt}, `todo_moved` {to}, `todo_when` {repeat, time}, `meeting_saved` {repeat}, `focus_mode_on`, `settings_snapshot` (once a day: theme, face, paper, gradient, focus options), `prompt_answered`, `prompt_library_open`, `dictation_start`, `dictation_install`, `pip_open`, `journal_tab_view`, `stats_view`, `break_tab_view`, `break_started`, `break_completed`, `break_ended_early`, `break_skipped`, `shutdown_open`, `shutdown_complete`, `shutdown_reopened`.
 - Old-build shim (remove after 2027-02-01): a session left in `localStorage[dwt_crash_recovery]` is imported once (`importOldLocalBackup`).
 - Not used anywhere (left in place): `fmtHMfull`, `dayLabel`, `breakLinkLabel`.

@@ -105,7 +105,7 @@ const sdChoice = (x, i, list) => `<div class="sd-card sd-item${x.choice === 'let
       ${x.e.date < todayStr() ? `<span class="sd-tag">${escHtml(jrDayLabel(x.e.date).replace(/^\w+, /, ''))}</span>` : ''}</div>
     <div class="sd-seg">${[['tomorrow', 'Tomorrow'], list === 'review' ? ['keep', 'Keep'] : ['later', 'Someday'], ['letgo', 'Let go']].map(([v, l]) =>
       `<button data-v="${v}" class="${x.choice === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-    ${x.choice === 'letgo' ? `<div class="sd-hint">Let go.${isQuiet() ? '' : ` It stays in the Journal; ${x.e.isTodo ? 'untick' : 'edit'} it there to bring it back.`}</div>` : ''}
+    ${x.choice === 'letgo' ? `<div class="sd-hint">${x.e.repeat ? `Skips this one. Next: ${whDateLabel(tpSkipPatch(x.e).date)}.` : `Let go.${isQuiet() ? '' : ` It stays in the Journal; ${x.e.isTodo ? 'untick' : 'edit'} it there to bring it back.`}`}</div>` : ''}
   </div>`;
 
 function renderShutdownSheet() {
@@ -202,9 +202,9 @@ async function sdClose() {
   for (let i = 0; i < 25 && all.some(x => !x.e.id); i++) await new Promise(r => setTimeout(r, 200));
   all.forEach(x => {
     const plan = s.mind.includes(x) ? x.plan.trim() : '';
-    if (x.choice === 'letgo') patchJournalEntry(x.e, tpPatchFor(x.e, 'letgo'));
+    if (x.choice === 'letgo') patchJournalEntry(x.e, x.e.repeat ? tpSkipPatch(x.e) : tpPatchFor(x.e, 'letgo'));
     else if (x.choice === 'tomorrow') patchJournalEntry(x.e, { ...(x.e.isTodo && !x.e.later ? {} : { type: 'todo', isTodo: true, todoCompleted: false, learn: false, order: null }), plannedFor: tomorrow, later: false, carryCount: (x.e.carryCount || 0) + 1, nextAction: plan || x.e.nextAction || null });
-    else if (x.choice === 'later') patchJournalEntry(x.e, { later: true, plannedFor: null, order: null, nextAction: plan || x.e.nextAction || null });
+    else if (x.choice === 'later') patchJournalEntry(x.e, { ...WHEN_OFF, later: true, plannedFor: null, order: null, nextAction: plan || x.e.nextAction || null });
     else if (x.choice === 'keep' && s.looked) patchJournalEntry(x.e, { reviewedAt: Date.now() });
     holdEntry(x.e.id);   // an idea sent to Tomorrow is a to-do now
   });

@@ -21,6 +21,7 @@
     --c-question: #F97316;
     --c-win: #84CC16;
     --c-grat: #EC4899;
+    --c-meet: #38BDF8;         /* Meeting: sky blue */
     --c-diary: #818CF8;        /* Diary: indigo, the one hue family no other type uses */
     --text: #ffffff;
     --muted: #9fa6b6;
@@ -1007,6 +1008,12 @@
   .theme-follow input:checked { background: var(--blue); }
   .theme-follow input:checked::after { transform: translateX(16px); }
   .theme-follow input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .phone-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+  .phone-row span { flex: 1; min-width: 0; }
+  .phone-row small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+  .phone-row input { width: 100%; margin-bottom: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font: 13px var(--f-mono); }
+  .phone-row input[hidden] { display: none; }
+  .phone-row button { flex-shrink: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); font: 600 12.5px var(--f-body); cursor: pointer; }
 
   /* Gradient background (theme picker → Gradient). Built only from the active theme's colours: three soft
      blobs of accent (--g1), a second accent (--g3) and goal (--g2) at the page edges, so the middle of the page
@@ -1552,6 +1559,69 @@
   }
   .tp-add:hover, .tp-more:hover { color: var(--text); }
   .tp-more { color: var(--blue); font-size: 12px; }
+  /* When: day, time and repeat, in the writing box and in a dialog */
+  .wh { display: flex; flex-direction: column; gap: 10px; }
+  .wh[hidden], .wr-rest:not(.open) .wh { display: none; }
+  .wr-more > .wh { margin: 0 20px 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+  .wr.full .wr-more > .wh { width: min(420px, calc(100% - 40px)); box-sizing: border-box; }
+  .wh-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wh-pills button, .wh-days button {
+    padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); cursor: pointer;
+    font-family: var(--f-body); font-size: 13px; color: var(--text);
+  }
+  .wh-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; max-width: 380px; }
+  .wh-days button { height: 36px; padding: 0; border-radius: 9px; }
+  :is(.wh-pills, .wh-days) button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
+  .wh-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--muted); }
+  .wh-row input, .wh-name {
+    height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);
+    font-family: var(--f-mono); font-size: 13px; color-scheme: dark;
+  }
+  [data-theme="light"] .wh-row input { color-scheme: light; }
+  .wh-row input[type=number] { width: 64px; }
+  .wh-row input[type=time]::-webkit-calendar-picker-indicator { display: none; }
+  .wh-row input:disabled { opacity: 0.45; }
+  .wh-row input:focus, .wh-name:focus { outline: none; border-color: var(--blue); }
+  .wh-x { border: 0; background: none; padding: 4px; cursor: pointer; font-family: var(--f-body); font-size: 12.5px; color: var(--muted); }
+  .wh-x:hover { color: var(--text); }
+  .wh-sum { border-top: 1px solid var(--border); padding-top: 10px; font-size: 13.5px; line-height: 1.45; color: var(--text); }
+  .wh-sum small { display: block; font-size: 12.5px; color: var(--muted); }
+  .wr-step-btn.wr-when-btn { border-style: solid; }
+  .wr-step-btn.wr-when-btn.on { color: var(--blue); border-color: var(--blue); }
+  .wh-dlg { width: min(440px, calc(100vw - 32px)); }
+  .wh-dlg form { display: flex; flex-direction: column; gap: 14px; }
+  .wh-dlg .theme-sheet-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wh-name { width: 100%; font-family: var(--f-body); font-size: 15px; height: 40px; }
+  .wh-name[hidden] { display: none; }
+  .wh-foot { display: flex; justify-content: flex-end; gap: 8px; }
+  @media (pointer: coarse) { .wh-pills button { padding: 9px 14px; } .wh-days button { height: 42px; } .wh-row input { height: 40px; font-size: 16px; } }
+
+  /* Meetings: a strip above Today's to-dos, and rows under Coming up */
+  .mt-strip { border: 1px solid var(--border); border-radius: 10px; margin: 8px 0 6px; padding: 3px 0; background: color-mix(in srgb, var(--text) 3%, transparent); }
+  .mt-row { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 6px 10px; border: 0; background: none; cursor: pointer; text-align: left; font-family: var(--f-body); font-size: 14px; color: var(--text); }
+  .mt-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mt-row em, .tp-up > em { flex-shrink: 0; font-style: normal; font-family: var(--f-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .mt-row small { display: block; margin-top: 3px; font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); }
+  .mt .mt-row > em:first-child { min-width: 88px; }
+  .mt.past .mt-row { opacity: 0.55; }
+  .mt.next em { color: var(--blue); }
+  .mt-acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 10px 8px; }
+  .mt-acts button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); cursor: pointer; font-family: var(--f-body); font-size: 12.5px; color: var(--text); }
+  .mt-acts button:hover { border-color: var(--muted); }
+  .tp-upfold { display: flex; align-items: center; gap: 6px; align-self: flex-start; padding: 8px 2px 4px; border: 0; background: none; cursor: pointer; font-family: var(--f-body); font-size: 12.5px; color: var(--muted); }
+  .tp-upfold:hover { color: var(--text); }
+  .tp-upfold svg { transition: transform 0.15s; }
+  .tp-upfold.open svg { transform: rotate(90deg); }
+  .tp-up[data-mt] { border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+  .tp-up[data-mt]:last-child { border-bottom: 0; }
+  .tp-up > .mt-row { padding: 7px 34px 7px 2px; }
+  .tp-up > .mt-acts { padding-left: 2px; }
+  .tp-up > em { margin-top: 3px; }
+  .tp-up .tp-float .tp-go:not(.tp-mv) { display: none; }
+  .mt-line { margin: -18px 0 24px; text-align: center; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  .mt-line[hidden] { display: none; }
+  .mt-line button { display: block; margin: 2px auto 0; padding: 4px 8px; border: 0; background: none; cursor: pointer; font-family: var(--f-body); font-size: 13.5px; color: var(--blue); }
+
   .tp-now {
     border: 1px solid color-mix(in srgb, var(--blue) 45%, var(--border));
     background: color-mix(in srgb, var(--blue) 7%, var(--card));
@@ -2892,7 +2962,10 @@
     .jr-text { font-size: calc(20px * var(--big)); }
     .jr-meta, .tp-day { font-size: calc(13px * var(--big)); }
     .tp-step label { font-size: calc(18px * var(--big)); }
-    .tp-empty, .tp-add, .journal-open-link { font-size: calc(17px * var(--big)); }
+    .tp-empty, .tp-add, .journal-open-link, .tp-upfold, .mt-line, .mt-line button { font-size: calc(17px * var(--big)); }
+    .mt-row { font-size: calc(18px * var(--big)); }
+    .mt-row em, .mt-row small, .tp-up > em { font-size: calc(13px * var(--big)); }
+    .mt-acts button { font-size: calc(15px * var(--big)); }
     :is([data-place=todo], [data-place=under]) .fd-m { font-size: calc(18px * var(--big)); min-height: 44px; }
     .sd-btn, .sd-at { font-size: calc(14px * var(--big)); }
     #monthChart svg text { font-size: calc(12px * var(--big)); }

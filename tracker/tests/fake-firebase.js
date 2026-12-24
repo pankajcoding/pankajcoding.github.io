@@ -69,7 +69,7 @@
   const deleteDoc = async r => { delete docs[r.path]; save(); notify(); };
   const getDoc = async r => snapOf(r.path);
   const getDocs = async q => run(q);
-  const runTransaction = async (_db, fn) => fn({ get: async r => snapOf(r.path), set: (r, d) => put(r, d), update: (r, d) => put(r, d, true) });
+  const runTransaction = async (_db, fn) => fn({ get: async r => snapOf(r.path), set: (r, d) => put(r, d), update: (r, d) => put(r, d, true), delete: r => deleteDoc(r) });
   const onSnapshot = (target, ...rest) => {
     const cb = rest.find(x => typeof x === 'function');
     const fire = () => cb(target.kind === 'doc' ? snapOf(target.path) : run(target));
