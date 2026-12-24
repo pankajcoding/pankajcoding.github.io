@@ -344,6 +344,9 @@
       await add('ph1', { text: 'Read [the brief](https://secret.example/x)\n- [ ] a step' }); await add('ph2', { text: 'https://secret.example/y' }); await add('ph3', { date: whAdd(todayStr(), 1) }); await add('ph4', { later: true }); await wait();
       const names = () => copy().todos.map(t => t.name);
       check('names and addresses, no later days or other lists', names().includes('Read the brief') && names().includes('secret.example/y') && !names().includes('ph3') && !names().includes('ph4') && copy().tomorrow >= 1, copy());
+      await add('ph6', { later: true, learn: true }); await add('ph7', { type: 'idea', isTodo: false }); await add('ph8', { type: 'idea', isTodo: false, letGo: true }); await wait();
+      const inList = l => copy().lists[l].map(t => t.id);
+      check('the other lists are copied, each item in its own', inList('someday').includes('ph4') && inList('learn').includes('ph6') && !inList('someday').includes('ph6') && inList('ideas').includes('ph7') && !inList('ideas').includes('ph8'), copy().lists);
       const T = () => J()['users/e2e/journal/ph5'], steps = () => copy().todos.find(t => t.id === 'ph5')?.steps;
       await add('ph5', { text: 'Apply\n- [ ] <https://www.jobs.example/a/1>\n- [x] Old step\n- [ ] Call\n- [ ] Call' }); await wait();
       const [s1, c1, c2] = steps() || [];
@@ -362,6 +365,10 @@
       await op('o2', { do: 'open', id: 'ph1' }); await wait(); await wait(); check('unticking brings it back', J()['users/e2e/journal/ph1'].todoCompleted === false && names().includes('Read the brief'));
       await op('o3', { do: 'add', text: ' From the <b>phone</b> ' }); await wait(); await wait();
       check('a to-do added on the phone is in Today, under its own id', J()['users/e2e/journal/o3']?.text === 'From the <b>phone</b>' && copy().todos.some(t => t.id === 'o3') && !$('tpTodos').querySelector('b') && tpOpenList('today').some(e => e.id === 'o3'));
+      await op('l1', { do: 'add', text: 'A course', id: 'learn' }); await op('l2', { do: 'add', text: 'A thought', id: 'ideas' }); await op('l3', { do: 'add', text: 'One day', id: 'someday' }); await wait(); await wait(); await wait();
+      check('something added to another list on the phone goes there', inList('learn').includes('l1') && inList('ideas').includes('l2') && inList('someday').includes('l3') && ['learn', 'ideas', 'someday'].every((l, i) => tpOpenList(l).some(e => e.id === `l${i + 1}`)), copy().lists);
+      await op('l4', { do: 'done', id: 'ph4' }); await wait(); await wait();
+      check('a tick in another list ticks it here', J()['users/e2e/journal/ph4'].todoCompleted === true && !inList('someday').includes('ph4'));
       await setDoc(doc({}, 'users', 'e2e', 'journal', 'note1'), { text: 'a note', type: 'quick', isTodo: false, date: todayStr(), tags: [], timestamp: Timestamp.fromMillis(Date.now()) });
       await op('o4', { do: 'done', id: 'note1' }); await op('o5', { do: 'done', id: '../x' }); await op('o6', { do: 'wipe', id: 'ph2' }); await op('o7', { do: 'add', text: 5 }); await wait(); await wait();
       check('anything else in the inbox is dropped', !J()['users/e2e/journal/note1'].todoCompleted && !J()['users/e2e/journal/ph2'].todoCompleted && !Object.keys(J()).some(k => k.includes('/inbox/')));
