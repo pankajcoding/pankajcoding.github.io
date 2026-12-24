@@ -13,6 +13,7 @@
       var tp = JSON.parse(localStorage.getItem('dwt_theme_paint'));
       var root = document.documentElement;
       if (localStorage.getItem('dwt_quiet') === '1') root.setAttribute('data-quiet', '');   // journal hidden: see setQuiet
+      if (localStorage.getItem('dwt_clock_off') === '1') root.setAttribute('data-clock-off', '');   // clock hidden: see setClockOff
       if (tp) {
         for (var k in tp.vars) root.style.setProperty(k, tp.vars[k]);
         if (tp.light) root.setAttribute('data-theme', 'light');
@@ -101,6 +102,17 @@
   <div class="panel active" id="panel-timer">
     <div class="timer-main">
 
+    <!-- SLIM BAR: stands in for the clock while it is hidden (js/clock.js) -->
+    <div class="clk-bar" id="clkBar">
+      <button id="clkGo"></button>
+      <span class="clk-time" id="clkTime"></span>
+      <input class="clk-task" id="clkTask" type="text" maxlength="80" placeholder="What are you working on?" aria-label="What are you working on?" />
+      <span class="clk-sum" id="clkSum"></span>
+      <button id="clkStop" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg></button>
+      <button id="clkShow" title="Show the clock (H)" aria-label="Show the clock"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.7" y="2.7" width="12.6" height="10.6" rx="2"/><path d="M9.5 2.7h4.8v10.6H9.5z"/></svg></button>
+      <span class="clk-line" id="clkLine"></span>
+    </div>
+
     <!-- DAY CLOSED (after the shutdown ritual) -->
     <div class="sd-closed" id="sdClosed" hidden></div>
 
@@ -132,6 +144,7 @@
         POMODORO
       </button>
       <button class="mode-btn" data-mode="stopwatch">STOPWATCH</button>
+      <button class="clk-hide" id="clkHide" title="Hide the clock (H)" aria-label="Hide the clock"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.7" y="2.7" width="12.6" height="10.6" rx="2"/><path d="M9.5 2.7h4.8v10.6H9.5z" fill="currentColor"/></svg></button>
     </div>
 
     <div class="pomodoro-controls" id="pomodoroControls" style="display:flex">
@@ -977,6 +990,7 @@
         <div><dt>Write a note, idea or to-do</dt><dd><kbd>N</kbd></dd></div>
         <div><dt>Write in full screen</dt><dd><kbd>F</kbd></dd></div>
         <div><dt>Focus mode on or off</dt><dd><kbd>Z</kbd></dd></div>
+        <div><dt>Hide or show the clock</dt><dd><kbd>H</kbd></dd></div>
         <div><dt>This guide</dt><dd><kbd>I</kbd></dd></div>
       </dl></section>
       <section><h3>In focus mode</h3><dl>
@@ -1018,6 +1032,7 @@
   <script defer src="js/flip.js"></script>
   <script defer src="js/food.js"></script>
   <script defer src="js/phone.js"></script>
+  <script defer src="js/clock.js"></script>
   <script defer src="js/app.js"></script>
   <script defer src="js/mac.js"></script>
 </body>

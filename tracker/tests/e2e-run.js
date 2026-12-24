@@ -26,7 +26,7 @@
   const reload = () => { sessionStorage.setItem(LOG, JSON.stringify(log)); setTimeout(() => location.reload(), 50); };
 
   const steps = [
-    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); localStorage.removeItem('dwt_food_place'); localStorage.removeItem('dwt_quiet'); sessionStorage.removeItem('e2e_errors'); reload(); },
+    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); localStorage.removeItem('dwt_food_place'); localStorage.removeItem('dwt_quiet'); localStorage.removeItem('dwt_clock_off'); sessionStorage.removeItem('e2e_errors'); reload(); },
 
     async () => {   // a finished session is recorded before the reflection, and stays when the tab closes with it open
       click('STOPWATCH'); setLabel('stopwatch'); click('START'); await sleep(200);
@@ -359,6 +359,25 @@
       click('PAUSE'); await wait(); phSend(); await wait(); check('a pause too', copy().run.paused && copy().run.since === null && copy().run.secs >= 60, copy().run);
       $('phoneBtn').click(); await wait(); phSend(); await wait(); check('Turn off deletes the copy', !J()[path] && !J()['users/e2e/meta/phone'] && $('phoneBtn').textContent === 'Connect');
       check('no script errors with the phone widget', errors.length === 0, errors);
+    },
+    async () => {   // hide the clock: the slim bar drives the same timer
+      const press = k => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      const seen = s => !!document.querySelector(s).offsetParent;
+      document.querySelector('.tab[data-tab="timer"]').click(); document.activeElement?.blur();
+      if (timerState !== 'idle') resetTimer();
+      setClockOff(false); check('the clock shows, the bar does not', seen('.ring-container') && !seen('#clkBar'));
+      $('clkHide').click(); check('the button hides the clock and Today', !seen('.ring-container') && !seen('.timer-day') && seen('#clkBar') && seen('#tpTodos'));
+      document.activeElement.blur(); press('h'); check('H brings it back', seen('.ring-container') && !seen('#clkBar')); press('h');
+      $('clkTask').value = 'from the bar'; $('clkTask').dispatchEvent(new Event('input')); $('clkGo').click(); await sleep(300);
+      check('the bar starts the timer with its task', rec('from the bar')[0]?.state === 'running' && $('clkGo').title === 'Pause', rec('from the bar'));
+      $('clkGo').click(); await sleep(300); check('and pauses it', timerState === 'paused' && $('clkGo').title === 'Resume');
+      fmSet(true); check('focus mode still shows the clock', seen('.ring-container') && !seen('#clkBar')); fmSet(false);
+      $('clkStop').click(); await sleep(300); check('Stop opens the Park sheet', $('parkOverlay').classList.contains('show')); $('parkSaveBtn').click(); await sleep(400);
+      check('parked: the bar is idle again', timerState === 'idle' && $('clkStop').hidden);
+      setLabel(''); await saveJournalEntry({ text: 'bar todo', type: 'todo', isTodo: true, list: 'today' }); await sleep(400);
+      const row = [...document.querySelectorAll('#tpTodos .jr-entry')].find(r => r.textContent.includes('bar todo'));
+      row.querySelector('[data-go]').click(); await sleep(300); check('▶ on a to-do starts it at once', timerState === 'running' && $('clkTask').value === 'bar todo', $('clkTask').value);
+      resetTimer(); setClockOff(false); check('no script errors with the clock hidden', errors.length === 0, errors);
     },
   ];
 

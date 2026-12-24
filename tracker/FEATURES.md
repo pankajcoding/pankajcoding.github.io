@@ -27,6 +27,7 @@ This file lists every feature in one line, with the file and the names to search
 | `js/food.js` | Food marks: the three meals, reasons after ✕, where they sit, stats pop-up, Stats card |
 | `js/phone.js` | The phone widget's copy of today, its inbox, and the Settings row |
 | `js/app.js` | Tabs, milestone toast, close guard, PWA install, **Boot** (runs last) |
+| `js/clock.js` | Hide the clock: the slim bar in its place, `H` |
 | `js/mac.js` | The Mac app's bar and sizes; does nothing in a browser |
 | `sw.js` | Service worker: network-first, offline fallback. List new files in `SHELL` and bump `CACHE` |
 | `vendor/crepe.*` | Prebuilt Milkdown Crepe editor. Don't edit; rebuild with `vendor/build-crepe.sh` |
@@ -64,6 +65,7 @@ This file lists every feature in one line, with the file and the names to search
 ## Timer — `js/timer.js`, `js/sessions.js`
 
 - Layout by window width (`app.css`, `.timer-main`, `.timer-day`): one column on phones, to-dos first, then the clock; two from 800px (to-dos left; clock, Today and last 30 days right), wider from 1200px; from 1600px a larger clock, text and controls (`--big`: 1, 1.1 from 2000px), up to 1694px wide.
+- Hide the clock: the panel icon beside Stopwatch, or H, folds the clock, Today and the 30-day card into a slim bar over the to-dos (start / pause, time, task, today's total, stop, show again), and the to-dos take the page. On this device only (`dwt_clock_off`, `data-clock-off`, `setClockOff`, `.clk-bar`, `js/clock.js`). ▶ on a to-do then starts it at once. Day closed, lost session, meeting line and food marks stay; focus mode still shows the clock. Changing length or mode needs the clock back.
 - Pomodoro (15–50 min pills, 25 default) or Stopwatch; the idle clock shows the chosen length.
 - S starts the timer and Space pauses or resumes it, on the Timer tab and in focus mode; not while typing, over a sheet, or once the day is closed (key handler in `js/focus.js`).
 - START creates the session record; PAUSE / RESUME update it; a heartbeat every 30 s while running (`syncSession`).
