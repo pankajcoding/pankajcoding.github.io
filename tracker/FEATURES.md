@@ -111,7 +111,7 @@ This file lists every feature in one line, with the file and the names to search
 
 - An Android home screen widget made in the Claude app (a private artifact, "Deep Work Today"; its code holds the secret code, so it is never committed). Shows the Today / Learn & Free / Ideas / Someday lists under tabs (narrow sizes: one button that goes to the next list; back on Today each day) and the running timer; ticks to-dos and single steps, and adds to the open list. Ideas have no tick. Reads about every 15 min.
 - Off until its code is pasted in Settings → Phone widget (`phDraw`, `#phoneCode`, `#phoneBtn`); Turn off deletes the copy.
-- The copy (`phCopy`): today's open to-dos with their open steps (`phSteps`, 40 at most) and links, the names in the other three lists (`phList`, 30 each; ideas also when the journal is hidden), focus seconds, the running task. Any open tracker sends it when it changes (`phSend`, every 5 s).
+- The copy (`phCopy`): today's open to-dos with their open steps (`phSteps`, 40 at most) and links, the other three lists (`phList`, 30 each, steps too, ideas by name only and also when the journal is hidden), cut to 45 KB (`PH_MAX`), focus seconds, the running task. Any open tracker sends it when it changes (`phSend`, every 5 s).
 - The inbox: ticks and new items from the phone (an add's `id` names its list, Today without one), each taken by one open tracker in a transaction (`phTake`, `phApply`; a step: `phTickStep`). So they reach the list when a tracker is open.
 - Database rules it needs, inside `match /databases/{database}/documents`:
 

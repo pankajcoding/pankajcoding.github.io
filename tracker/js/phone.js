@@ -1,8 +1,8 @@
 'use strict';
 // The phone widget (an Android home screen widget made in the Claude app). It can't sign in, so it reads a small copy of today at
 // phone/{code}, where the code is a long secret made for it, and leaves ticks and new to-dos in phone/{code}/inbox for the tracker to pick up.
-// Off until the code is pasted in Settings (kept in meta/phone). The copy holds today's open to-dos with their open steps
-// and links, the names in Learn & Free, Ideas and Someday, focus time and the running task: no other notes, no history. Needs its own database rules: strangers with the code may read the copy and add to the inbox, no more.
+// Off until the code is pasted in Settings (kept in meta/phone). The copy holds the open to-dos of Today, Learn & Free and Someday
+// with their open steps and links, the names of Ideas, focus time and the running task: no other notes, no history. Needs its own database rules: strangers with the code may read the copy and add to the inbox, no more.
 
 const PH_GOAL = 3.5 * 3600;   // the day's goal, as in renderTodayList's daily bar
 let phCode = null, phTodos = null, phIdeas = null, phSent = null, phUnsubs = [], phMeta = null, phInbox = null, phBusy = Promise.resolve();
@@ -49,11 +49,13 @@ const phSteps = e => {
   });
 };
 const phPlain = s => s.replace(/https?:\/\/(www\.)?/g, '').trim();   // an address without its https://
-const PH_STEPS = 40;   // open steps in one copy: the widget can keep 64 KB
+const PH_STEPS = 40;   // open steps from Today, and as many from the other lists
 const PH_LIST = 30;   // items of each other list
+const PH_MAX = 45000;   // bytes of a copy: the widget can keep 64 KB, with its own ticks and new items in it
+const phBytes = s => new TextEncoder().encode(s).length;
 // Also the ideas on a device that hides the journal: every open tracker must make the same copy
-const phList = tab => (tab === 'ideas' ? [...phIdeas] : phTodos.filter(e => tpListOf(e) === tab)).sort((a, b) => tpKey(a) - tpKey(b)).slice(0, PH_LIST)
-  .map(e => ({ id: e.id, name: phPlain(todoTitle(e.text)).slice(0, 120) || TP_TABS[tab] }));
+const phList = (tab, steps) => (tab === 'ideas' ? [...phIdeas] : phTodos.filter(e => tpListOf(e) === tab)).sort((a, b) => tpKey(a) - tpKey(b)).slice(0, PH_LIST)
+  .map(e => ({ id: e.id, name: phPlain(todoTitle(e.text)).slice(0, 120) || TP_TABS[tab], ...(e.isTodo ? steps(e) : {}) }));   // an idea has nothing to tick
 function phCopy() {
   const today = todayStr(), tomorrow = whAdd(today, 1);
   let room = PH_STEPS;
@@ -67,15 +69,26 @@ function phCopy() {
   };
   const list = tpTodayOrder(phTodos.filter(e => tpListOf(e) === 'today' && e.date <= today).sort((a, b) => a.ts - b.ts));
   const t = timerState === 'idle' ? null : timerRecord();
-  return JSON.stringify({
+  const copy = {
     day: today, goal: PH_GOAL, secs: todaySessions.reduce((s, x) => s + (x.duration || 0), 0),
     left: list.length, todos: list.slice(0, 60).map(e => ({ id: e.id, name: phPlain(todoTitle(e.text)).slice(0, 200) || 'To-do', ...(tpIsOld(e) ? { from: e.date } : {}), ...steps(e) })),
     tomorrow: phTodos.filter(e => tpListOf(e) === 'today' && e.date === tomorrow).length,
-    lists: { learn: phList('learn'), ideas: phList('ideas'), someday: phList('someday') },
+    lists: {},
     // since: when it would have started had it never been paused
     run: t && { task: (t.label || 'Focus session').replace(/https?:\/\/\S+/g, '').trim().slice(0, 120) || 'Focus session', paused: t.state === 'paused', secs: Math.round(t.elapsedBefore),
       since: t.state === 'paused' ? null : Math.round(t.runStartedAt - t.elapsedBefore * 1000), total: t.mode === 'pomodoro' ? t.pomoDuration : null },
-  });
+  };
+  room = PH_STEPS;
+  const lists = copy.lists = { learn: phList('learn', steps), ideas: phList('ideas', steps), someday: phList('someday', steps) };
+  // Too large: the longest of the other lists loses its last item, until it fits. Today is never cut
+  let json = JSON.stringify(copy);
+  while (phBytes(json) > PH_MAX) {
+    const longest = Object.values(lists).sort((a, b) => b.length - a.length)[0];
+    if (!longest.length) break;
+    longest.pop();
+    json = JSON.stringify(copy);
+  }
+  return json;
 }
 // Only a change is sent. phSent is null until the server's copy has been read once.
 function phSend() {
@@ -110,6 +123,10 @@ async function phApply(op) {
   if (text) return loadJournalEntries();
   if (!['done', 'open'].includes(op.do) || typeof op.id !== 'string' || !op.id || op.id.includes('/')) return;
   if (!jrFind(op.id)) await loadJournalEntries();   // added on another device since this one loaded its lists
+  if (!jrFind(op.id)) {   // ticked before, so in no list of open to-dos: unticking still has to find it
+    const d = await getDoc(doc(db, 'users', uid, 'journal', op.id));
+    if (d.exists() && d.data().isTodo) carryTodos = [...carryTodos, journalFromDoc(d)];
+  }
   const e = jrFind(op.id), done = op.do === 'done';
   if ('step' in op) return e?.isTodo ? phTickStep(op.id, op.step, done) : undefined;
   if (e?.isTodo && !!e.todoCompleted !== done) await toggleTodoComplete(op.id, done);

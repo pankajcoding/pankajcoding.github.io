@@ -367,8 +367,29 @@
       check('a to-do added on the phone is in Today, under its own id', J()['users/e2e/journal/o3']?.text === 'From the <b>phone</b>' && copy().todos.some(t => t.id === 'o3') && !$('tpTodos').querySelector('b') && tpOpenList('today').some(e => e.id === 'o3'));
       await op('l1', { do: 'add', text: 'A course', id: 'learn' }); await op('l2', { do: 'add', text: 'A thought', id: 'ideas' }); await op('l3', { do: 'add', text: 'One day', id: 'someday' }); await wait(); await wait(); await wait();
       check('something added to another list on the phone goes there', inList('learn').includes('l1') && inList('ideas').includes('l2') && inList('someday').includes('l3') && ['learn', 'ideas', 'someday'].every((l, i) => tpOpenList(l).some(e => e.id === `l${i + 1}`)), copy().lists);
-      await op('l4', { do: 'done', id: 'ph4' }); await wait(); await wait();
-      check('a tick in another list ticks it here', J()['users/e2e/journal/ph4'].todoCompleted === true && !inList('someday').includes('ph4'));
+      const E = id => J()[`users/e2e/journal/${id}`], old = whAdd(todayStr(), -5), both = async () => { await wait(); await wait(); };
+      for (const [l, f] of [['today', {}], ['learn', { later: true, learn: true }], ['someday', { later: true }]]) {
+        const id = `t-${l}`, here = () => (l === 'today' ? copy().todos : copy().lists[l]).find(t => t.id === id);
+        await add(id, { ...f, date: old, text: `Old ${l}\n- [ ] One\n- [ ] Two` }); await wait();
+        check(`${l}: steps are copied`, here()?.steps?.length === 2, copy());
+        const [one] = here().steps;
+        await op(`${id}1`, { do: 'done', id, step: one.id }); await both();
+        check(`${l}: one step ticks`, E(id).text.endsWith('- [x] One\n- [ ] Two') && !E(id).todoCompleted && here().steps.length === 1, E(id));
+        await op(`${id}2`, { do: 'open', id, step: one.id }); await both();
+        check(`${l}: and unticks`, E(id).text.endsWith('- [ ] One\n- [ ] Two') && here().steps.length === 2, E(id));
+        await op(`${id}3`, { do: 'done', id }); await both();
+        check(`${l}: a tick ticks it here and takes it out of the copy`, E(id).todoCompleted === true && !here(), E(id));
+        await loadJournalEntries();   // now it is in no list of open to-dos
+        await op(`${id}4`, { do: 'open', id }); await both();
+        check(`${l}: unticking brings it back, also after the lists were loaded again`, E(id).todoCompleted === false && !!here(), E(id));
+      }
+      await op('l4', { do: 'done', id: 'ph7' }); await both();
+      check('a tick on an idea does nothing: ideas are never done', !E('ph7').todoCompleted && inList('ideas').includes('ph7'));
+      const was0 = [phTodos, phIdeas], big = (l, f) => Array.from({ length: 60 }, (_, i) => ({ id: `${l}-${i}`.padEnd(20, 'x'), isTodo: true, date: old, ts: i, text: 'क'.repeat(300) + '\n- [ ] ' + 'क'.repeat(300), ...f }));
+      phTodos = [...big('l', { later: true, learn: true }), ...big('s', { later: true })]; phIdeas = big('i', { isTodo: false, type: 'idea' });
+      const full = phCopy(), fl = JSON.parse(full).lists; check('a very large copy stays under 45 KB and keeps its three lists', phBytes(full) <= 45000 && fl.learn.length > 5 && fl.ideas.length > 5 && fl.someday.length > 5, [phBytes(full), fl.learn.length, fl.ideas.length, fl.someday.length]);
+      phTodos = []; phIdeas = []; check('empty lists are still sent', JSON.stringify(JSON.parse(phCopy()).lists) === '{"learn":[],"ideas":[],"someday":[]}');
+      [phTodos, phIdeas] = was0;
       await setDoc(doc({}, 'users', 'e2e', 'journal', 'note1'), { text: 'a note', type: 'quick', isTodo: false, date: todayStr(), tags: [], timestamp: Timestamp.fromMillis(Date.now()) });
       await op('o4', { do: 'done', id: 'note1' }); await op('o5', { do: 'done', id: '../x' }); await op('o6', { do: 'wipe', id: 'ph2' }); await op('o7', { do: 'add', text: 5 }); await wait(); await wait();
       check('anything else in the inbox is dropped', !J()['users/e2e/journal/note1'].todoCompleted && !J()['users/e2e/journal/ph2'].todoCompleted && !Object.keys(J()).some(k => k.includes('/inbox/')));
