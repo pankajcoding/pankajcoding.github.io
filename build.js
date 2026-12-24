@@ -40,6 +40,8 @@ const CLASS_MAP = {
   'floating-card':          'ronald',
   'hero-3d-canvas':         'dumbledore',
   'hero-avatar':            'voldemort',
+  'hero-avatar-3d':         'polyjuice',
+  'avatar-3d-on':           'animagus',
   'hero-buttons':           'snape',
   'hero-container':         'malfoy',
   'hero-content':           'hagrid',

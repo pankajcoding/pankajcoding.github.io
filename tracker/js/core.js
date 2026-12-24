@@ -535,6 +535,40 @@ function timeInputToMs(val) {
   return d.getTime();
 }
 
+// The on-screen keyboard and anything fixed to the bottom. While a sheet with a text field is open, --kb on <html> is how
+// much of the page's bottom the keyboard covers; app.css lifts the sheets by it. Android resizes the page itself
+// (interactive-widget in index.html), so there it measures 0 and nothing is lifted twice; iOS needs it.
+const kbSheets = new Set();
+let kbProbe = null;
+function kbUpdate() {
+  const vv = window.visualViewport, page = kbProbe.getBoundingClientRect().height;   // what position: fixed is laid out in
+  const typing = page - vv.height * vv.scale > 80;   // not just pinch-zoomed, or a browser bar sliding
+  document.documentElement.style.setProperty('--kb', `${typing ? Math.max(0, Math.round(page - vv.offsetTop - vv.height)) : 0}px`);
+  const a = document.activeElement;
+  if ([...kbSheets].some(el => el.contains(a))) a.scrollIntoView({ block: 'nearest' });
+}
+// Call with true when a sheet opens and false when it closes; it listens only while one is open
+function kbTrack(el, on) {
+  const vv = window.visualViewport, was = kbSheets.size;
+  if (on) kbSheets.add(el); else kbSheets.delete(el);
+  if (!vv || !was === !kbSheets.size) return;
+  document.documentElement.classList.toggle('kb-sheet', on);
+  if (on) {
+    if (!kbProbe) {
+      kbProbe = document.createElement('div');
+      kbProbe.style.cssText = 'position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none';
+      document.body.append(kbProbe);
+    }
+    vv.addEventListener('resize', kbUpdate);
+    vv.addEventListener('scroll', kbUpdate);
+    kbUpdate();
+  } else {
+    vv.removeEventListener('resize', kbUpdate);
+    vv.removeEventListener('scroll', kbUpdate);
+    document.documentElement.style.removeProperty('--kb');
+  }
+}
+
 function showToast(emoji, title, sub) {
   document.querySelector('.milestone-toast')?.remove();
   const t = document.createElement('div');

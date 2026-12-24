@@ -406,20 +406,86 @@
       const seen = s => !!document.querySelector(s).offsetParent;
       document.querySelector('.tab[data-tab="timer"]').click(); document.activeElement?.blur();
       if (timerState !== 'idle') resetTimer();
-      setClockOff(false); check('the clock shows, the bar does not', seen('.ring-container') && !seen('#clkBar'));
+      setClock(0); check('the clock shows, the bar does not', seen('.ring-container') && !seen('#clkBar'));
       $('clkHide').click(); check('the button hides the clock and Today', !seen('.ring-container') && !seen('.timer-day') && seen('#clkBar') && seen('#tpTodos'));
-      document.activeElement.blur(); press('h'); check('H brings it back', seen('.ring-container') && !seen('#clkBar')); press('h');
+      check('the bar sits under the to-dos, in view', $('clkBar').getBoundingClientRect().top > $('tpTodos').getBoundingClientRect().top && $('clkBar').getBoundingClientRect().bottom <= innerHeight);
+      document.activeElement.blur(); press('h'); check('H then hides the bar too', !seen('.ring-container') && !seen('#clkBar') && seen('#tpTodos') && seen('#clkBack'));
+      press('h'); check('and then brings the clock back', seen('.ring-container') && !seen('#clkBar') && !seen('#clkBack') && !localStorage.getItem('dwt_clock_off'));
+      setClock(1); $('clkGone').click(); check('the bar’s ✕ hides it', clkNow() === 2 && localStorage.getItem('dwt_clock_off') === '2' && !seen('#clkBar'));
+      $('clkBack').click(); check('Show clock brings it back', clkNow() === 0 && seen('.ring-container')); setClock(1);
       $('clkTask').value = 'from the bar'; $('clkTask').dispatchEvent(new Event('input')); $('clkGo').click(); await sleep(300);
       check('the bar starts the timer with its task', rec('from the bar')[0]?.state === 'running' && $('clkGo').title === 'Pause', rec('from the bar'));
       $('clkGo').click(); await sleep(300); check('and pauses it', timerState === 'paused' && $('clkGo').title === 'Resume');
-      fmSet(true); check('focus mode still shows the clock', seen('.ring-container') && !seen('#clkBar')); fmSet(false);
+      fmSet(true); check('focus mode still shows the clock', seen('.ring-container') && !seen('#clkBar')); fmSet(false); setClock(2); fmSet(true); check('also with the bar hidden', seen('.ring-container') && !seen('#clkBack')); fmSet(false); setClock(1);
       $('clkStop').click(); await sleep(300); check('Stop opens the Park sheet', $('parkOverlay').classList.contains('show')); $('parkSaveBtn').click(); await sleep(400);
       check('parked: the bar is idle again', timerState === 'idle' && $('clkStop').hidden);
-      setLabel(''); await saveJournalEntry({ text: 'bar todo', type: 'todo', isTodo: true, list: 'today' }); await sleep(400);
+      setLabel(''); setClock(2); await saveJournalEntry({ text: 'bar todo', type: 'todo', isTodo: true, list: 'today' }); await sleep(400);
       const row = [...document.querySelectorAll('#tpTodos .jr-entry')].find(r => r.textContent.includes('bar todo'));
       row.querySelector('[data-go]').click(); await sleep(300); check('▶ on a to-do starts it at once', timerState === 'running' && $('clkTask').value === 'bar todo', $('clkTask').value);
-      resetTimer(); setClockOff(false); check('no script errors with the clock hidden', errors.length === 0, errors);
+      resetTimer(); setClock(0); check('no script errors with the clock hidden', errors.length === 0, errors);
     },
+    async () => {   // the on-screen keyboard (380px of a 412x915 phone): sheets sit on top of it, in a frame of that size
+      const H = 915, KB = 380, f = document.createElement('iframe');
+      f.style.cssText = `position:fixed;top:0;left:0;width:412px;height:${H}px;border:0;z-index:99998`;
+      f.src = location.pathname; document.body.append(f);
+      await new Promise(r => { f.onload = r; }); await sleep(1500);
+      const W = f.contentWindow, D = f.contentDocument, run = c => W.eval(c), q = x => D.querySelector(x), box = x => q(x).getBoundingClientRect();
+      const page = D.scrollingElement, S = '#tpWriter', near = (a, b) => Math.abs(a - b) <= 1;
+      // iOS: only the visual viewport shrinks. The stand-in counts its listeners.
+      const vv = new W.EventTarget(); let on = 0;
+      const add = vv.addEventListener.bind(vv), del = vv.removeEventListener.bind(vv);
+      Object.assign(vv, { width: 412, height: H, offsetTop: 0, offsetLeft: 0, scale: 1, addEventListener: (...x) => { on++; add(...x); }, removeEventListener: (...x) => { on--; del(...x); } });
+      const real = W.visualViewport; Object.defineProperty(W, 'visualViewport', { configurable: true, get: () => vv });
+      const ios = async up => { vv.height = up ? H - KB : H; vv.dispatchEvent(new Event('resize')); await sleep(80); };
+      const android = async up => { f.style.height = `${up ? H - KB : H}px`; await sleep(150); };
+      const lines = n => run(`tpWriter.rich.set(${JSON.stringify(Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n\n'))}); tpWriter.rich.focus(); tpWriter.rich.insertText(' end')`);
+      const caret = () => { const g = W.getSelection().getRangeAt(0); const r = g.getBoundingClientRect(); return r.height ? r : g.startContainer.parentElement.getBoundingClientRect(); };
+      // all of it between the top of the screen and the keyboard, header and Save showing, resting right on the keyboard
+      const fits = bottom => { const s = box(S), h = box(`${S} .wr-head`), t = box(`${S} .wr-crepe`), b = box(`${S} .jr-save`);
+        return { ok: near(s.bottom, bottom) && s.top >= 0 && near(h.top, s.top) && t.top >= h.bottom && t.bottom <= box(`${S} .wr-foot`).top + 1 && b.bottom <= bottom && b.height > 20, at: [s.top, s.bottom, h.top, t.top, t.bottom, b.bottom].map(Math.round) }; };
+      const seen = (name, bottom) => { const r = fits(bottom); check(name, r.ok, r.at); };
+
+      D.head.insertAdjacentHTML('beforeend', '<style>*, *::before { animation: none !important; transition: none !important }</style>');   // they stand still in a background tab
+      page.scrollTop = 120; const y = page.scrollTop;
+      for (const [os, key, bottom] of [['iOS', ios, H - KB], ['Android', android, H - KB]]) {
+        if (os === 'Android') Object.defineProperty(W, 'visualViewport', { configurable: true, get: () => real });
+        run('tpWriter.open()'); await sleep(900); seen(`${os}: without the keyboard the sheet is at the bottom`, H);
+        await key(true); seen(`${os}: with it, the sheet sits right on top`, bottom);
+        check(`${os}: the text box has the focus`, q(`${S} .ProseMirror`).contains(D.activeElement));
+        lines(4); await sleep(150); seen(`${os}: 4 lines`, bottom);
+        lines(30); await sleep(250); seen(`${os}: 30 lines, header and Save still there`, bottom);
+        check(`${os}: the line being typed is in view`, caret().bottom <= box(`${S} .wr-foot`).top + 1 && caret().top >= box(`${S} .wr-types`).bottom - 1, [caret().top, caret().bottom, box(`${S} .wr-foot`).top]);
+        run(`tpWriter.setType('meeting')`); await sleep(100); q(S).scrollTop = 1e4; await sleep(50);
+        const s = box(S), h = box(`${S} .wr-head`), b = box(`${S} .jr-save`);
+        check(`${os}: too tall for the space (a meeting's times): it scrolls between the header and Save`, near(s.bottom, bottom) && s.top >= 0 && near(h.top, s.top) && b.bottom <= bottom && box(`${S} .wh`).bottom <= box(`${S} .wr-foot`).top + 1, [s.top, s.bottom, h.top, b.bottom]);
+        run(`tpWriter.setType('quick'); tpWriter.rich.set(''); tpWriter.rich.focus(); tpWriter.rich.insertText('/')`); await sleep(500);
+        const m = q(`${S} .milkdown-slash-menu`), mb = m.getBoundingClientRect();
+        check(`${os}: the "/" menu is all in view`, m.dataset.show === 'true' && mb.top >= 0 && mb.bottom <= bottom, [m.dataset.show, mb.top, mb.bottom]);
+        run(`tpWriter.rich.set('')`); await sleep(200);
+        q(`${S} .wr-full-btn`).click(); await sleep(150);
+        check(`${os}: full screen ends at the keyboard too`, near(box(S).bottom, bottom) && box(`${S} .jr-save`).bottom <= bottom, [box(S).bottom, box(`${S} .jr-save`).bottom]);
+        run('tpWriter.setFull(false)'); await key(false); seen(`${os}: the keyboard closes, the sheet goes back down`, H);
+        await key(true); run(`tpWriter.rich.set('kb ${os}')`); q(`${S} .jr-save`).click(); await key(false); await sleep(200);
+        check(`${os}: it saves and closes`, run(`journalEntries.some(e => e.text === 'kb ${os}')`) && !q(S).classList.contains('open'));
+        run('tpWriter.open()'); await key(true); await sleep(100); seen(`${os}: opened again`, bottom);
+        run('tpWriter.close()'); await key(false);
+        check(`${os}: the page behind did not move`, near(page.scrollTop, y), [y, page.scrollTop]);
+      }
+      Object.defineProperty(W, 'visualViewport', { configurable: true, get: () => vv });
+      for (const [name, open, close, sheet, field] of [
+        ['the reflection', `openReflection({ sid: 'x', label: '' })`, 'hideReflection()', '#reflectionOverlay .reflection-sheet', '#reflDone'],
+        ['the Park sheet', `$('parkOverlay').classList.add('show'); kbTrack($('parkOverlay'), true); $('parkQuestion').focus()`, 'closePark()', '#parkOverlay .reflection-sheet', '#parkQuestion'],
+        ['the shutdown', 'openShutdown()', 'closeShutdownSheet()', '#sdOverlay .reflection-sheet', null],
+        ['the prompts', 'plOpen(tpWriter)', 'plClose()', '.pl-sheet', '#plSearch']]) {
+        run(open); await sleep(500); await ios(true); await sleep(100);
+        const s = box(sheet), i = field && box(field);
+        check(`${name} sits on the keyboard, its field in view`, near(s.bottom, H - KB) && s.top >= 0 && (!i || i.top >= 0 && i.bottom <= H - KB), [s.top, s.bottom, i?.bottom]);
+        run(close); await ios(false);
+      }
+      check('the listeners are gone once every sheet is closed', on === 0 && !D.documentElement.style.getPropertyValue('--kb') && !D.documentElement.classList.contains('kb-sheet'), on);
+      f.remove(); check('no script errors with the keyboard', errors.length === 0, errors);
+    },
+    async () => { __fs.reset(); reload(); },   // the next step counts on an empty list and no running timer
     async () => {   // staying current: other devices' to-dos on return, a new version while nobody is looking
       const S = firebaseSdk, put = text => S.addDoc(S.collection({}, 'users', uid, 'journal'), { text, type: 'todo', isTodo: true, todoCompleted: false, date: todayStr(), tags: [], timestamp: S.Timestamp.fromMillis(Date.now()) });
       const list = () => $('tpTodos').textContent, back = async (ms = 61000) => { __shift(ms); window.dispatchEvent(new Event('focus')); await sleep(400); };

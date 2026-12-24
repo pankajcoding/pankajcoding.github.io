@@ -27,7 +27,7 @@ This file lists every feature in one line, with the file and the names to search
 | `js/food.js` | Food marks: the three meals, reasons after ✕, where they sit, stats pop-up, Stats card |
 | `js/phone.js` | The phone widget's copy of today, its inbox, and the Settings row |
 | `js/app.js` | Tabs, milestone toast, close guard, PWA install, **Boot** (runs last) |
-| `js/clock.js` | Hide the clock: the slim bar in its place, `H` |
+| `js/clock.js` | Clock, slim bar or neither, `H` |
 | `js/mac.js` | The Mac app's bar and sizes; does nothing in a browser |
 | `js/refresh.js` | Reloads the lists when you come back, and the page itself when a new version is out |
 | `sw.js` | Service worker: network-first, offline fallback. List new files in `SHELL` and bump `CACHE` |
@@ -66,7 +66,7 @@ This file lists every feature in one line, with the file and the names to search
 ## Timer — `js/timer.js`, `js/sessions.js`
 
 - Layout by window width (`app.css`, `.timer-main`, `.timer-day`): one column on phones, to-dos first, then the clock; two from 800px (to-dos left; clock, Today and last 30 days right), wider from 1200px; from 1600px a larger clock, text and controls (`--big`: 1, 1.1 from 2000px), up to 1694px wide.
-- Hide the clock: the panel icon beside Stopwatch, or H, folds the clock, Today and the 30-day card into a slim bar over the to-dos (start / pause, time, task, today's total, stop, show again), and the to-dos take the page. On this device only (`dwt_clock_off`, `data-clock-off`, `setClockOff`, `.clk-bar`, `js/clock.js`). ▶ on a to-do then starts it at once. Day closed, lost session, meeting line and food marks stay; focus mode still shows the clock. Changing length or mode needs the clock back.
+- Clock, bar or neither: H goes round the three. The panel icon beside Stopwatch folds the clock, Today and the 30-day card into a slim bar under the to-dos, in view while they scroll (start / pause, time, task, today's total, stop, show the clock, ✕); its ✕ hides the bar too, leaving a "Show clock" link in the to-do card. The to-dos take the page. On this device only (`dwt_clock_off`, `data-clock-off` 1 bar / 2 neither, `setClock`, `.clk-bar`, `.clk-back`, `js/clock.js`). ▶ on a to-do then starts it at once. Day closed, lost session, meeting line and food marks stay; focus mode still shows the clock. Changing length or mode needs the clock back.
 - Pomodoro (15–50 min pills, 25 default) or Stopwatch; the idle clock shows the chosen length.
 - S starts the timer and Space pauses or resumes it, on the Timer tab and in focus mode; not while typing, over a sheet, or once the day is closed (key handler in `js/focus.js`).
 - START creates the session record; PAUSE / RESUME update it; a heartbeat every 30 s while running (`syncSession`).
@@ -142,6 +142,7 @@ match /phone/{code} {
 ## Journal — `js/journal.js`, `js/prompts.js`
 
 - One writing box beside the clock and in the Journal tab: rests as one line; N / J open, F opens full screen; Quick capture card (bottom sheet on phones); shared draft (`dwt_journal_draft`).
+- On-screen keyboard: sheets with a text field (Quick capture, prompts, reflection, Park, shutdown, focus mode's Park a thought) sit on top of it. Android resizes the page (`interactive-widget` in `index.html`); iOS gets the covered height as `--kb`. A new bottom sheet calls `kbTrack(el, true / false)` as it opens and closes and uses `--kb` in `app.css` (`kbTrack`, `kbUpdate` in `js/core.js`). Quick capture's text shrinks first, then the sheet scrolls between its header and Save.
 - Rich editor (Crepe): "/" menu, selection toolbar, Markdown shortcuts; plain box with toolbar if it can't load. Stored as plain text. 5,000 chars.
 - Entry types: Note (default, no pill), Idea, Insight, Learning, Question, Win, Gratitude, Diary ("Dear diary, …", indigo notebook icon), To-do, Meeting (not a journal entry, see Meetings); Intention and Reflection are saved automatically. Tab cycles types (`JR_KIND`, `JR_PICK`, `WR_PH`, `JR_ICON` tritone icons). Design rules: `skills/tracker-journal-design`.
 - ⌘/Ctrl+Enter or ⌘/Ctrl+S saves (never downloads the page); 5 s Undo after save and delete.

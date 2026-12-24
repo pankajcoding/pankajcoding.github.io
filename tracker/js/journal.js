@@ -1043,6 +1043,8 @@ function showUndo(text, onUndo, onExpire) {
   finishUndo(false);                       // a new action settles the previous one
   const t = $('undoToast');
   $('undoText').textContent = text;
+  const bar = $('clkBar').getBoundingClientRect();   // above the slim timer bar when that is down there too
+  t.style.bottom = bar.height && bar.bottom > innerHeight - 90 ? `${innerHeight - bar.top + 10}px` : '';
   t.hidden = false;
   requestAnimationFrame(() => t.classList.add('show'));
   _undo = { onUndo, onExpire, timer: setTimeout(() => finishUndo(false), 5000) };

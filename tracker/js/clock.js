@@ -1,14 +1,14 @@
 'use strict';
-// Hide the clock: the clock column folds into one line above the to-dos (.clk-bar) and the to-dos take the page.
-// Remembered on this device only. <html data-clock-off> does the hiding (app.css); index.html sets it before first paint.
+// Clock, bar or neither: the clock column folds into one line under the to-dos (.clk-bar), or goes away altogether, and the to-dos take the page.
+// Remembered on this device only. <html data-clock-off="1"> (bar) or "2" (nothing) does the hiding (app.css); index.html sets it before first paint.
 
 const CLK_KEY = 'dwt_clock_off';
-const clkOff = () => document.documentElement.hasAttribute('data-clock-off');
+const clkNow = () => +(document.documentElement.dataset.clockOff || 0);   // 0 clock, 1 bar, 2 neither
 const clkIcon = d => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
-function setClockOff(off) {
-  document.documentElement.toggleAttribute('data-clock-off', off);
-  if (off) localStorage.setItem(CLK_KEY, '1'); else localStorage.removeItem(CLK_KEY);
+function setClock(n) {
+  if (n) { document.documentElement.dataset.clockOff = n; localStorage.setItem(CLK_KEY, n); }
+  else { delete document.documentElement.dataset.clockOff; localStorage.removeItem(CLK_KEY); }
   clkRender();
 }
 
@@ -32,8 +32,9 @@ function clkRender() {
   $('clkBar').classList.toggle('running', running);
 }
 
-$('clkHide').addEventListener('click', () => { setClockOff(true); $('clkShow').focus(); });
-$('clkShow').addEventListener('click', () => { setClockOff(false); $('clkHide').focus(); });
+$('clkHide').addEventListener('click', () => { setClock(1); $('clkShow').focus(); });
+['clkShow', 'clkBack'].forEach(id => $(id).addEventListener('click', () => { setClock(0); $('clkHide').focus(); }));
+$('clkGone').addEventListener('click', () => { setClock(2); $('clkBack').focus({ preventScroll: true }); });
 $('clkGo').addEventListener('click', () => timerState === 'running' ? pauseTimer() : timerState === 'paused' ? resumeTimer() : startTimer());
 $('clkStop').addEventListener('click', () => requestStop());
 
@@ -49,10 +50,10 @@ $('clkTask').addEventListener('keydown', e => {
 
 // With the clock's task field out of sight, ▶ on a to-do (and "Start this" on Next up) starts it straight away. The Mac app's List does this itself
 ['tpTodos', 'tpNow'].forEach(id => $(id).addEventListener('click', e => {
-  if (clkOff() && document.documentElement.dataset.mac !== 'list' && timerState === 'idle' && !sdIsClosed() && e.target.closest('[data-go], .tp-now-start')) startTimer();
+  if (clkNow() && document.documentElement.dataset.mac !== 'list' && timerState === 'idle' && !sdIsClosed() && e.target.closest('[data-go], .tp-now-start')) startTimer();
 }));
 
-// H hides or shows it, on the Timer tab
+// H goes clock → bar → neither → clock, on the Timer tab
 document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.isComposing || e.defaultPrevented) return;
   const a = document.activeElement;
@@ -60,7 +61,7 @@ document.addEventListener('keydown', e => {
   if (fmOn() || !document.querySelector('.timer-main').offsetParent || !$('themeSheet').hidden || !$('plSheet').hidden || jrEditRoot.classList.contains('open')
     || document.querySelector('dialog[open], .wr.open, .tw-sheet:not([hidden]), [class*="overlay"].show')) return;
   e.preventDefault();
-  setClockOff(!clkOff());
+  setClock((clkNow() + 1) % 3);
 });
 
 const clkWatch = new MutationObserver(clkRender);

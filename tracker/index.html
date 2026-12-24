@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <title>Deep Work Tracker</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml"/>
   <link rel="manifest" href="/tracker/manifest.json"/>
@@ -13,7 +13,7 @@
       var tp = JSON.parse(localStorage.getItem('dwt_theme_paint'));
       var root = document.documentElement;
       if (localStorage.getItem('dwt_quiet') === '1') root.setAttribute('data-quiet', '');   // journal hidden: see setQuiet
-      if (localStorage.getItem('dwt_clock_off') === '1') root.setAttribute('data-clock-off', '');   // clock hidden: see setClockOff
+      if (localStorage.getItem('dwt_clock_off')) root.setAttribute('data-clock-off', localStorage.getItem('dwt_clock_off'));   // clock hidden: see setClock
       if (tp) {
         for (var k in tp.vars) root.style.setProperty(k, tp.vars[k]);
         if (tp.light) root.setAttribute('data-theme', 'light');
@@ -101,17 +101,6 @@
   <!-- TIMER PANEL -->
   <div class="panel active" id="panel-timer">
     <div class="timer-main">
-
-    <!-- SLIM BAR: stands in for the clock while it is hidden (js/clock.js) -->
-    <div class="clk-bar" id="clkBar">
-      <button id="clkGo"></button>
-      <span class="clk-time" id="clkTime"></span>
-      <input class="clk-task" id="clkTask" type="text" maxlength="80" placeholder="What are you working on?" aria-label="What are you working on?" />
-      <span class="clk-sum" id="clkSum"></span>
-      <button id="clkStop" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg></button>
-      <button id="clkShow" title="Show the clock (H)" aria-label="Show the clock"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.7" y="2.7" width="12.6" height="10.6" rx="2"/><path d="M9.5 2.7h4.8v10.6H9.5z"/></svg></button>
-      <span class="clk-line" id="clkLine"></span>
-    </div>
 
     <!-- DAY CLOSED (after the shutdown ritual) -->
     <div class="sd-closed" id="sdClosed" hidden></div>
@@ -306,10 +295,23 @@
         <button class="tp-add" id="tpAddTodo">+ Add a to-do</button>
       </div>
       <button class="journal-open-link" id="journalOpenLink">Open journal →</button>
+      <button class="journal-open-link clk-back" id="clkBack" title="Show the clock (H)">Show clock</button>
       <div class="sd-entry" id="sdEntry">
         <button class="sd-btn" id="sdBtn"><span class="sd-dot"></span>SHUT DOWN THE DAY</button>
         <label class="sd-at">lights up at <input type="time" id="sdAt" value="18:00" aria-label="Shutdown time" /></label>
       </div>
+    </div>
+
+    <!-- SLIM BAR: stands in for the clock while it is hidden (js/clock.js) -->
+    <div class="clk-bar" id="clkBar">
+      <button id="clkGo"></button>
+      <span class="clk-time" id="clkTime"></span>
+      <input class="clk-task" id="clkTask" type="text" maxlength="80" placeholder="What are you working on?" aria-label="What are you working on?" />
+      <span class="clk-sum" id="clkSum"></span>
+      <button id="clkStop" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg></button>
+      <button id="clkShow" title="Show the clock (H)" aria-label="Show the clock"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.7" y="2.7" width="12.6" height="10.6" rx="2"/><path d="M9.5 2.7h4.8v10.6H9.5z"/></svg></button>
+      <button id="clkGone" title="Hide the bar too (H)" aria-label="Hide the bar too"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      <span class="clk-line" id="clkLine"></span>
     </div>
 
   </div>
@@ -990,7 +992,7 @@
         <div><dt>Write a note, idea or to-do</dt><dd><kbd>N</kbd></dd></div>
         <div><dt>Write in full screen</dt><dd><kbd>F</kbd></dd></div>
         <div><dt>Focus mode on or off</dt><dd><kbd>Z</kbd></dd></div>
-        <div><dt>Hide or show the clock</dt><dd><kbd>H</kbd></dd></div>
+        <div><dt>Clock, bar or neither</dt><dd><kbd>H</kbd></dd></div>
         <div><dt>This guide</dt><dd><kbd>I</kbd></dd></div>
       </dl></section>
       <section><h3>In focus mode</h3><dl>

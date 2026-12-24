@@ -674,6 +674,7 @@ function requestStop() {
   ['parkStopped', 'parkNext', 'parkQuestion'].forEach(id => { $(id).value = ''; });
   [tpWriter, jrWriter].forEach(w => w.close());
   $('parkOverlay').classList.add('show');
+  kbTrack($('parkOverlay'), true);
   try { window.focus(); } catch { }   // when STOP was pressed in the picture-in-picture window
   setTimeout(() => $('parkStopped').focus(), 300);
 }
@@ -681,7 +682,7 @@ function requestStop() {
 // A closed sheet must not keep the keyboard focus in its hidden fields, or the page keys (Z, N, Space…) think you're still typing
 function blurInside(el) { if (el.contains(document.activeElement)) document.activeElement.blur(); }
 
-function closePark() { $('parkOverlay').classList.remove('show'); blurInside($('parkOverlay')); }
+function closePark() { $('parkOverlay').classList.remove('show'); kbTrack($('parkOverlay'), false); blurInside($('parkOverlay')); }
 
 function keepGoing() {
   closePark();

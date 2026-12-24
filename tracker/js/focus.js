@@ -92,6 +92,7 @@ function fmPoke() {
 function fmParkOpen() {
   if (!fmOn() || timerState === 'idle') return;
   $('fmPark').hidden = false;
+  kbTrack($('fmPark'), true);
   document.body.classList.add('fm-parking');
   clearTimeout(fmRestTimer);
   document.body.classList.remove('fm-rest');
@@ -100,6 +101,7 @@ function fmParkOpen() {
 function fmParkClose() {
   if ($('fmPark').hidden) return;
   $('fmPark').hidden = true;
+  kbTrack($('fmPark'), false);
   document.body.classList.remove('fm-parking');
   $('fmParkInput').blur();
   fmPoke();
@@ -339,11 +341,13 @@ function openReflection(session) {
   $('reflStep2').style.display = 'none';
   [tpWriter, jrWriter].forEach(w => w.close());
   reflectionOverlay.classList.add('show');
+  kbTrack(reflectionOverlay, true);
   setTimeout(() => $('reflDone').focus(), 300);
 }
 
 function hideReflection() {
   reflectionOverlay.classList.remove('show');
+  kbTrack(reflectionOverlay, false);
   blurInside(reflectionOverlay);
 }
 

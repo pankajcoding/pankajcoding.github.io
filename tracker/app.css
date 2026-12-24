@@ -1281,7 +1281,7 @@
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.55);
     z-index: 200;
-    display: flex; align-items: flex-end;
+    display: flex; align-items: flex-end; padding-bottom: var(--kb, 0px);   /* --kb: the on-screen keyboard, see kbTrack in js/core.js */
     opacity: 0; pointer-events: none;
     transition: opacity 0.3s ease;
   }
@@ -1291,7 +1291,7 @@
     border-top: 1px solid var(--border);
     border-radius: 20px 20px 0 0;
     padding: 14px 20px 40px;
-    width: 100%; max-height: 88vh; overflow-y: auto;
+    width: 100%; max-height: 88vh; max-height: min(88dvh, 100%); overflow-y: auto;
     transform: translateY(100%);
     transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -1646,6 +1646,7 @@
     .journal-section { margin-bottom: 28px; }
   }
   .tp-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 149; }
+  .wr-room { display: none; }
   /* the panel is sticky (its own stacking layer), so it is lifted above the page while its box is open */
   .journal-section:has(.wr.open) { z-index: 160; }
 
@@ -1808,7 +1809,7 @@
   }
   /* Full screen (⤢), from either box */
   .wr.wr-rest.open.full {
-    position: fixed; inset: 0; z-index: 170; transform: none; width: auto; max-width: none; margin: 0;
+    position: fixed; inset: 0 0 var(--kb, 0px); z-index: 170; transform: none; width: auto; max-width: none; margin: 0;
     border-radius: 0; box-shadow: none; background: var(--pp-page); animation: none;
     padding: env(safe-area-inset-top, 0px) max(0px, calc((100vw - 800px) / 2)) env(safe-area-inset-bottom, 0px);
   }
@@ -1845,12 +1846,31 @@
   body.wr-full-open { overflow: hidden; }
   @media (max-width: 799px) {
     .wr.wr-rest.open {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; max-width: 520px; margin: 0 auto;
+      position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 150; max-width: 520px; margin: 0 auto;
       border-radius: 20px 20px 0 0; background: var(--card);
       padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
       box-shadow: 0 -16px 40px rgba(0,0,0,0.35); animation: wrUp .2s ease-out;
     }
-    .wr-foot { border-radius: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .wr-foot { border-radius: 0; padding-bottom: calc(12px + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px))); }
+    /* It ends below the top of the screen, above the keyboard. The text gives way first and scrolls inside; what still
+       doesn't fit scrolls with the sheet, between the header and the Save row. */
+    .wr.wr-rest.open:not(.full) {
+      max-height: calc(100vh - 8px); max-height: calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top, 0px) - 8px);
+      overflow-y: auto; overscroll-behavior: contain;
+    }
+    /* A scrolling sheet would cut off the "/" menu, the selection toolbar and the paper menu, so it doesn't scroll while one shows */
+    .wr.wr-rest.open:not(.full):has(.milkdown-slash-menu[data-show=true], .milkdown-toolbar[data-show=true], .wr-paper-menu:not([hidden])) { overflow: visible; }
+    .wr.wr-rest.open .milkdown .milkdown-slash-menu .menu-groups { max-height: clamp(120px, calc(100dvh - var(--kb, 0px) - 330px), 420px); }
+    .wr.wr-rest.open:not(.full) > * { flex-shrink: 0; }
+    .wr.wr-rest.open:not(.full) > .wr-more { display: contents; }
+    .wr.wr-rest.open:not(.full) .wr-head { position: sticky; top: 0; z-index: 3; background: var(--card); }
+    .wr.wr-rest.open:not(.full) .wr-foot { position: sticky; bottom: 0; z-index: 2; flex-shrink: 0; }
+    .wr.wr-rest.open:not(.full) { --wr-min: clamp(84px, calc(100dvh - var(--kb, 0px) - 360px), 140px); }   /* 140px, less on a very short screen */
+    .wr.wr-rest.open:not(.full) > :is(.wr-text, .wr-crepe) { flex-shrink: 1; min-height: var(--wr-min); }
+    .wr.rich.wr-rest.open:not(.full) > .wr-crepe, .wr.wr-rest.open:not(.full) > .wr-crepe .milkdown { display: flex; flex-direction: column; min-height: var(--wr-min); }
+    .wr.wr-rest.open:not(.full) > .wr-crepe .ProseMirror { min-height: var(--wr-min); }
+    .wr.open ~ .wr-room:not([hidden]) { display: block; }
+    .kb-sheet body { overflow: hidden; }   /* the page behind a sheet stays put */
     .wr-types { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .wr-types::-webkit-scrollbar { display: none; }
     .wr-types .jr-type { flex-shrink: 0; }
@@ -1957,8 +1977,8 @@
   .pl-go { height: 36px; padding: 0 16px; font-size: 14px; }
   .pl-go:disabled { opacity: 0.5; cursor: default; }
   @media (max-width: 640px) {
-    .pl-backdrop { align-items: flex-end; padding: 0; }
-    .pl-sheet { height: 88vh; max-width: none; border-radius: 18px 18px 0 0; }
+    .pl-backdrop { align-items: flex-end; padding: 0 0 var(--kb, 0px); }
+    .pl-sheet { height: 88vh; height: min(88dvh, 100%); max-width: none; border-radius: 18px 18px 0 0; }
     .pl-body { flex-direction: column; }
     .pl-cats { width: auto; flex-direction: row; gap: 6px; padding: 10px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; }
     .pl-cat { border: 1px solid var(--border); border-radius: 999px; }
@@ -2561,7 +2581,7 @@
   .focus-mode.fm-parking :is(.fm-keys, .fm-park-btn) { visibility: hidden; }
   .focus-mode .fm-park:not([hidden]) {
     display: flex; flex-direction: column; gap: 8px;
-    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 210;
+    position: fixed; left: 50%; bottom: calc(28px + var(--kb, 0px)); transform: translateX(-50%); z-index: 210;
     width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 14px;
     background: var(--card); border: 1px solid var(--border); border-radius: 12px;
     box-shadow: 0 8px 32px rgba(0,0,0,0.35);
@@ -2991,7 +3011,7 @@
   }
 
   /* ─── Hide the clock (js/clock.js) ──────────────────────────────────────
-     The clock column folds into one line and the to-dos take the page. Cards that need an answer (day closed,
+     The clock column folds into one line under the to-dos, which take the page; the line stays in view while they scroll. Cards that need an answer (day closed,
      lost session, meeting line) stay, and so do food marks kept beside or under the clock. */
   .clk-hide {
     flex: none; width: 38px; display: grid; place-items: center; padding: 0; cursor: pointer;
@@ -3001,7 +3021,7 @@
   .clk-hide:hover, .clk-bar button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
   .clk-hide:focus-visible, .clk-bar button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   .focus-mode .clk-hide { display: none; }
-  [data-clock-off] body:not(.focus-mode) .timer-main > :not(.clk-bar, .sd-closed, .recovery-card, .mt-line, [data-place]),
+  [data-clock-off] body:not(.focus-mode) .timer-main > :not(.sd-closed, .recovery-card, .mt-line, [data-place]),
   [data-clock-off] body:not(.focus-mode) .timer-day { display: none !important; }
   [data-clock-off] body:not(.focus-mode) #panel-timer.active { display: flex; flex-direction: column; align-items: stretch; max-width: 720px; margin: 0 auto; }
   [data-clock-off] body:not(.focus-mode) .timer-main { order: -1; }
@@ -3010,9 +3030,16 @@
   [data-clock-off] body:not(.focus-mode) .timer-main [data-place=side] :is(.fd-row, .tp-head) { position: static; }
   [data-clock-off] body:not(.focus-mode) .timer-main [data-place=side] .fd-row { flex-direction: row; }
   [data-clock-off] body:not(.focus-mode) .clk-bar {
-    position: relative; display: flex; align-items: center; gap: 10px; height: 56px; margin-bottom: 16px; padding: 0 8px 0 10px; overflow: hidden;
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+    flex: none; display: flex; align-items: center; gap: 10px; height: 56px; margin-top: 16px; padding: 0 8px 0 10px; overflow: hidden;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.25);
   }
+  [data-clock-off="2"] body:not(.focus-mode) .clk-bar { display: none; }   /* the bar hidden too: only the to-dos */
+  .clk-back { display: none; color: var(--text); }
+  .clk-back:hover { text-decoration: underline; }
+  [data-clock-off="2"]:not([data-mac="list"]) body:not(.focus-mode) .clk-back { display: block; }
+  [data-clock-off] { scroll-padding-bottom: 84px; }   /* a row reached with Tab isn't left under the bar */
+  [data-clock-off] #pwaInstallBanner { bottom: 146px !important; }   /* clear of the bar */
   .clk-bar button {
     flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer;
     background: none; border: 0; border-radius: 9px; color: var(--muted);
@@ -3082,7 +3109,7 @@
   [data-mac="slim"] .mac-line { bottom: 0; }
   [data-mac="slim"] .app { visibility: hidden; }
   [data-mac="list"] body { padding: 48px 14px 12px; }
-  [data-mac="list"] :is(.tabs, .timer-main, .timer-day, #tpInvite, #revisitCard, #journalOpenLink, #sdEntry) { display: none !important; }
+  [data-mac="list"] :is(.tabs, .timer-main, .timer-day, .clk-bar, #tpInvite, #revisitCard, #journalOpenLink, #sdEntry) { display: none !important; }
   [data-mac="list"] #tpWriter:not(.open) { display: none; }
   [data-mac="list"] .journal-section { margin: 0; }
   [data-mac="list"] .journal-section.running #tpNow:not(:has(.jr-entry)) { display: none; }   /* the bar already says what is running; notes still show */

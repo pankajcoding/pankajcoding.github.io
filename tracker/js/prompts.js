@@ -133,9 +133,11 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   const w = { root, ta, type: 'quick', rich: null };
   // Dims the page behind the open card; a sibling of the box so both share one stacking layer
   const backdrop = Object.assign(document.createElement('div'), { className: 'tp-backdrop', hidden: true });
-  if (resting) root.after(backdrop);
+  // Phones: holds the resting line's place while the box is a sheet, so the page behind doesn't move
+  const room = Object.assign(document.createElement('div'), { className: 'wr-room' });
+  if (resting) root.after(backdrop, room);
   const hhmm = () => new Date().toTimeString().slice(0, 5);
-  w.focus = () => (w.rich ? w.rich.focus() : ta.focus());
+  w.focus = () => (w.rich ? w.rich.focus() : ta.focus({ preventScroll: true }));
   const saveBtn = root.querySelector('.jr-save');
   const restingPh = ta.placeholder;
   root.querySelector('.wr-more').insertAdjacentHTML('afterbegin', wrToolsHtml());
@@ -522,8 +524,14 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   w.open = type => {
     if (type) { w.setType(type); share(); }
     if (resting) {
+      if (!root.classList.contains('open')) {
+        room.hidden = !root.offsetHeight;
+        room.style.height = `${root.getBoundingClientRect().height}px`;
+        room.style.margin = getComputedStyle(root).margin;
+      }
       root.classList.add('open');
       backdrop.hidden = false;
+      kbTrack(root, true);
       w.ph();
       w.ctx();
     }
@@ -569,6 +577,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     if (!resting || !root.classList.contains('open')) return;
     root.classList.remove('open');
     backdrop.hidden = true;
+    kbTrack(root, false);
     ta.placeholder = restingPh;
     if (root.contains(document.activeElement)) document.activeElement.blur();
     ta.style.height = '';
@@ -751,18 +760,21 @@ function plOpen(w, back, start) {
   pl.sel = start || w.latestPrompt() || null;
   pl.cat = pl.sel ? pl.sel.c : prMoment().cats[0];
   $('plSheet').hidden = false;
+  kbTrack($('plSheet'), true);
   plRender();
   $('plSearch').focus();
   gaEvent('prompt_library_open');
 }
 function plClose() {
   $('plSheet').hidden = true;
+  kbTrack($('plSheet'), false);
   pl.back?.focus();
 }
 function plUse() {
   if (!pl.sel) return;
   const w = pl.w || tpWriter;
   $('plSheet').hidden = true;
+  kbTrack($('plSheet'), false);
   prMarkSeen(pl.sel.q);
   w.pickPrompt(pl.sel);
   w.open();

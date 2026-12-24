@@ -92,10 +92,11 @@ function openShutdown() {
   [tpWriter, jrWriter].forEach(w => w.close());
   renderShutdownSheet();
   $('sdOverlay').classList.add('show');
+  kbTrack($('sdOverlay'), true);
   gaEvent('shutdown_open', { open_todos: all.length });
 }
 
-function closeShutdownSheet() { $('sdOverlay').classList.remove('show'); sdFlow = null; }
+function closeShutdownSheet() { $('sdOverlay').classList.remove('show'); kbTrack($('sdOverlay'), false); sdFlow = null; }
 
 const sdKept = () => [...sdFlow.items, ...sdFlow.review].filter(x => x.choice === 'tomorrow' || x.choice === 'later');
 const sdTomorrowItems = () => [...sdFlow.items, ...sdFlow.review].filter(x => x.choice === 'tomorrow');
