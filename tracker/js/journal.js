@@ -52,6 +52,12 @@ function journalFromDoc(d) {
   };
 }
 
+// The three lists as the database has them; js/refresh.js reads them again later
+const jrCol = () => collection(db, 'users', uid, 'journal');
+const jrFetchToday = async day => (await getDocs(query(jrCol(), where('date', '==', day)))).docs.map(journalFromDoc).filter(isNoteEntry).sort((a, b) => b.ts - a.ts);
+const jrFetchOpen = async () => (await getDocs(query(jrCol(), where('isTodo', '==', true), where('todoCompleted', '==', false)))).docs.map(journalFromDoc);
+const jrFetchIdeas = async day => (await getDocs(query(jrCol(), where('type', '==', 'idea')))).docs.map(journalFromDoc).filter(e => e.date < day && !e.letGo);
+
 // Today's entries for the Timer screen. Runs on sign-in, so it also drops the Journal tab's copy.
 async function loadJournalEntries() {
   jrAll = null;
@@ -61,22 +67,18 @@ async function loadJournalEntries() {
   const today = todayStr();
   const isCarry = e => e.isTodo && !e.todoCompleted && e.date < today;
   if (!uid || !db) return;
-  const col = collection(db, 'users', uid, 'journal');
   try {
-    const snap = await getDocs(query(col, where('date', '==', today)));
-    journalEntries = snap.docs.map(journalFromDoc).filter(isNoteEntry).sort((a, b) => b.ts - a.ts);
+    journalEntries = await jrFetchToday(today);
     renderJournalEntries();
   } catch (err) { console.error('loadJournalEntries:', err); }
   try {
-    const snap = await getDocs(query(col, where('isTodo', '==', true), where('todoCompleted', '==', false)));
-    const open = snap.docs.map(journalFromDoc);
+    const open = await jrFetchOpen();
     carryTodos = open.filter(isCarry).sort((a, b) => a.ts - b.ts);
     upTodos = open.filter(e => e.date > today);
     renderJournalEntries(); renderJournalTab();
   } catch (err) { console.error('load open to-dos:', err); }
   try {
-    const snap = await getDocs(query(col, where('type', '==', 'idea')));
-    ideaNotes = snap.docs.map(journalFromDoc).filter(e => e.date < today && !e.letGo);
+    ideaNotes = await jrFetchIdeas(today);
     renderJournalEntries();
   } catch (err) { console.error('load ideas:', err); }
 }

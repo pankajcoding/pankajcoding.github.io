@@ -6,9 +6,10 @@
 
 let meets = {}, mtOpen = null;   // mtOpen: the row whose buttons are showing
 
+const mtFetch = async () => (await getDoc(doc(db, 'users', uid, 'meta', 'meetings'))).data()?.items || {};
 async function loadMeetings() {
   if (!uid || !db) return;
-  try { meets = (await getDoc(doc(db, 'users', uid, 'meta', 'meetings'))).data()?.items || {}; } catch (err) { console.error('loadMeetings:', err); }
+  try { meets = await mtFetch(); } catch (err) { console.error('loadMeetings:', err); }
   renderJournalEntries(); renderMeetLine();
 }
 function saveMeeting(id, patch) {

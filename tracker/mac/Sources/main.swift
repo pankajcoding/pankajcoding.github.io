@@ -11,8 +11,8 @@ let trackerURL = URL(string: ProcessInfo.processInfo.environment["TRACKER_URL"] 
 enum Size: String, CaseIterable {
     case slim, list, full
     var title: String { ["slim": "Slim Bar", "list": "To-dos", "full": "Full Tracker"][rawValue]! }
-    var first: NSSize { [Size.slim: NSSize(width: 460, height: 44), .list: NSSize(width: 380, height: 520), .full: NSSize(width: 1180, height: 820)][self]! }
-    var least: NSSize { [Size.slim: NSSize(width: 300, height: 44), .list: NSSize(width: 320, height: 120), .full: NSSize(width: 480, height: 480)][self]! }
+    var first: NSSize { [Size.slim: NSSize(width: 380, height: 44), .list: NSSize(width: 380, height: 520), .full: NSSize(width: 1180, height: 820)][self]! }
+    var least: NSSize { [Size.slim: NSSize(width: 320, height: 44), .list: NSSize(width: 320, height: 120), .full: NSSize(width: 480, height: 480)][self]! }
 }
 
 // On top it takes the keyboard without bringing the app forward, so the app underneath stays the active one
@@ -157,10 +157,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc(mouseEntered:) func mouseEntered(_ event: NSEvent) { web.evaluateJavaScript("window.macHover?.(true)") }
     @objc(mouseExited:) func mouseExited(_ event: NSEvent) { web.evaluateJavaScript("window.macHover?.(false)") }
 
+    // Slim and the list share one width, so collapsing only changes the height
     private func savedSize(_ s: Size) -> NSSize {
+        if s == .slim { return NSSize(width: savedSize(.list).width, height: s.first.height) }
         guard let text = store.string(forKey: "size.\(s.rawValue)") else { return s.first }
         let saved = NSSizeFromString(text)
-        return NSSize(width: max(saved.width, s.least.width), height: s == .slim ? s.first.height : max(saved.height, s.least.height))
+        return NSSize(width: max(saved.width, s.least.width), height: max(saved.height, s.least.height))
     }
 
     // Grows and shrinks from the top corner nearest the screen's edge, so the bar stays where it was
@@ -192,7 +194,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func saveFrame() {
-        store.set(NSStringFromSize(panel.frame.size), forKey: "size.\(size.rawValue)")
+        if size == .slim {
+            store.set(NSStringFromSize(NSSize(width: panel.frame.width, height: savedSize(.list).height)), forKey: "size.list")
+        } else {
+            store.set(NSStringFromSize(panel.frame.size), forKey: "size.\(size.rawValue)")
+        }
         store.set(NSStringFromPoint(NSPoint(x: panel.frame.maxX, y: panel.frame.maxY)), forKey: "topRight")
     }
 
@@ -231,9 +237,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func show() {
+        backOnScreen()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(web)
         if !onTop { comeForward() }
+    }
+
+    // Dragged past the screen's edge, or left on a display that is gone, the window would open where nobody can see it
+    private func backOnScreen() {
+        guard !NSScreen.screens.contains(where: { $0.visibleFrame.contains(panel.frame) }) else { return }
+        homeTop = nil
+        place(panel.frame, animate: false)
     }
 
     // A normal window must belong to the active app, or clicking the app underneath doesn't cover it.
@@ -254,6 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func hide() { panel.orderOut(nil) }
 
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        backOnScreen()
         panel.makeKeyAndOrderFront(nil)
         return false
     }

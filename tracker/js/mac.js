@@ -99,7 +99,7 @@ if (macRoot.dataset.mac) {
     add.setAttribute('aria-label', label);
   }
   // The app says when the mouse is over the window: the page can't tell while another app is active
-  window.macHover = on => bar.classList.toggle('hover', on);
+  window.macHover = on => { bar.classList.toggle('hover', on); if (on) rfBack(); };   // a pinned window is looked at without a click
 
   // Called by the app after every change to the window
   window.macState = ({ size: s, top }) => {

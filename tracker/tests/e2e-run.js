@@ -420,6 +420,43 @@
       row.querySelector('[data-go]').click(); await sleep(300); check('▶ on a to-do starts it at once', timerState === 'running' && $('clkTask').value === 'bar todo', $('clkTask').value);
       resetTimer(); setClockOff(false); check('no script errors with the clock hidden', errors.length === 0, errors);
     },
+    async () => {   // staying current: other devices' to-dos on return, a new version while nobody is looking
+      const S = firebaseSdk, put = text => S.addDoc(S.collection({}, 'users', uid, 'journal'), { text, type: 'todo', isTodo: true, todoCompleted: false, date: todayStr(), tags: [], timestamp: S.Timestamp.fromMillis(Date.now()) });
+      const list = () => $('tpTodos').textContent, back = async (ms = 61000) => { __shift(ms); window.dispatchEvent(new Event('focus')); await sleep(400); };
+      document.querySelector('.tab[data-tab="timer"]').click(); document.activeElement?.blur();
+      if (timerState !== 'idle') resetTimer(); setLabel('');
+      await put('from the phone'); await sleep(200); check('a to-do from another device is not there yet', !list().includes('from the phone'));
+      await back(); check('coming back brings it', list().includes('from the phone'));
+      await put('too soon'); await back(5000); check('at most once a minute', !list().includes('too soon')); await back(); check('then it comes', list().includes('too soon'));
+      const row = $('tpTodos').firstElementChild; await back(); check('nothing new: the list is not redrawn', $('tpTodos').firstElementChild === row);
+      let undone = false; showUndo('test', () => { undone = true; }); await put('during undo'); await back(); check('waits while an undo is showing', !list().includes('during undo'));
+      finishUndo(true); await back(); check('and comes after it', undone && list().includes('during undo'));
+      $('tpAddTodo').click(); await sleep(300); await put('while writing'); await back(); check('waits while the writing box is open', !!document.querySelector('.wr.open') && !list().includes('while writing'));
+      tpWriter.close?.(); document.querySelector('.wr.open')?.classList.remove('open'); document.activeElement?.blur();
+      await back(); check('and comes once it is closed', list().includes('while writing'));
+      await saveJournalEntry({ text: 'tick me', type: 'todo', isTodo: true }); await sleep(300); toggleTodoComplete(journalEntries.find(e => e.text === 'tick me').id, true); await sleep(300);
+      if (_undo) finishUndo(false); await back(); check('one ticked here stays ticked', journalEntries.find(e => e.text === 'tick me')?.todoCompleted === true);
+
+      const real = window.fetch, reloadReal = rfReload; let date = rfVersion, n = 0, hidden = false;
+      window.fetch = (u, o) => o?.method === 'HEAD' ? Promise.resolve(new Response(null, { headers: { 'last-modified': new Date(date).toUTCString() } })) : real(u, o);
+      rfReload = () => { n++; }; Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      const upd = async () => { await rfUpdate(); return n; };
+      check('the version is known', rfVersion > 0, rfVersion); rfTouched = Date.now();
+      hidden = true; check('same version: no reload', await upd() === 0);
+      date += 60000; hidden = false; check('new version, page in use: no reload', await upd() === 0);
+      hidden = true; setLabel('half typed'); check('nor with a task typed in', await upd() === 0); setLabel('');
+      click('START'); await sleep(300); check('nor while the timer runs', timerState === 'running' && await upd() === 0); click('STOP'); await sleep(300); $('parkSaveBtn').click(); await sleep(400); setLabel('');
+      click('35m'); document.querySelector('[data-tp="ideas"]').click(); check('hidden and idle: it reloads', await upd() === 1);
+      check('once per version', await upd() === 1);
+      hidden = false; date += 60000; __shift(31 * 60000); check('in view but untouched for 30 min: it reloads', await upd() === 2);
+      delete document.hidden; window.fetch = real; rfReload = reloadReal;
+      check('no script errors while refreshing', errors.length === 0, errors);
+      reload();
+    },
+    async () => {
+      check('the length and the open list are kept over that reload', pomodoroDuration === 35 * 60 && tpTabNow() === 'ideas' && document.querySelector('.pill.selected').dataset.mins === '35', [pomodoroDuration, tpTabNow()]);
+      check('and only once', !sessionStorage.getItem('dwt_rf_keep'));
+    },
   ];
 
   const done = () => {
