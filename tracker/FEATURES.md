@@ -166,7 +166,7 @@ match /phone/{code} {
 
 ## Shutdown ritual — `js/shutdown.js`
 
-- Button from 5 PM (or the stop time), lights up after the stop time on a day with a session. Four steps: Today, briefly → Open loops (Tomorrow / Someday / Let go for every open to-do in Today; once in 7 days an optional folded Weekly look at the five longest-waiting in Learn, Ideas and Someday, Tomorrow / Keep / Let go: `sdReviewDue`, `sdReviewPick`, `reviewedAt`) → On your mind tonight (up to 3 "When…, I'll…" plans) → Tomorrow → CLOSE THE DAY.
+- Button from 5 PM (or the stop time), hidden until the day's shutdown record has loaded (`sdReady`), lights up after the stop time on a day with a session. Four steps: Today, briefly → Open loops (Tomorrow / Someday / Let go for every open to-do in Today; once in 7 days an optional folded Weekly look at the five longest-waiting in Learn, Ideas and Someday, Tomorrow / Keep / Let go: `sdReviewDue`, `sdReviewPick`, `reviewedAt`) → On your mind tonight (up to 3 "When…, I'll…" plans) → Tomorrow → CLOSE THE DAY.
 - Closed state until midnight: card with Reopen day, START reads REOPEN DAY, Stats rest. Research: `reports/Shutdown ritual design research.md`.
 
 ## Stats — `js/stats.js`

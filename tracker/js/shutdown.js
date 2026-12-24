@@ -15,6 +15,7 @@ function sdIsClosed() {
   return !!(r && r.closedAt && !(r.reopenedAt > r.closedAt));
 }
 
+let sdReady = false;   // the button waits until it is known whether the day is closed
 async function loadShutdowns() {
   if (uid && db) {
     try { sdDays = (await getDoc(doc(db, 'users', uid, 'meta', 'shutdowns'))).data()?.days || {}; } catch { }
@@ -23,6 +24,7 @@ async function loadShutdowns() {
       if (remote?.at) { sdPrefs = { ...sdPrefs, ...remote }; localStorage.setItem(SD_PREFS_KEY, JSON.stringify(sdPrefs)); }
     } catch { }
   }
+  sdReady = true;
   renderButtons();
   renderShutdownState();
 }
@@ -49,7 +51,7 @@ function renderShutdownState() {
   const now = new Date().toTimeString().slice(0, 5);
   const lit = !closed && todaySessions.length > 0 && now >= sdPrefs.at;
   // Not offered before 5 PM (or the stop time, if that's earlier)
-  $('sdEntry').hidden = closed || now < (sdPrefs.at < '17:00' ? sdPrefs.at : '17:00');
+  $('sdEntry').hidden = !sdReady || closed || now < (sdPrefs.at < '17:00' ? sdPrefs.at : '17:00');
   $('sdBtn').classList.toggle('lit', lit);
   if (document.activeElement !== $('sdAt')) $('sdAt').value = sdPrefs.at;
   if (!closed) {
