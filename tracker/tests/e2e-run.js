@@ -343,7 +343,20 @@
       check('the code turns it on and today is copied', copy().day === todayStr() && copy().goal === 12600 && $('phoneBtn').textContent === 'Turn off', J()[path]);
       await add('ph1', { text: 'Read [the brief](https://secret.example/x)\n- [ ] a step' }); await add('ph2', { text: 'https://secret.example/y' }); await add('ph3', { date: whAdd(todayStr(), 1) }); await add('ph4', { later: true }); await wait();
       const names = () => copy().todos.map(t => t.name);
-      check('names only: no links, steps, later days or other lists', names().includes('Read the brief') && names().includes('A link') && !names().includes('ph3') && !names().includes('ph4') && !J()[path].json.includes('secret') && !J()[path].json.includes('a step') && copy().tomorrow >= 1, copy());
+      check('names and addresses, no later days or other lists', names().includes('Read the brief') && names().includes('secret.example/y') && !names().includes('ph3') && !names().includes('ph4') && copy().tomorrow >= 1, copy());
+      const T = () => J()['users/e2e/journal/ph5'], steps = () => copy().todos.find(t => t.id === 'ph5')?.steps;
+      await add('ph5', { text: 'Apply\n- [ ] <https://www.jobs.example/a/1>\n- [x] Old step\n- [ ] Call\n- [ ] Call' }); await wait();
+      const [s1, c1, c2] = steps() || [];
+      check('open steps are copied with their link', steps()?.length === 3 && s1.name === 'jobs.example/a/1' && s1.link === 'https://www.jobs.example/a/1' && c1.name === 'Call' && !('link' in c1) && c1.id !== c2.id, steps());
+      await op('s0', { do: 'done', id: 'ph5', step: 'nope' }); await op('s00', { do: 'done', id: 'ph5', step: 5 }); await wait(); await wait();
+      check('an unknown step ticks nothing', !T().todoCompleted && steps().length === 3);
+      await updateDoc(doc({}, 'users', 'e2e', 'journal', 'ph5'), { text: 'Apply now\n' + T().text.split('\n').slice(1).join('\n') });   // edited on another device
+      await op('s1', { do: 'done', id: 'ph5', step: c2.id }); await wait(); await wait();
+      check('a step ticked on the phone ticks only that step and keeps the newest text', T().text.startsWith('Apply now\n') && T().text.endsWith('- [ ] Call\n- [x] Call') && !T().todoCompleted && steps()[1].id === c1.id, T().text);
+      await op('s2', { do: 'done', id: 'ph5', step: s1.id }); await wait(); await op('s3', { do: 'done', id: 'ph5', step: c1.id }); await wait(); await wait();
+      check('the last step ticks the to-do', T().todoCompleted && !steps(), T());
+      await op('s4', { do: 'open', id: 'ph5', step: c1.id }); await wait(); await wait();
+      check('unticking a step brings the to-do back', !T().todoCompleted && steps()?.length === 1 && steps()[0].id === c1.id, T());
       await op('o1', { do: 'done', id: 'ph1' }); await wait(); await wait();
       check('a tick on the phone ticks it here and leaves the copy', J()['users/e2e/journal/ph1'].todoCompleted === true && !names().includes('Read the brief') && !J()[`${path}/inbox/o1`]);
       await op('o2', { do: 'open', id: 'ph1' }); await wait(); await wait(); check('unticking brings it back', J()['users/e2e/journal/ph1'].todoCompleted === false && names().includes('Read the brief'));

@@ -47,7 +47,7 @@ This file lists every feature in one line, with the file and the names to search
 - `meta/prefs` — `theme` (theme prefs), `focus` (focus mode options), `shutdown` (`at`). `meta/meetings` — `items: { [id]: { name, date, at, until, repeat, skip[], gone } }`. `meta/shutdowns` — `days: { [date]: { closedAt, reopenedAt, deepSecs, line, decisions, plans } }`.
 - `meta/food` — `days: { [date]: { breakfast|lunch|dinner: { v: 0 not filled / 1 healthy / 2 off, why, how } } }`, `plans: { [meal]: text }`, `place` (where the marks sit). Followed live; a tap writes only its own meal.
 - `break_library/{id}`, `break_log/{id}`.
-- `meta/phone` — `code` of the phone widget. The one thing outside `users/`: `phone/{code}` (`owner`, `json`, `at`) and `phone/{code}/inbox/{id}` (`do`, `id` or `text`, `at`), see Phone widget.
+- `meta/phone` — `code` of the phone widget. The one thing outside `users/`: `phone/{code}` (`owner`, `json`, `at`) and `phone/{code}/inbox/{id}` (`do`, `id` and maybe `step`, or `text`, `at`), see Phone widget.
 - Security rules: each user reads and writes only their own `users/{uid}/…` documents (set in the Firebase console, not in this repo).
 - Offline: Firestore's persistent cache (shared by tabs) keeps every write on disk and syncs later.
 - Old, unused: `meta/activeTimer` (live sync before Dec 2026) and `pomodoro`/`stopwatch` journal entries from old builds (hidden by `isNoteEntry`).
@@ -109,10 +109,10 @@ This file lists every feature in one line, with the file and the names to search
 
 ## Phone widget — `js/phone.js`
 
-- An Android home screen widget made in the Claude app (a private artifact, "Deep Work Today"; its code holds the secret code, so it is never committed). Shows today's to-dos, focus time against the goal and the running timer; ticks and adds to-dos. Reads about every 15 min.
+- An Android home screen widget made in the Claude app (a private artifact, "Deep Work Today"; its code holds the secret code, so it is never committed). Shows today's to-dos, focus time against the goal and the running timer; ticks to-dos and single steps, and adds to-dos. Reads about every 15 min.
 - Off until its code is pasted in Settings → Phone widget (`phDraw`, `#phoneCode`, `#phoneBtn`); Turn off deletes the copy.
-- The copy (`phCopy`): names of today's open to-dos without links, notes or steps, focus seconds, the running task. Any open tracker sends it when it changes (`phSend`, every 5 s).
-- The inbox: ticks and new to-dos from the phone, each taken by one open tracker in a transaction (`phTake`, `phApply`). So they reach the list when a tracker is open.
+- The copy (`phCopy`): today's open to-dos with their open steps (`phSteps`, 40 at most) and links, no notes, focus seconds, the running task. Any open tracker sends it when it changes (`phSend`, every 5 s).
+- The inbox: ticks and new to-dos from the phone, each taken by one open tracker in a transaction (`phTake`, `phApply`; a step: `phTickStep`). So they reach the list when a tracker is open.
 - Database rules it needs, inside `match /databases/{database}/documents`:
 
 ```
@@ -123,8 +123,9 @@ match /phone/{code} {
   allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
   match /inbox/{id} {
     allow create: if exists(/databases/$(database)/documents/phone/$(code))
-      && request.resource.data.keys().hasOnly(['do', 'id', 'text', 'at'])
-      && request.resource.data.get('id', '').size() < 200 && request.resource.data.get('text', '').size() <= 500;
+      && request.resource.data.keys().hasOnly(['do', 'id', 'step', 'text', 'at'])
+      && request.resource.data.get('id', '').size() < 200 && request.resource.data.get('step', '').size() < 40
+      && request.resource.data.get('text', '').size() <= 500;
     allow read, delete: if request.auth != null
       && get(/databases/$(database)/documents/phone/$(code)).data.owner == request.auth.uid;
   }
