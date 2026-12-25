@@ -67,20 +67,19 @@ async function loadJournalEntries() {
   const today = todayStr();
   const isCarry = e => e.isTodo && !e.todoCompleted && e.date < today;
   if (!uid || !db) return;
-  try {
-    journalEntries = await jrFetchToday(today);
-    renderJournalEntries();
-  } catch (err) { console.error('loadJournalEntries:', err); }
-  try {
-    const open = await jrFetchOpen();
-    carryTodos = open.filter(isCarry).sort((a, b) => a.ts - b.ts);
-    upTodos = open.filter(e => e.date > today);
-    renderJournalEntries(); renderJournalTab();
-  } catch (err) { console.error('load open to-dos:', err); }
-  try {
-    ideaNotes = await jrFetchIdeas(today);
-    renderJournalEntries();
-  } catch (err) { console.error('load ideas:', err); }
+  tpWait();
+  const began = Date.now();
+  const [notes, open, ideas] = await Promise.allSettled([jrFetchToday(today), jrFetchOpen(), jrFetchIdeas(today)]);
+  [notes, open, ideas].forEach(r => { if (r.reason) console.error('loadJournalEntries:', r.reason); });
+  // What was written here while this was loading stays
+  if (notes.value) journalEntries = [...journalEntries.filter(e => (!e.id || e.ts >= began) && !notes.value.some(x => x.id === e.id)), ...notes.value];
+  if (open.value) {
+    carryTodos = open.value.filter(isCarry).sort((a, b) => a.ts - b.ts);
+    upTodos = [...upTodos.filter(e => !e.id), ...open.value.filter(e => e.date > today)];
+  }
+  if (ideas.value) ideaNotes = ideas.value;
+  if (tpLoad === 'ok' || (notes.value && open.value)) tpLoaded(); else tpFailed();
+  renderJournalTab();
 }
 
 function journalNavLabelFor(v) {
@@ -409,6 +408,16 @@ let tpAll = false;   // "Show all" opened the rest here (every tab but Today, an
 function renderJournalEntries() {
   renderShutdownState();
   renderMeets();
+  if (tpLoad !== 'ok') tpDrawWait();
+  else if (tpDrawList()) tpKeep();
+  else return;
+  renderTpNow();
+  const notes = journalEntries.filter(e => !e.isTodo && e.type !== 'pre').length;   // not the task name START saves
+  $('journalOpenLink').textContent = notes ? `Open journal · ${notes} note${notes === 1 ? '' : 's'} today →` : 'Open journal →';
+}
+
+// The open tab's rows and the numbers on the tabs. False: left as it was
+function tpDrawList() {
   const today = journalEntries.filter(e => e.isTodo).sort((a, b) => a.ts - b.ts);
   const carried = carryTodos.filter(e => e.isTodo);
   const open = tpOpenList('today'), tab = tpTabNow(), list = tpOpenList(tab);
@@ -416,7 +425,7 @@ function renderJournalEntries() {
   // Ranked by hand and today's to-dos first; older ones under one date line per day, newest day first
   const all = isQuiet() && tpAll, byDay = e => e.order == null && tpIsOld(e);
   const shown = open.slice(0, all ? Infinity : TP_TODO_MAX);
-  if ($('journalSection').querySelector('.jr-edit') || tpDragging) return;   // don't wipe an edit or a drag in progress
+  if ($('journalSection').querySelector('.jr-edit') || tpDragging) return false;   // don't wipe an edit or a drag in progress
   $('tpTabs').querySelectorAll('button').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.tp === tab);
     b.lastElementChild.textContent = tpOpenList(b.dataset.tp).length || '';
@@ -434,9 +443,7 @@ function renderJournalEntries() {
     + (all ? '' : open.length > shown.length ? `<button class="tp-more" data-more>Show all ${open.length} →</button>` : '')
     + (open.length || done.length ? '' : `<div class="tp-empty">${TP_EMPTY.today}</div>`)
     + tpUpHtml();
-  renderTpNow();
-  const notes = journalEntries.filter(e => !e.isTodo).length;
-  $('journalOpenLink').textContent = notes ? `Open journal · ${notes} note${notes === 1 ? '' : 's'} today →` : 'Open journal →';
+  return true;
 }
 
 // While the timer runs: what's being worked on and everything written since it started.

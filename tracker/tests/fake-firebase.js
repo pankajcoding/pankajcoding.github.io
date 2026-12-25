@@ -68,7 +68,13 @@
   const addDoc = async (c, data) => { const r = doc(c); put(r, data); return r; };
   const deleteDoc = async r => { delete docs[r.path]; save(); notify(); };
   const getDoc = async r => snapOf(r.path);
-  const getDocs = async q => run(q);
+  // A slow or failing journal: sessionStorage fakefs_gate = milliseconds, or 'fail' (kept over a reload)
+  const getDocs = async q => {
+    const gate = (q.path || q.col.path).endsWith('/journal') && sessionStorage.getItem('fakefs_gate');
+    if (gate === 'fail') throw new Error('gate');
+    if (gate) await new Promise(r => setTimeout(r, +gate));
+    return run(q);
+  };
   const runTransaction = async (_db, fn) => fn({ get: async r => snapOf(r.path), set: (r, d) => put(r, d), update: (r, d) => put(r, d, true), delete: r => deleteDoc(r) });
   const onSnapshot = (target, ...rest) => {
     const cb = rest.find(x => typeof x === 'function');

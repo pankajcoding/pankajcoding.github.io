@@ -35,7 +35,7 @@ async function rfLists() {
     ideaNotes = ideas;
     meets = mt;
     if (tab === 'journal') loadJournalAll(); else jrAll = null;   // the Journal tab loads its own copy when opened
-    renderJournalEntries(); renderJournalTab(); renderMeetLine();
+    tpLoaded(); renderJournalTab(); renderMeetLine();
   } catch (err) { console.error('rfLists:', err); }
 }
 

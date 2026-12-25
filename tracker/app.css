@@ -1459,7 +1459,7 @@
   }
   .tp-head-r { font-family: var(--f-mono); font-weight: 400; letter-spacing: 0; text-transform: none; }
   /* Today / Learn / Ideas / Someday */
-  .tp-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .tp-tabs { position: relative; display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
   .tp-tabs button {
     display: flex; align-items: baseline; gap: 6px; margin-bottom: -1px; padding: 6px 0 9px; cursor: pointer;
     background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
@@ -1553,6 +1553,21 @@
   .tp-steps-more:hover { color: var(--text); }
   .jr-entry:has(.jr-editbox) :is(.tp-steps, .tp-acts) { display: none; }
   .tp-empty { font-size: 12.5px; color: var(--muted); padding: 4px 0; }
+  /* While the to-dos load (js/last.js): ghost rows, or last time's list dimmed. Ghosts and the dot wait 0.2 s, so a quick load never flickers */
+  .tp-ghost { animation: tp-late 0s 0.2s backwards; }
+  .tp-ghost b { display: inline-block; height: 0.7em; border-radius: 5px; background: color-mix(in srgb, var(--text) 15%, transparent); animation: tp-breathe 1.4s ease-in-out infinite; }
+  .tp-upd { position: absolute; right: 0; top: calc(50% - 4px); width: 6px; height: 6px; border-radius: 50%; background: var(--blue); animation: tp-late 0s 0.2s backwards, tp-breathe 1.4s ease-in-out infinite; }
+  @media (max-width: 480px), (min-width: 800px) and (max-width: 920px) { .tp-upd { top: -5px; } }   /* the tabs fill the row there: above it, so they never move */
+  .tp-stale .jr-text, .tp-stale .jr-text * { color: var(--muted); }
+  .tp-fail { font-size: 13.5px; color: var(--text); padding: 4px 0; }
+  .tp-fail button { min-height: 40px; padding: 0 8px; background: none; border: 0; cursor: pointer; font: inherit; color: var(--blue); }
+  .tp-in { animation: tp-in 0.25s ease-out; }
+  .tp-out { overflow: hidden; animation: tp-out 0.3s ease-in forwards; }
+  @keyframes tp-late { from { visibility: hidden; } }
+  @keyframes tp-breathe { 50% { opacity: 0.45; } }
+  @keyframes tp-in { from { opacity: 0; } }
+  @keyframes tp-out { to { opacity: 0; height: 0; padding-block: 0; } }
+  @media (prefers-reduced-motion: reduce) { .tp-ghost b, .tp-in { animation: none; } .tp-upd { animation: tp-late 0s 0.2s backwards; } .tp-out { animation-duration: 1ms; } }
   .tp-add, .tp-more {
     align-self: flex-start; background: none; border: 0; padding: 6px 0 0; cursor: pointer;
     font-family: var(--f-body); font-size: 12.5px; color: var(--muted);

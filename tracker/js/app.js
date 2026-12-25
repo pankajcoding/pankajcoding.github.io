@@ -100,6 +100,7 @@ async function installPWA() {
 
 // ─── Boot ───────────────────────────────────────────────────────────────────
 // Runs last, once every file has defined its functions (a plain script can only call functions from files loaded before it)
+tpWait();
 initFirebase(FIREBASE_CONFIG);
 // init buttons — default to pomodoro
 updateDisplay(0); // triggers pomodoro countdown display

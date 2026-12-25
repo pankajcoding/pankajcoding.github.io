@@ -289,9 +289,12 @@
           <button data-tp="learn" aria-pressed="false">Learn &amp; Free<span></span></button>
           <button data-tp="ideas" aria-pressed="false">Ideas<span></span></button>
           <button data-tp="someday" aria-pressed="false">Someday<span></span></button>
+          <i class="tp-upd" id="tpUpd" role="img" aria-label="Updating" title="Updating" hidden></i>
         </div>
         <div class="mt-strip" id="tpMeets" hidden></div>
-        <div class="tp-todos" id="tpTodos"></div>
+        <!-- Ghost rows until the to-dos are in: js/last.js -->
+        <div class="tp-todos" id="tpTodos" inert><div class="jr-entry tp-ghost"><i class="journal-entry-check"></i><div class="jr-body"><div class="jr-text"><b style="width:58%"></b>&#8203;</div></div></div><div class="jr-entry tp-ghost"><i class="journal-entry-check"></i><div class="jr-body"><div class="jr-text"><b style="width:70%"></b>&#8203;</div></div></div><div class="jr-entry tp-ghost"><i class="journal-entry-check"></i><div class="jr-body"><div class="jr-text"><b style="width:46%"></b>&#8203;</div></div></div><div class="jr-entry tp-ghost"><i class="journal-entry-check"></i><div class="jr-body"><div class="jr-text"><b style="width:42%"></b>&#8203;</div></div></div></div>
+        <div class="tp-fail" id="tpFail" role="status" hidden>Couldn’t load your to-dos. <button id="tpAgain">Try again</button></div>
         <button class="tp-add" id="tpAddTodo">+ Add a to-do</button>
       </div>
       <button class="journal-open-link" id="journalOpenLink">Open journal →</button>
@@ -1023,6 +1026,7 @@
   <script defer src="js/sessions.js"></script>
   <script defer src="js/when.js"></script>
   <script defer src="js/journal.js"></script>
+  <script defer src="js/last.js"></script>
   <script defer src="js/prompts.js"></script>
   <script defer src="js/timer.js"></script>
   <script defer src="js/shutdown.js"></script>

@@ -376,6 +376,7 @@ async function initFirebase(cfg) {
         loadPhone();
       } else {
         uid = null;
+        tpForget();
         unloadFood();
         unloadPhone();
         statusDot.style.background = 'var(--muted)';

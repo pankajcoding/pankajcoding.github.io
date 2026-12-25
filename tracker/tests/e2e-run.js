@@ -26,7 +26,7 @@
   const reload = () => { sessionStorage.setItem(LOG, JSON.stringify(log)); setTimeout(() => location.reload(), 50); };
 
   const steps = [
-    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); localStorage.removeItem('dwt_food_place'); localStorage.removeItem('dwt_quiet'); localStorage.removeItem('dwt_clock_off'); sessionStorage.removeItem('e2e_errors'); reload(); },
+    async () => { __fs.reset(); localStorage.removeItem('dwt_crash_recovery'); localStorage.removeItem('dwt_focus_on'); localStorage.removeItem('dwt_food_place'); localStorage.removeItem('dwt_quiet'); localStorage.removeItem('dwt_clock_off'); localStorage.removeItem('dwt_last_list'); sessionStorage.removeItem('fakefs_gate'); sessionStorage.removeItem('e2e_errors'); reload(); },
 
     async () => {   // a finished session is recorded before the reflection, and stays when the tab closes with it open
       click('STOPWATCH'); setLabel('stopwatch'); click('START'); await sleep(200);
@@ -522,6 +522,54 @@
     async () => {
       check('the length and the open list are kept over that reload', pomodoroDuration === 35 * 60 && tpTabNow() === 'ideas' && document.querySelector('.pill.selected').dataset.mins === '35', [pomodoroDuration, tpTabNow()]);
       check('and only once', !sessionStorage.getItem('dwt_rf_keep'));
+    },
+    async () => {   // while the to-dos load: a new device, slowly
+      __fs.reset(); localStorage.removeItem('dwt_last_list');
+      const put = (id, f) => firebaseSdk.setDoc(firebaseSdk.doc({}, 'users', 'e2e', 'journal', id), { text: id, type: 'todo', isTodo: true, todoCompleted: false, tags: [], date: todayStr(), timestamp: Timestamp.fromMillis(Date.now() - 60000), ...f });
+      await put('alpha'); await put('beta', { date: whAdd(todayStr(), -2) }); await put('gamma', { later: true, learn: true }); await put('delta', { type: 'idea', isTodo: false }); await put('later', { date: whAdd(todayStr(), 3) });
+      sessionStorage.setItem('fakefs_gate', '3000'); reload();
+    },
+    async () => {
+      const box = $('tpTodos'), G = () => box.querySelectorAll('.tp-ghost'), text = () => box.textContent;
+      check('new device: ghost rows, and never “Nothing to do yet”', G().length === 4 && getComputedStyle(G()[0]).visibility === 'visible' && !text().includes('Nothing') && box.inert, text());
+      check('…without the dot or a number', !$('tpUpd').offsetParent && !$('tpTabs').textContent.match(/\d/));
+      document.querySelector('[data-tp=learn]').click(); check('…and the tabs still switch', document.querySelector('[data-tp=learn]').getAttribute('aria-pressed') === 'true' && G().length === 4); document.querySelector('[data-tp=today]').click();
+      const h = G()[0].offsetHeight; await sleep(3000);
+      check('then the to-dos take their place, at the same height', !G().length && text().includes('alpha') && text().includes('beta') && !box.inert && box.querySelector('.jr-entry').offsetHeight === h, [h, box.querySelector('.jr-entry')?.offsetHeight]);
+      check('what is shown is kept for next time', JSON.parse(localStorage.getItem('dwt_last_list')).items.map(e => e.id).sort().join() === 'alpha,beta,delta,gamma,later');
+      await updateDoc(doc({}, 'users', 'e2e', 'journal', 'alpha'), { todoCompleted: true, date: whAdd(todayStr(), -1) });
+      await setDoc(doc({}, 'users', 'e2e', 'journal', 'epsilon'), { text: 'epsilon', type: 'todo', isTodo: true, todoCompleted: false, tags: [], date: todayStr(), timestamp: Timestamp.fromMillis(Date.now()) });
+      reload();
+    },
+    async () => {
+      const box = $('tpTodos'), text = () => box.textContent, names = () => [...box.querySelectorAll('.jr-entry[data-id] .jr-text')].map(x => x.textContent.trim());
+      check('next time: last time’s list at once, dimmed, with the dot', names().join() === 'alpha,beta' && box.classList.contains('tp-stale') && !!$('tpUpd').offsetParent, names());
+      const at = () => [...$('tpTabs').querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().left)).join(), was = at();
+      check('…it can’t be ticked, and is not taken for the real one', box.inert && !journalEntries.some(e => e.isTodo) && !carryTodos.length);
+      document.querySelector('[data-tp=learn]').click(); check('…the other tabs have theirs', names().join() === 'gamma', names()); document.querySelector('[data-tp=today]').click();
+      saveJournalEntry({ text: 'written meanwhile', type: 'todo', isTodo: true });
+      await sleep(3000);
+      check('then it is current: one gone, one new, and what was written meanwhile', names().includes('epsilon') && names().includes('beta') && names().filter(n => n === 'written meanwhile').length === 1 && !text().includes('alpha'), names());
+      check('…the tabs never moved', at() === was, [was, at()]);
+      check('…and works again', !box.inert && !box.classList.contains('tp-stale') && !$('tpUpd').offsetParent);
+      box.querySelector('[data-id=epsilon] .journal-entry-check').click(); await sleep(100); check('…a tick is saved', __fs.all()['users/e2e/journal/epsilon'].todoCompleted === true);
+      sessionStorage.setItem('fakefs_gate', 'fail'); reload();
+    },
+    async () => {
+      const box = $('tpTodos');
+      check('it fails: the old list stays readable, with Try again', box.textContent.includes('beta') && box.inert && !!$('tpAgain').offsetParent && !$('tpUpd').offsetParent);
+      check('…and the kept list is not overwritten', localStorage.getItem('dwt_last_list').includes('beta'));
+      sessionStorage.removeItem('fakefs_gate'); $('tpAgain').click(); await sleep(500);
+      check('Try again loads it', !box.inert && box.textContent.includes('beta') && !$('tpAgain').offsetParent);
+      localStorage.setItem('dwt_last_list', JSON.stringify({ uid: 'someone else', items: [{ id: 'x', text: 'not yours', type: 'todo', isTodo: true, date: todayStr(), ts: 1 }] }));
+      sessionStorage.setItem('fakefs_gate', 'fail'); reload();
+    },
+    async () => {
+      const box = $('tpTodos');
+      check('another account’s list is dropped; failing without one shows only the message', !box.textContent.trim() && !!$('tpAgain').offsetParent, box.textContent);
+      sessionStorage.removeItem('fakefs_gate'); $('tpAgain').click(); await sleep(500); check('…until it works', box.textContent.includes('beta'));
+      tpForget(); check('signing out clears the list and the copy', !localStorage.getItem('dwt_last_list') && !box.textContent.includes('beta') && box.querySelectorAll('.tp-ghost').length === 4);
+      check('no script errors while loading', errors.length === 0, errors);
     },
   ];
 
