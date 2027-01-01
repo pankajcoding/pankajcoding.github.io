@@ -363,20 +363,30 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
   const whenBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'wr-step-btn wr-when-btn', hidden: true });
   const whenBox = Object.assign(document.createElement('div'), { className: 'wh', hidden: true });
   w.whens = { todo: null, meeting: null };
+  // Priority, for to-dos: kept in w.whens too, so the draft, the other box and Undo carry it
+  const priBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'wr-step-btn wr-pri-btn', innerHTML: `${TP_PEN_SVG}Priority`, hidden: true });
+  priBtn.addEventListener('pointerdown', e => e.preventDefault());   // keeps the caret in the text
+  priBtn.addEventListener('click', () => { w.whens.pri = !w.whens.pri; priLabel(); share(); });
+  const priLabel = () => {
+    const on = !!w.whens.pri && w.type === 'todo';
+    priBtn.classList.toggle('on', on);
+    priBtn.setAttribute('aria-pressed', on);
+    root.classList.toggle('is-pri', on);
+  };
   const whenLabel = () => {
     const v = w.whens[w.type] || (w.type === 'meeting' ? whMeetingNow() : null);
     whenBtn.innerHTML = `${WH_CAL}${v ? whShort(v) : 'Today'}`;
     whenBtn.classList.toggle('on', !!v);
   };
   const whenPick = whPicker(whenBox, v => { w.whens[w.type] = w.type === 'todo' && v.date === todayStr() && !v.at && !v.repeat ? null : v; whenLabel(); share(); });
-  w.setWhens = x => { w.whens = { todo: null, meeting: null, ...x }; whenLabel(); if (!whenBox.hidden) whenPick.set(w.whens[w.type], w.type === 'meeting'); };
+  w.setWhens = x => { w.whens = { todo: null, meeting: null, ...x }; whenLabel(); priLabel(); if (!whenBox.hidden) whenPick.set(w.whens[w.type], w.type === 'meeting'); };
   const whenShow = on => {
     whenBox.hidden = !on;
     whenBtn.setAttribute('aria-expanded', on);
     if (on) whenPick.set(w.whens[w.type], w.type === 'meeting');
   };
   whenBtn.addEventListener('click', () => whenShow(whenBox.hidden));
-  meta.append(ctx, range, rangeBtn, whenBtn, stepBtn);
+  meta.append(ctx, range, rangeBtn, whenBtn, priBtn, stepBtn);
   const foot = Object.assign(document.createElement('div'), { className: 'wr-foot' });
   foot.innerHTML = `<span class="wr-hints"><span><kbd>Tab</kbd> type</span><span><kbd>Esc</kbd> close</span></span>
     <span class="wr-actions"><button type="button" class="wr-cancel">Cancel</button></span>`;
@@ -473,7 +483,8 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
     root.style.setProperty('--wr-tc', color);
     head.querySelector('.wr-hic').innerHTML = jrIcon(w.type);
     root.classList.toggle('is-todo', w.type === 'todo');
-    stepBtn.hidden = w.type !== 'todo';
+    stepBtn.hidden = priBtn.hidden = w.type !== 'todo';
+    priLabel();
     whenBtn.hidden = w.type !== 'todo' && w.type !== 'meeting';
     whenLabel();
     whenShow(w.type === 'meeting');   // a meeting is its time, so its picker is open from the start
@@ -620,7 +631,7 @@ function makeWriter(root, { resting = false, edit = false } = {}) {
       showUndo(`Meeting: ${whShort(v)}`, () => { saveMeeting(id, { gone: true }); back(); });
       return;
     }
-    const saved = saveJournalEntry({ when: when || null, text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c, list });
+    const saved = saveJournalEntry({ when: when || null, pri: !!whens.pri, text, type, isTodo: type === 'todo', startedAt, endedAt, prompt: prompt?.q, promptCat: prompt?.c, list });
     if (!saved) return;
     if (sheet) twSheet(w, saved, mins);
     if (prompt) gaEvent('prompt_answered', { category: prompt.c, count: 1 + prInline(text).length });

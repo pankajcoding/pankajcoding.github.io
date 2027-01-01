@@ -571,6 +571,43 @@
       tpForget(); check('signing out clears the list and the copy', !localStorage.getItem('dwt_last_list') && !box.textContent.includes('beta') && box.querySelectorAll('.tp-ghost').length === 4);
       check('no script errors while loading', errors.length === 0, errors);
     },
+    async () => {   // priority to-dos: first in their list, marked with the ink, on the phone widget's copy too
+      __fs.reset(); localStorage.removeItem('dwt_last_list'); localStorage.removeItem('dwt_journal_draft');
+      const put = (id, f, ago = 0) => firebaseSdk.setDoc(firebaseSdk.doc({}, 'users', 'e2e', 'journal', id), { text: id, type: 'todo', isTodo: true, todoCompleted: false, tags: [], date: todayStr(), timestamp: Timestamp.fromMillis(Date.now() - 600000 + ago), ...f });
+      await put('p1', {}, 1); await put('p2', { text: 'p2\n- [ ] a step' }, 2); await put('p3', { date: whAdd(todayStr(), -2) }, 3); await put('p4', { repeat: { kind: 'every', n: 1 }, repId: 'rp', repN: 0 }, 4);
+      reload();
+    },
+    async () => {
+      const box = $('tpTodos'), ids = () => [...box.querySelectorAll('.jr-entry[data-id]')].map(r => r.dataset.id).join(), row = id => box.querySelector(`[data-id="${id}"]`), D = id => __fs.all()[`users/e2e/journal/${id}`];
+      const pen = async id => { row(id).querySelector('[data-pri]').click(); await sleep(60); };
+      check('no priorities: nothing is marked', ids() === 'p1,p2,p4,p3' && !box.querySelector('.tp-mark'), ids());
+      await pen('p3');
+      check('the pen marks an older to-do, which goes on top and says its day', ids() === 'p3,p1,p2,p4' && D('p3').pri === true && row('p3').querySelector('.tp-mark').textContent === 'p3' && !!row('p3').querySelector('.jr-meta').textContent && !box.querySelector('.tp-day'), ids());
+      await pen('p2'); check('only the name is marked, not its steps', row('p2').querySelectorAll('.tp-mark').length === 1 && !row('p2').querySelector('.tp-steps .tp-mark') && ids() === 'p2,p3,p1,p4', ids());
+      tpReorder('p2', 'p1'); await sleep(60); check('dragged below the others, it stays last of the priorities', ids() === 'p3,p2,p1,p4', ids());
+      tpReorder('p4', null); await sleep(60); check('another one dragged to the top stays under them', ids() === 'p3,p2,p4,p1', ids());
+      await pen('p4'); check('three are fine without a word', $('undoToast').hidden);
+      await pen('p1'); check('a fourth one asks', !$('undoToast').hidden && $('undoText').textContent.includes('already had 3') && D('p1').pri === true, $('undoText').textContent);
+      $('undoToast').querySelector('button').click(); await sleep(60); check('…and Undo takes its mark off', D('p1').pri === false && !row('p1').querySelector('.tp-mark'));
+      row('p4').querySelector('.journal-entry-check').click(); await sleep(200);
+      check('ticked: no highlight, and its next one is a priority too', !row('p4')?.querySelector('.tp-mark') && D('rp-1')?.pri === true, D('rp-1'));
+      tpMove('p2', 'someday'); await sleep(60); check('it keeps the mark in Someday', D('p2').pri === true); tpMove('p2', 'ideas'); await sleep(60); check('an idea has none', D('p2').pri === false);
+      const root = document.documentElement, mark = () => root.style.getPropertyValue('--mark'), opt = t => [...$('inkOpts').children].find(b => b.textContent === t);
+      check('the ink follows the theme', mark() === THEME_INK[resolvedThemeId()], mark());
+      renderThemePicker(); opt('Mint').click(); check('an ink from Settings', mark() === INKS.mint[THEMES[resolvedThemeId()].kind === 'light' ? 2 : 1] && opt('Mint').classList.contains('on'), mark());
+      opt('No colour').click(); check('no colour: still marked, in grey', mark().includes('--text') && !!row('p3').querySelector('.tp-mark') && root.style.getPropertyValue('--mark-ink') === 'var(--text)');
+      const code = 'test-code-'.padEnd(40, 'y'), copy = () => JSON.parse(__fs.all()[`phone/${code}`].json);
+      $('phoneCode').value = code; $('phoneBtn').click(); await sleep(500); phSend(); await sleep(300);
+      check('the phone gets the mark and the ink', copy().ink === 'none' && copy().todos[0].id === 'p3' && copy().todos[0].pri === 1 && !('pri' in copy().todos.find(t => t.id === 'p1')), copy());
+      opt('Theme').click(); await sleep(300); phSend(); await sleep(300); check('…and a new ink', copy().ink === THEME_INK[themePrefs.id], copy().ink); $('phoneBtn').click(); await sleep(200);
+      $('tpAddTodo').click(); await sleep(900);
+      const wr = document.querySelector('.wr-rest.open'), b = wr.querySelector('.wr-pri-btn'); check('the writing box offers Priority for a to-do', !b.hidden && b.getAttribute('aria-pressed') === 'false');
+      const w = writers.find(x => x.ta.closest('.wr-rest') === wr); w.ta.value = 'p5'; w.sync(); b.click();
+      check('…kept with the draft', wr.classList.contains('is-pri') && JSON.parse(localStorage.getItem('dwt_journal_draft')).whens.pri === true);
+      await w.save(); await sleep(300);
+      check('…and saved', Object.values(__fs.all()).some(x => x.text === 'p5' && x.pri === true) && ids().startsWith('p3,') && !document.querySelector('.is-pri'), ids());
+      check('no script errors with priorities', errors.length === 0, errors);
+    },
   ];
 
   const done = () => {

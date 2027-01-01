@@ -124,6 +124,14 @@ const ACCENTS = { solid: 'Solid', sheen: 'Sheen', analogous: 'Analogous', goal: 
 // Watch face: its shape (themePrefs.face) and one colour override for every face (themePrefs.faceColor; 'theme' keeps the theme's ring colour)
 const WATCH_FACES = { classic: 'Classic', dots: 'Dots', minimal: 'Minimal' };
 const FACE_COLORS = { theme: ['Theme', null], ember: ['Ember', '#ff7a3d'], violet: ['Violet', '#9b8cff'], pink: ['Pink', '#ff3ea5'], teal: ['Teal', '#2ec4c4'] };
+// Priority to-dos are marked like a highlighter pen (themePrefs.ink): 'theme' takes the theme's own ink, 'none' a plain grey stroke.
+// [name, ink on dark themes, ink on light ones]; dark letters read on all of them
+const INKS = { theme: ['Theme'], none: ['No colour'], yellow: ['Yellow', '#F6CF4F', '#FFE27A'], apricot: ['Apricot', '#FFB870', '#FFD0A0'], coral: ['Coral', '#FF9F92', '#FFC0B7'], pink: ['Pink', '#FF9ECB', '#FFC3E0'],
+  lilac: ['Lilac', '#C5B2FF', '#DACDFF'], sky: ['Sky', '#8FD2FF', '#B5E1FF'], mint: ['Mint', '#7FE0B3', '#A9EFCF'], lime: ['Lime', '#CDEB5A', '#DDF38C'] };
+const THEME_INK = { current: '#F6CF4F', ember: '#FFD27A', forest: '#F2D16B', nocturne: '#7FE8C0', lime: '#C6F432', ocean: '#FF9F8C', aurora: '#FBBF77', neon: '#2DE2E6', graphite: '#E8E8E8',
+  arctic: '#FFE27A', dawn: '#FFCF94', matcha: '#CFE68A', sakura: '#FFC0D0' };
+// The ink's colour on a theme; null: no colour
+const inkOn = (ink, id) => ink === 'none' ? null : INKS[ink]?.[THEMES[id]?.kind === 'light' ? 2 : 1] || THEME_INK[id] || THEME_INK.current;
 let faceTint = null;   // the colour in use from FACE_COLORS, set by applyTheme (setRingColor also runs before themePrefs exists)
 const RELATIVE_COLOR = CSS.supports('color', 'oklch(from red l c h)');
 // [from, to] for a base colour (a hex or var(); the result goes into CSS); keep in step with the [data-accent] CSS

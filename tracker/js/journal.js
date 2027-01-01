@@ -9,14 +9,14 @@ function parseTags(text) {
 }
 
 // Returns the entry straight away (the Firestore write finishes in the background)
-function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null, list = 'today', when = null }) {
+function saveJournalEntry({ text, type, sessionId = null, startedAt = null, endedAt = null, isTodo = false, todoCompleted = false, date = todayStr(), prompt = null, promptCat = null, list = 'today', when = null, pri = false }) {
   if (!text) return;
   if (when) date = when.date;
   const now = date > todayStr() ? whStamp(when) : Date.now();
   const tags = parseTags(text);
   const entry = { text, type, sessionId, date, tags, resolved: false,
     startedAt: startedAt ?? null, endedAt: endedAt ?? null,
-    isTodo, todoCompleted, ...(prompt ? { prompt, promptCat } : {}), ...(list === 'today' ? {} : { later: true, learn: list === 'learn' }),
+    isTodo, todoCompleted, ...(pri && isTodo ? { pri: true } : {}), ...(prompt ? { prompt, promptCat } : {}), ...(list === 'today' ? {} : { later: true, learn: list === 'learn' }),
     ...(when ? { at: when.at, until: when.until, repeat: when.repeat, ...(when.repeat ? { repId: crypto.randomUUID(), repN: 0 } : {}) } : {}) };
   if (!uid || !db) return;
   gaEvent('journal_entry_saved', { type, todo: isTodo, prompt: !!prompt });
@@ -130,6 +130,7 @@ function tpToggleOpen(id) {
 }
 const TP_PLAY_SVG = '<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5v7l6-3.5z" fill="currentColor"/></svg>';
 const TP_MOVE_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9.5M9 4.5L12.5 8 9 11.5"/></svg>';
+const TP_PEN_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 14h11M4.5 11V8.5L10 2.500l3 2.700-5.500 5.800z"/></svg>';
 const TP_CHEV_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
 
 // Folded: a thin progress bar and the next two open steps. Opened: every step, then "+ Add a step".
@@ -152,7 +153,7 @@ function tpStepsHtml(e) {
 function tpActsHtml(e) {
   const hasSteps = tpSteps(e).length > 0, open = tpOpen.has(e.id);
   return `<span class="tp-acts">${hasSteps && e.isTodo ? `<button class="tp-fold${open ? ' open' : ''}" data-fold aria-expanded="${open}" aria-label="${open ? 'Fold the steps' : 'Show every step'}">${TP_CHEV_SVG}</button>` : ''}`
-    + `<span class="tp-float">${e.isTodo ? `<button class="tp-go" data-go aria-label="Start a session on this">${TP_PLAY_SVG}</button>` : ''}`
+    + `<span class="tp-float">${e.isTodo ? `<button class="tp-go" data-go aria-label="Start a session on this">${TP_PLAY_SVG}</button><button class="tp-go tp-pen" data-pri aria-pressed="${!!e.pri}" aria-label="Priority" title="${e.pri ? 'Remove priority' : 'Make it a priority'}">${TP_PEN_SVG}</button>` : ''}`
     + `<button class="tp-go tp-mv" data-mv aria-expanded="${tpMoving === e.id}" aria-label="Move to another list" title="Move">${TP_MOVE_SVG}</button></span>${tpMoveHtml(e)}</span>`;
 }
 
@@ -170,21 +171,25 @@ const tpKey = e => e.order ?? -e.ts;
 const tpIdeas = () => [...journalEntries, ...ideaNotes.filter(e => !journalEntries.some(x => x.id === e.id))]
   .filter(e => e.type === 'idea' && !e.isTodo && !e.letGo).sort((a, b) => tpKey(a) - tpKey(b));
 
+// Priority to-dos (`pri`) come first in their list; the order inside each half stays
+const tpPriFirst = list => [...list.filter(e => e.pri), ...list.filter(e => !e.pri)];
+
 // A tab's open items in the order they show
 function tpOpenList(tab) {
   if (tab === 'ideas') return tpIdeas();
   const open = [...carryTodos, ...[...journalEntries].sort((a, b) => a.ts - b.ts)].filter(e => e.isTodo && !e.todoCompleted && tpListOf(e) === tab);
-  return tab === 'today' ? tpTodayOrder(open) : open.sort((a, b) => tpKey(a) - tpKey(b));
+  return tab === 'today' ? tpTodayOrder(open) : tpPriFirst(open.sort((a, b) => tpKey(a) - tpKey(b)));
 }
 function tpTodayOrder(open) {
   const rest = open.filter(e => e.order == null);
-  return [...open.filter(e => e.order != null).sort((a, b) => a.order - b.order), ...rest.filter(e => !tpIsOld(e)),
-    ...rest.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts)];
+  return tpPriFirst([...open.filter(e => e.order != null).sort((a, b) => a.order - b.order), ...rest.filter(e => !tpIsOld(e)),
+    ...rest.filter(tpIsOld).sort((a, b) => b.date.localeCompare(a.date) || a.ts - b.ts)]);
 }
 // Puts an item right after another one (null: first) and saves only the places that changed
 function tpReorder(id, afterId) {
-  const tab = tpTabNow(), list = tpOpenList(tab), item = list.find(e => e.id === id);
-  const rest = list.filter(e => e !== item), at = afterId ? rest.findIndex(e => e.id === afterId) + 1 : 0;
+  const tab = tpTabNow(), all = tpOpenList(tab), item = all.find(e => e.id === id), list = all.filter(e => !e.pri === !item?.pri);   // priority to-dos and the others are ordered apart
+  const rest = list.filter(e => e !== item), after = all.find(e => e.id === afterId);
+  const at = !after || (after.pri && !item?.pri) ? 0 : !after.pri && item?.pri ? rest.length : rest.indexOf(after) + 1;
   if (item && at !== list.indexOf(item)) {
     const next = [...rest.slice(0, at), item, ...rest.slice(at)];
     const a = at && tpKey(rest[at - 1]), b = at < rest.length && tpKey(rest[at]);
@@ -304,12 +309,12 @@ function holdEntry(id) {
 const WHEN_OFF = { at: null, until: null, repeat: null, repId: null, repN: null };
 const whenOf = e => ({ date: e.date, at: e.at ?? null, until: e.until ?? null, repeat: e.repeat ?? null, repId: e.repId ?? null, repN: e.repN ?? null });
 const tpPatchFor = (e, to) => to === 'letgo' ? (e.isTodo ? { todoCompleted: true, letGo: true } : { letGo: true })
-  : { type: to === 'ideas' ? 'idea' : 'todo', isTodo: to !== 'ideas', todoCompleted: false, letGo: false, later: to === 'someday' || to === 'learn', learn: to === 'learn', order: null, plannedFor: to === 'today' ? todayStr() : null,
+  : { type: to === 'ideas' ? 'idea' : 'todo', isTodo: to !== 'ideas', todoCompleted: false, letGo: false, later: to === 'someday' || to === 'learn', learn: to === 'learn', order: null, ...(e.pri && to === 'ideas' ? { pri: false } : {}), plannedFor: to === 'today' ? todayStr() : null,
     ...(to === 'today' ? {} : WHEN_OFF), ...(e.date > todayStr() ? { date: todayStr() } : {}) };
 function tpMove(id, to) {
   const e = jrFind(id);
   if (!e) return;
-  const before = { ...whenOf(e), type: e.type, isTodo: !!e.isTodo, todoCompleted: !!e.todoCompleted, letGo: !!e.letGo, later: !!e.later, learn: !!e.learn, plannedFor: e.plannedFor ?? null, order: e.order ?? null };
+  const before = { ...whenOf(e), type: e.type, isTodo: !!e.isTodo, todoCompleted: !!e.todoCompleted, letGo: !!e.letGo, later: !!e.later, learn: !!e.learn, plannedFor: e.plannedFor ?? null, order: e.order ?? null, ...(e.pri ? { pri: true } : {}) };
   const set = patch => { patchJournalEntry(jrFind(id) || e, patch); holdEntry(id); renderJournalEntries(); renderJournalTab(); };
   const name = todoTitle(e.text), short = name.length > 40 ? name.slice(0, 40) + '…' : name;
   tpMoving = null;
@@ -326,6 +331,14 @@ function tpPatchUndo(id, patch, text) {
   tpMoving = null;
   set(patch);
   showUndo(text, () => set(before));
+}
+// The pen on a row: marks the to-do as a priority, or takes the mark off. A fourth one in Today is allowed, with a word about it
+function tpPri(id) {
+  const e = jrFind(id), on = !e.pri, n = tpOpenList('today').filter(x => x.pri).length, today = tpListOf(e) === 'today' && e.date <= todayStr();
+  const set = pri => { patchJournalEntry(jrFind(id) || e, { pri }); renderJournalEntries(); };
+  set(on);
+  gaEvent('todo_priority', { on });
+  if (on && today && n >= 3) showUndo(`You already had ${n} priorities. Is this one for today?`, () => set(false));
 }
 function tpWhen(id) {
   const e = jrFind(id);
@@ -355,7 +368,7 @@ function todoRepeat(e, done) {
     return;
   }
   const { id, ...f } = whFollow(e, todayStr());
-  const next = { ...f, type: 'todo', isTodo: true, todoCompleted: false, tags: e.tags || [], resolved: false, sessionId: null, startedAt: null, endedAt: null };
+  const next = { ...f, type: 'todo', isTodo: true, todoCompleted: false, ...(e.pri ? { pri: true } : {}), tags: e.tags || [], resolved: false, sessionId: null, startedAt: null, endedAt: null };
   const ts = whStamp(next);
   upTodos = [...upTodos.filter(x => x.id !== id), { ...next, id, ts }];
   if (uid && db) later(async () => {
@@ -399,8 +412,8 @@ function tpUpHtml() {
     .sort((a, b) => a.on.localeCompare(b.on) || (a.at || '').localeCompare(b.at || ''));
   if (!list.length) return '';
   return `<button class="tp-upfold${tpUpOpen ? ' open' : ''}" data-up aria-expanded="${tpUpOpen}">${TP_CHEV_SVG}${list.length} coming up</button>`
-    + (tpUpOpen ? list.map(x => x.m ? mtUpHtml(x.m) : `<div class="jr-entry tp-up" data-id="${x.e.id || ''}" data-date="${x.e.date}">
-      <div class="jr-body"><div class="jr-text">${jrRichText(todoName(x.e.text))}</div>${whMeta(x.e) ? `<div class="jr-meta">${whMeta(x.e)}</div>` : ''}</div>
+    + (tpUpOpen ? list.map(x => x.m ? mtUpHtml(x.m) : `<div class="jr-entry tp-up${x.e.pri ? ' tp-pri' : ''}" data-id="${x.e.id || ''}" data-date="${x.e.date}">
+      <div class="jr-body"><div class="jr-text">${jrRichText(todoName(x.e.text), '', x.e.pri)}</div>${whMeta(x.e) ? `<div class="jr-meta">${whMeta(x.e)}</div>` : ''}</div>
       <em>${whDateLabel(x.e.date)}</em>${tpActsHtml({ ...x.e, text: todoName(x.e.text) })}
       <button class="journal-entry-del jr-del" aria-label="Delete entry">×</button></div>`).join('') : '');
 }
@@ -423,7 +436,7 @@ function tpDrawList() {
   const open = tpOpenList('today'), tab = tpTabNow(), list = tpOpenList(tab);
   const done = [...carried, ...today].filter(e => e.todoCompleted && !e.letGo && tpListOf(e) === tab);
   // Ranked by hand and today's to-dos first; older ones under one date line per day, newest day first
-  const all = isQuiet() && tpAll, byDay = e => e.order == null && tpIsOld(e);
+  const all = isQuiet() && tpAll, byDay = e => !e.pri && e.order == null && tpIsOld(e);
   const shown = open.slice(0, all ? Infinity : TP_TODO_MAX);
   if ($('journalSection').querySelector('.jr-edit') || tpDragging) return false;   // don't wipe an edit or a drag in progress
   $('tpTabs').querySelectorAll('button').forEach(b => {
@@ -530,6 +543,11 @@ $('tpTodos').addEventListener('click', e => {
   if (e.target.closest('[data-up]')) { tpUpOpen = !tpUpOpen; renderJournalEntries(); return; }
   const row = e.target.closest('.jr-entry'), id = row?.dataset.id;
   if (id && e.target.closest('[data-when]')) { tpWhen(id); return; }
+  if (id && e.target.closest('[data-pri]')) {
+    tpPri(id);
+    if (!e.detail) $('tpTodos').querySelector(`.jr-entry[data-id="${id}"] [data-pri]`)?.focus();   // by keyboard: stay on the pen
+    return;
+  }
   if (id && e.target.closest('[data-skip]')) { tpSkip(id); return; }
   if (id && e.target.closest('[data-fold]')) { tpToggleOpen(id); return; }
   if (id && e.target.closest('[data-go]')) { tpStartOn(id, e.target.closest('.tp-step')?.dataset.line); return; }
@@ -574,7 +592,7 @@ async function editJournalEntry(id, text, type, prompt) {
   const tags = parseTags(text);
   const isTodo = type === 'todo';
   const patch = { text, tags, type, isTodo, ...(prompt !== undefined ? { prompt: prompt?.q || null, promptCat: prompt?.c || null } : {}),
-    ...(type === 'idea' ? { letGo: false } : {}),
+    ...(type === 'idea' ? { letGo: false } : {}), ...(!isTodo && jrFind(id)?.pri ? { pri: false } : {}),
     ...(!isTodo && jrFind(id)?.date > todayStr() ? { date: todayStr() } : {}),
     ...((jrFind(id)?.isTodo ? 'todo' : jrFind(id)?.type) !== type ? { order: null } : {}) };   // editing an idea that was let go brings it back
   jrLists().forEach(list => list.forEach(e => { if (e.id === id) Object.assign(e, patch); }));
@@ -629,7 +647,9 @@ function jrDayLabel(date) {
 }
 
 // Shows a note's plain text formatted: "- " / "1. " list lines, **bold**, *italic*, links, #tags, search matches
-function jrRichText(text, q) {
+// mark: the first line with words gets the priority highlight
+function jrRichText(text, q, mark) {
+  const pen = s => mark && s ? (mark = false, `<span class="tp-mark">${s}</span>`) : s;
   const re = q ? new RegExp(escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
   const unesc = s => s.replace(/\\([\\`*_{}[\]()#+\-.!|>~=<])/g, '$1');   // the editor saves \* for a plain *
   const hl = s => { const safe = escHtml(unesc(s)); return re ? safe.replace(re, m => `<mark>${m}</mark>`) : safe; };
@@ -656,16 +676,16 @@ function jrRichText(text, q) {
     line = unBr(line);
     if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return '<div class="jr-hr"></div>';
     const h = line.match(/^(#{1,6})\s+(.*)$/);
-    if (h) return `<div class="jr-h jr-h${Math.min(h[1].length, 3)}">${inline(h[2])}</div>`;
+    if (h) return `<div class="jr-h jr-h${Math.min(h[1].length, 3)}">${pen(inline(h[2]))}</div>`;
     const quote = line.match(/^>\s?(.*)$/);
-    if (quote && !/^\s*([-*•]|\d+[.)])\s/.test(quote[1])) return `<div class="jr-q">${inline(quote[1]) || '<br>'}</div>`;
+    if (quote && !/^\s*([-*•]|\d+[.)])\s/.test(quote[1])) return `<div class="jr-q">${pen(inline(quote[1])) || '<br>'}</div>`;
     if (quote) line = quote[1];   // a list item or step written inside a quote shows as one
     const m = line.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)$/);
-    if (!m) return `<div>${inline(line) || '<br>'}</div>`;
+    if (!m) return `<div>${pen(inline(line)) || '<br>'}</div>`;
     const task = m[3].match(/^\[([ xX])\]\s+(.*)$/);
     const mark = task ? (task[1] === ' ' ? '☐' : '☑') : /^\d/.test(m[2]) ? escHtml(m[2]) : '•';
     const body = task ? task[2] : m[3];
-    return `<div class="jr-li${task && task[1] !== ' ' ? ' jr-done' : ''}" style="--lv:${Math.floor(m[1].replace(/\t/g, '  ').length / 2)}"><span class="jr-mk">${mark}</span>${inline(body)}</div>`;
+    return `<div class="jr-li${task && task[1] !== ' ' ? ' jr-done' : ''}" style="--lv:${Math.floor(m[1].replace(/\t/g, '  ').length / 2)}"><span class="jr-mk">${mark}</span>${pen(inline(body))}</div>`;
   }).join('');
 }
 
@@ -676,12 +696,12 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
   const when = (e.startedAt && e.endedAt) ? fmtTimeRange(e.startedAt, e.endedAt) : jrClock(e.ts || Date.now());
   const kind = `<span class="jr-kind">${jrIcon(e.isTodo ? 'todo' : e.type)}${escHtml(label)}</span>`;
   const meta = !compact ? `${kind}<span>${when}</span>`
-    : e.isTodo ? (whMeta(e) ? `<span>${whMeta(e)}</span>` : '') + (!done && !e.later && e.order != null && tpIsOld(e) ? `<span>${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')   // ranked by hand: off its date line, so it says its day
+    : e.isTodo ? (whMeta(e) ? `<span>${whMeta(e)}</span>` : '') + (!done && !e.later && (e.order != null || e.pri) && tpIsOld(e) ? `<span>${escHtml(jrDayLabel(e.date).replace(/^\w+, /, ''))}</span>` : '')   // ranked by hand or a priority: off its date line, so it says its day
       + (e.nextAction && !done ? `<span class="tp-plan">→ ${escHtml(e.nextAction)}</span>` : '')
     : `${kind}<span>${when}</span>`;
   const check = `<input type="checkbox" class="journal-entry-check" ${done ? 'checked' : ''} aria-label="${done ? 'Mark not done' : 'Mark done'}" />`;
   const left = e.isTodo ? check : `<span class="jr-bar"></span>`;
-  const open = `<div class="jr-entry${link ? ' link jr-m' : ''}${e.id && !e.isTodo ? ' opens' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>`;
+  const open = `<div class="jr-entry${link ? ' link jr-m' : ''}${e.id && !e.isTodo ? ' opens' : ''}${e.id && e.id === jrFlash ? ' flash' : ''}${compact && e.isTodo && e.pri && !done ? ' tp-pri' : ''}" data-id="${e.id || ''}" data-date="${e.date}" style="--tc:${color}"${link ? ' tabindex="0"' : ''}>`;
   if (link) {   // the library: time and type icon in a margin gutter, the question in italics above the answer
     const words = (e.text || '').trim().split(/\s+/).filter(Boolean).length;
     const foot = ((e.startedAt && e.endedAt) ? `<span>${fmtTimeRange(e.startedAt, e.endedAt)}</span>` : '')
@@ -702,7 +722,7 @@ function jrRowHtml(e, { q = '', link = false, compact = false } = {}) {
     ${panelTodo && !done ? TP_GRIP : ''}${left}
     <div class="jr-body">
       ${e.prompt ? `<div class="jr-prompt">${escHtml(e.prompt)}</div>` : ''}
-      <div class="jr-text${done ? ' done' : ''}">${jrRichText(panelTodo ? todoName(e.text) : e.text, q)}</div>
+      <div class="jr-text${done ? ' done' : ''}">${jrRichText(panelTodo ? todoName(e.text) : e.text, q, panelTodo && e.pri && !done)}</div>
       ${panelTodo ? tpStepsHtml(e) : ''}
       <div class="jr-meta">${meta}</div>
     </div>

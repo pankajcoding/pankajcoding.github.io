@@ -5,9 +5,9 @@
 // with their open steps and links, the names of Ideas, focus time and the running task: no other notes, no history. Needs its own database rules: strangers with the code may read the copy and add to the inbox, no more.
 
 const PH_GOAL = 3.5 * 3600;   // the day's goal, as in renderTodayList's daily bar
-let phCode = null, phTodos = null, phIdeas = null, phSent = null, phUnsubs = [], phMeta = null, phInbox = null, phBusy = Promise.resolve();
+let phCode = null, phTodos = null, phIdeas = null, phSent = null, phInk = null, phUnsubs = [], phMeta = null, phInbox = null, phBusy = Promise.resolve();
 const phDoc = (...p) => doc(db, 'phone', phCode, ...p);
-const phStop = () => { phUnsubs.forEach(u => u()); phUnsubs = []; phTodos = phIdeas = phSent = phInbox = null; };
+const phStop = () => { phUnsubs.forEach(u => u()); phUnsubs = []; phTodos = phIdeas = phSent = phInk = phInbox = null; };
 
 function loadPhone() {
   phMeta?.();
@@ -30,6 +30,12 @@ function phStart() {
       snap => { phTodos = snap.docs.map(journalFromDoc); phSend(); }, failed),
     onSnapshot(query(collection(db, 'users', uid, 'journal'), where('type', '==', 'idea')),
       snap => { phIdeas = snap.docs.map(journalFromDoc).filter(e => !e.isTodo && !e.letGo); phSend(); }, failed),
+    // The highlight's colour goes by the account's saved theme, not this device's: every open tracker must make the same copy
+    onSnapshot(doc(db, 'users', uid, 'meta', 'prefs'), snap => {
+      const p = snap.data()?.theme || {};
+      phInk = inkOn(p.ink, p.follow ? p.dark : p.id) || 'none';
+      phSend();
+    }, failed),
     onSnapshot(phDoc(), { includeMetadataChanges: true }, snap => {
       phSent = snap.data()?.json ?? '';
       // The rules let only the copy's owner read its inbox, so the server must have the copy first
@@ -54,8 +60,8 @@ const PH_LIST = 30;   // items of each other list
 const PH_MAX = 45000;   // bytes of a copy: the widget can keep 64 KB, with its own ticks and new items in it
 const phBytes = s => new TextEncoder().encode(s).length;
 // Also the ideas on a device that hides the journal: every open tracker must make the same copy
-const phList = (tab, steps) => (tab === 'ideas' ? [...phIdeas] : phTodos.filter(e => tpListOf(e) === tab)).sort((a, b) => tpKey(a) - tpKey(b)).slice(0, PH_LIST)
-  .map(e => ({ id: e.id, name: phPlain(todoTitle(e.text)).slice(0, 120) || TP_TABS[tab], ...(e.isTodo ? steps(e) : {}) }));   // an idea has nothing to tick
+const phList = (tab, steps) => tpPriFirst((tab === 'ideas' ? [...phIdeas] : phTodos.filter(e => tpListOf(e) === tab)).sort((a, b) => tpKey(a) - tpKey(b))).slice(0, PH_LIST)
+  .map(e => ({ id: e.id, name: phPlain(todoTitle(e.text)).slice(0, 120) || TP_TABS[tab], ...(e.pri && e.isTodo ? { pri: 1 } : {}), ...(e.isTodo ? steps(e) : {}) }));   // an idea has nothing to tick
 function phCopy() {
   const today = todayStr(), tomorrow = whAdd(today, 1);
   let room = PH_STEPS;
@@ -70,8 +76,9 @@ function phCopy() {
   const list = tpTodayOrder(phTodos.filter(e => tpListOf(e) === 'today' && e.date <= today).sort((a, b) => a.ts - b.ts));
   const t = timerState === 'idle' ? null : timerRecord();
   const copy = {
-    day: today, goal: PH_GOAL, secs: todaySessions.reduce((s, x) => s + (x.duration || 0), 0),
-    left: list.length, todos: list.slice(0, 60).map(e => ({ id: e.id, name: phPlain(todoTitle(e.text)).slice(0, 200) || 'To-do', ...(tpIsOld(e) ? { from: e.date } : {}), ...steps(e) })),
+    day: today, ink: phInk, goal: PH_GOAL,   // ink: the priority highlight, '#rrggbb' or 'none'
+    secs: todaySessions.reduce((s, x) => s + (x.duration || 0), 0),
+    left: list.length, todos: list.slice(0, 60).map(e => ({ id: e.id, name: phPlain(todoTitle(e.text)).slice(0, 200) || 'To-do', ...(e.pri ? { pri: 1 } : {}), ...(tpIsOld(e) ? { from: e.date } : {}), ...steps(e) })),
     tomorrow: phTodos.filter(e => tpListOf(e) === 'today' && e.date === tomorrow).length,
     lists: {},
     // since: when it would have started had it never been paused
@@ -92,7 +99,7 @@ function phCopy() {
 }
 // Only a change is sent. phSent is null until the server's copy has been read once.
 function phSend() {
-  if (!phCode || !phTodos || !phIdeas || phSent === null || !navigator.onLine) return;
+  if (!phCode || !phTodos || !phIdeas || !phInk || phSent === null || !navigator.onLine) return;
   const json = phCopy();
   if (json === phSent) return;
   phSent = json;

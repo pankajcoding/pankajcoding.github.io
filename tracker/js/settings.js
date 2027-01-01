@@ -22,7 +22,7 @@ const paperPrefs = () => {
   };
 };
 function loadThemePrefs() {
-  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', typewriter: false, face: 'classic', faceColor: 'theme', appFont: 'theme', writeFont: 'app' };
+  const base = { id: 'current', follow: false, dark: 'current', light: 'arctic', gradient: false, accent: 'solid', paper: 'plain', paperColor: 'none', typewriter: false, face: 'classic', faceColor: 'theme', ink: 'theme', appFont: 'theme', writeFont: 'app' };
   try {
     const p = JSON.parse(localStorage.getItem(THEME_PREFS_KEY));
     if (p && THEMES[p.id]) return { ...base, ...p };
@@ -49,6 +49,8 @@ function applyTheme(id) {
   const wf = WRITE_FONTS[themePrefs.writeFont]?.[1];
   root.toggleAttribute('data-write-font', !!wf);
   if (wf) { root.style.setProperty('--f-write', wf.family); loadFonts('writeFont', wf.url); }
+  const ink = inkOn(themePrefs.ink, THEMES[id] ? id : 'current');
+  t = { ...t, vars: { ...t.vars, '--mark': ink || 'color-mix(in srgb, var(--text) 17%, var(--card))', '--mark-ink': ink ? '#1A1710' : 'var(--text)' } };
   for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v);
   if (t.kind === 'light') root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
   root.dataset.palette = id;
@@ -103,7 +105,7 @@ function sendSettingsSnapshot() {
   localStorage.setItem(KEY, today);
   const p = themePrefs;
   gaEvent('settings_snapshot', { theme: resolvedThemeId(), follow_system: !!p.follow, gradient: !!p.gradient, accent: p.accent || 'solid',
-    face: p.face || 'classic', face_color: p.faceColor || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none', typewriter: p.typewriter === true, app_font: p.appFont || 'theme', write_font: p.writeFont || 'app', food_place: fdPlace,
+    face: p.face || 'classic', face_color: p.faceColor || 'theme', ink: p.ink || 'theme', paper: p.paper || 'plain', paper_color: p.paperColor || 'none', typewriter: p.typewriter === true, app_font: p.appFont || 'theme', write_font: p.writeFont || 'app', food_place: fdPlace,
     focus_full_screen: !!fmPrefs.fullScreen, focus_auto: !!fmPrefs.autoEnter });
 }
 
@@ -226,6 +228,8 @@ function renderThemePicker() {
     faceOpt(label, (WATCH_FACES[themePrefs.face] ? themePrefs.face : 'classic') === v, () => setThemePrefs({ ...themePrefs, face: v }))));
   colourOpts.replaceChildren(...Object.entries(FACE_COLORS).map(([v, [label, colour]]) =>
     faceOpt(label, (themePrefs.faceColor || 'theme') === v, () => setThemePrefs({ ...themePrefs, faceColor: v }), colour)));
+  $('inkOpts').replaceChildren(...Object.entries(INKS).map(([v, [label]]) =>
+    faceOpt(label, (INKS[themePrefs.ink] ? themePrefs.ink : 'theme') === v, () => setThemePrefs({ ...themePrefs, ink: v }), inkOn(v, activeId) || 'color-mix(in srgb, var(--text) 30%, var(--card))')));
   const themeHead = (THEMES[activeId] || THEMES.current).vars['--f-head'];
   const fontOpts = (el, list, key, base, family) => el.replaceChildren(...Object.entries(list).map(([v, [label, f]]) => {
     const b = faceOpt(label, (list[themePrefs[key]] ? themePrefs[key] : base) === v, () => setThemePrefs({ ...themePrefs, [key]: v }));
