@@ -1,6 +1,6 @@
 ---
 name: tracker-journal-design
-description: Research and design decisions for the Deep Work Tracker's journal (tracker/js/journal.js, prompts.js) — journaling prompts and the science behind them, entry types and their names, the type icon set and its drawing style, and voice dictation. Use before adding or changing prompts, entry types, type icons or colours, dictation, or anything in the journal's writing box, library or invitation.
+description: Research and design decisions for the Deep Work Tracker's journal (tracker/js/journal.js, prompts.js) — journaling prompts and the science behind them, entry types and their names, the type icon set and its drawing style, voice dictation, and the phone widget's styles and funny Hinglish lines. Use before adding or changing prompts, entry types, type icons or colours, dictation, the phone widget or its lines (Claude's nudges), or anything in the journal's writing box, library or invitation.
 ---
 
 # Tracker journal: research and decisions
@@ -15,6 +15,7 @@ Read the reference that matches the task:
 | Adding, renaming, hiding or recolouring entry types; filter chips; Tab order | [references/entry-types.md](references/entry-types.md) |
 | Drawing or changing type icons, icon style, icon colours | [references/icons.md](references/icons.md) |
 | Voice dictation (mic button, languages, on-device, errors) | [references/dictation.md](references/dictation.md) |
+| The phone widget's funny lines: what the research says, the recipe for writing them, how often | [references/widget-lines.md](references/widget-lines.md) |
 
 ## Principles that hold across all of it
 
@@ -36,5 +37,5 @@ Read the reference that matches the task:
 16. **The phone widget has two styles with a setting** (built; board `0642bb92-5909-4413-9b2b-975d9ecf35b0`): Underline tabs, the default, and Next up, whose card takes the priority's ink. The user chose both; Side rail was not picked. The ink is for priorities alone, orange for the timer, the add button and the open tab, tick boxes and dates are grey.
 17. **Funny Hinglish lines live in the phone widget's own Next up card** (built), not in a second widget, and are a written set, not Claude's: a widget that asks Claude has to confirm every tick. They call the user laadle, sarkar, boss, hero, guru or bhai, tease the to-do and never the person, use only true facts (days waiting, steps left), and stay away from health, family and money trouble. Laid aside: a separate Claude widget, "Plan my day", that suggests three priorities (board `195bd6d8-267e-4027-b087-3b5b197be47f`).
 18. **The Next up card follows the day** (built; design A, "Tightened", at the foot of board `195bd6d8-267e-4027-b087-3b5b197be47f`): yellow for a chosen priority, dark and quiet from 10 pm to 5 am ("Enough for today"), and later an outline in the ink for what Claude only suggests. The to-do stays the hero and the joke stands beside it; a layout led by the joke was not picked. All four lists as tabs where they fit, age as `9d`, links by their site's name, no refresh button unless something waits or a load failed.
-19. **Claude's part of the widget** (agreed, not built): a scheduled run about every two hours from 8 am to 10 pm, to be cut down later, reads the real to-dos and writes lines kept privately beside the copy, never on the public site. They must be genuinely funny AND helpful: each about this to-do, with one true fact and one small thing to do. It may suggest what is next, a smaller first step, and an evening wrap-up; nothing changes without a tap. It needs to know what was finished today, which the tracker does not save yet.
+19. **Claude's part of the widget** (agreed, not built): a scheduled run about every two hours from 8 am to 10 pm, to be cut down later, reads the real to-dos and writes lines kept privately beside the copy, never on the public site. They must be genuinely funny AND helpful (recipe in `references/widget-lines.md`): each about this to-do, with one true fact and one small thing to do. It may suggest what is next, a smaller first step, and an evening wrap-up; nothing changes without a tap. It needs to know what was finished today, which the tracker does not save yet.
 17. **Keep `tracker/FEATURES.md` in step** with every change (project rule).
